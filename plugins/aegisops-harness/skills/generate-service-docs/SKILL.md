@@ -21,7 +21,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/documentation-layout.md` first. It owns t
   - `docs/specs/`, `docs/adr/` and `docs/plans/`;
   - the legacy role folders (`docs/requirements/`, `docs/security/`, `docs/contracts/`, `docs/design/`, `docs/domain/`, `docs/decisions/`);
   - the authoritative contract source (`api/`, `openapi/`, `proto/`, …).
-- Mermaid for diagrams, `GLOSSARY.md` terms, scannable tables and bullets; state assumptions; no filler.
+- Mermaid for diagrams, scannable tables and bullets; state assumptions; no filler.
 
 ## 1. Service docs (`<service>/docs/`, layout §2)
 Write `README.md`, `architecture.md`, `business-logic.md`, `api-contracts.md`, `data-model.md`, `events.md`, `security.md`, `configuration.md`, `troubleshooting.md`, `diagrams/` and `adr/`.
@@ -40,7 +40,7 @@ Write `README.md`, `architecture.md`, `business-logic.md`, `api-contracts.md`, `
   - Report decisions you notice in the code as "candidate ADRs"; never invent ADRs.
 
 ## 2. System docs (`<system-root>/docs/`, layout §3), only when a system root exists
-After all target services: relationships, end-to-end flows, and the master catalogs (APIs, events, topics/queues); the system root's `AGENTS.md` lists the services and `00-overview/service-map.md` (layout §2.1). Ensure `adr/` exists. `GLOSSARY.md` belongs to the main session: add only missing terms the code clearly evidences, and never redefine an entry.
+After all target services: relationships, end-to-end flows, and the master catalogs (APIs, events, topics/queues); the system root's `AGENTS.md` lists the services and `00-overview/service-map.md` (layout §2.1). Ensure `adr/` exists.
 
 ## Output
 - The final folder tree.

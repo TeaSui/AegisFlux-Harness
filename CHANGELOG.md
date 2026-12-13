@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.5.0 — 2026-12-13
+
+### Added
+- **`learn` writes the ADR, `plan` drafts it.** Nothing wrote `docs/adr/` before: the doc skills forbid it and no stage owned it. `plan` now drafts `adr.md` while the reason is fresh, for a hard-to-reverse decision that constrains later choices; `learn` step 5 asks, then promotes it to `docs/adr/NNNN-<slug>.md` after the merge. The `AGENTS.md` index names the ADR beside a guarded area.
+
+### Removed
+- **`GLOSSARY.md`.** Its owner, the `grilling` skill, was removed long ago, so no stage wrote it. Domain terms live in `business-logic.md`, `data-model.md` and `shared-concepts.md`; the doc skills and the reviewer no longer read a glossary.
+
 ## 9.4.1 — 2026-12-10
 
 ### Fixed
