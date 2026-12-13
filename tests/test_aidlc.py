@@ -201,7 +201,7 @@ class Base(unittest.TestCase):
     def pin(self, cmd='true', junit='none — the fixture runner writes no JUnit', **top):
         """Write the repository config (.aidlc.json) in the working tree. With none on main this is onboarding mode,
         which the engine accepts with a warning; reading it from the default branch is tested in test_proof.py."""
-        config = {'schema': 2, 'verify': {'tiers': {'fast': {'cmd': cmd, 'junit': junit}}},
+        config = {'schema': 1, 'verify': {'tiers': {'fast': {'cmd': cmd, 'junit': junit}}},
                   'ci': 'none — the fixture has no CI'}
         config.update(top)
         return self.write('.aidlc.json', json.dumps(config, indent=2) + '\n')

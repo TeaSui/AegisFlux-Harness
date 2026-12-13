@@ -255,9 +255,9 @@ def says_green(value):
 
 
 def parse_config(text, label):
-    """(config, findings) for the repository config, schema 2:
+    """(config, findings) for the repository config, schema 1:
 
-      {"schema": 2,
+      {"schema": 1,
        "verify": {"tiers": {"fast": {"cmd": "<cheap, stable tests>",
                                      "junit": "<glob of the reports it writes>" | "none — <reason>"},
                             "slow": {"cmd": "<the costly tests>", "junit": "<glob>"}},   slow: optional, runs after fast is green
@@ -266,7 +266,7 @@ def parse_config(text, label):
                   "guardrails": {"lint": T, "secrets": T, "mutation": T}},   T: a tool in a tier's cmd | "none — <reason>"
        "ci": "required" | "none — <reason>"}                      optional, default required
 
-    Schema 1 is still read: its `verify.cmd` and `verify.junit` are the fast tier. config: cmd, junit (glob or None),
+    config: cmd, junit (glob or None),
     junit_waiver, layers, tiers, slow ({cmd, junit} or None), ci_waiver. Waivers hold the reason."""
     try:
         data = json.loads(text)
@@ -284,18 +284,13 @@ def parse_config(text, label):
     if not isinstance(verify, dict):
         verify = {}
     slow = None
-    if schema == 1:
-        findings.append(warn(f'{label}: schema 1 (cmd and junit directly under "verify") is read as the fast tier; write '
-                             '"schema": 2 with "verify.tiers.fast": {"cmd": ..., "junit": ...}'))
-        cmd, glob, junit_waiver = _fast_tier(verify, 'verify', label, findings)
-    else:
-        tiers = verify.get('tiers')
-        if not isinstance(tiers, dict) or not isinstance(tiers.get('fast'), dict) or set(tiers) - {'fast', 'slow'}:
-            findings.append(fail(f'{label}: "verify.tiers" must be {{"fast": {{"cmd", "junit"}}, "slow": {{"cmd", "junit"}}}} '
-                                 '(slow is optional)'))
-            tiers = {}
-        cmd, glob, junit_waiver = _fast_tier(tiers.get('fast') or {}, 'verify.tiers.fast', label, findings)
-        slow = _slow(tiers.get('slow'), label, findings)
+    tiers = verify.get('tiers')
+    if not isinstance(tiers, dict) or not isinstance(tiers.get('fast'), dict) or set(tiers) - {'fast', 'slow'}:
+        findings.append(fail(f'{label}: "verify.tiers" must be {{"fast": {{"cmd", "junit"}}, "slow": {{"cmd", "junit"}}}} '
+                             '(slow is optional)'))
+        tiers = {}
+    cmd, glob, junit_waiver = _fast_tier(tiers.get('fast') or {}, 'verify.tiers.fast', label, findings)
+    slow = _slow(tiers.get('slow'), label, findings)
     guardrails = _guardrails(verify.get('guardrails'), f'{cmd} && {slow["cmd"]}' if slow else cmd, label, findings)
     layers, tiers = _layers(verify.get('layers'), label, findings)
     for name in sorted(n for n, tier in tiers.items() if tier == 'slow') if not slow else []:

@@ -42,4 +42,4 @@ A change to the engine, a hook, a stage skill or the evals goes through the plug
 
 - **Tests name the criterion they prove** (`test_rfd_1_…`): the gate needs a passing test per acceptance criterion in the pinned run. A gap found by a proof, an eval run or a review becomes a failing test first.
 - **A new gate says what it cannot stop.** A check that reads files the session can write is a guard rail; write that in its docstring and keep the README's trust model (Enforce it in CI) true.
-- **The config format is schema 2** (`.aidlc.json`; schema 1 is still read, with a warning): add optional fields; anything that changes what an existing file means is a new schema and a major version.
+- **The config format is schema 1** (`.aidlc.json`): add optional fields; anything that changes what an existing file means is a new schema and a major version.

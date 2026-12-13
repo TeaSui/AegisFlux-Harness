@@ -1,7 +1,7 @@
 # The pinned verify command: `.aidlc.json`
 
 ```json
-{ "schema": 2, "verify": { "tiers": {
+{ "schema": 1, "verify": { "tiers": {
     "fast": { "cmd": "npm run test:ci", "junit": "reports/*.xml" },
     "slow": { "cmd": "npm run test:perf && npx stryker run", "junit": "reports/slow/*.xml" } },
   "layers": { "unit": "\\.unit\\.", "perf": { "pattern": "\\.perf\\.", "tier": "slow" } },
@@ -16,5 +16,4 @@
   - Java with JUnit and Cucumber: logic is `unit`, behavior a user sees is `unit+feature`, and the fast tier's `junit` also matches the Cucumber report.
 - `verify.guardrails` is the book's Layer 1 made explicit: `lint` (linter, type check), `secrets` (scanner) and `mutation` (mutation testing on the touched files). Each is the name of a tool that appears in a tier's `cmd`, or `"none — <reason>"` (the reason shows in the verify report and the `aidlc ci` claims). One not declared warns; a named tool the command does not run fails. The check matches whole words of the command (comments and `splint` for `lint` do not count) but proves only that the command names the tool, not that it runs (`true || gitleaks` matches): the reviewer reads the command. What the command does not cover, the reviewer carries. The `security-gate` hook already scans every commit with gitleaks; name it here when the command also scans in CI.
 - The file is read from the default branch (`origin/<default>`): a branch cannot change the command that verifies it. A file only on the branch is onboarding: used, with a warning a person must read.
-- Schema 1 (`cmd` and `junit` directly under `verify`) is still read as the fast tier, with a warning; `aidlc config init` writes schema 2.
 - `aidlc config init --stack java|node|go|rust|php|python` writes a preset into the fast tier (command, JUnit glob, the three guardrails, what to install); or `--cmd "<full lint, types, tests and secrets command>" --junit "<glob>" --lint <tool> --secrets <tool> --mutation <tool>`, each a tool the command really runs or `"none — <reason>"`.
