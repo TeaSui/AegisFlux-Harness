@@ -30,7 +30,7 @@ Promote a merged change into the living docs and record it on its spec: step 5 o
    - `README.md`: the specs index and the ADR index.
    - `AGENTS.md` (layout §2.1), last: refresh `## Read first` for living files added or renamed, `## Open work` (add a spec while it is open; drop the one you are promoting, which `learn` step 6 marks `learned` right after), and `## Commands` only if the build or test command changed; the 80-line limit holds. Never touch `## Notes`. If `CLAUDE.md` lacks `@AGENTS.md`, add that one line and say so.
 5. **System docs**, when a system root exists, in this order: `03-cross-cutting/all-apis-catalog.md`, `all-events-catalog.md`, `all-topics-and-queues.md`, `02-collaboration/end-to-end-flows.md`, `sequence-diagrams.md`, `integration-points.md`, `01-services/<service>.md`. Update `00-overview/service-map.md` only if service boundaries changed, and the system root's `AGENTS.md` (its services list and the service map pointer) when a service was added or renamed.
-6. **Style.** Use Mermaid for diagrams and terminology from `GLOSSARY.md`. Describe current behavior only; link open specs instead of narrating intent.
+6. **Style.** Use Mermaid for diagrams. Describe current behavior only; link open specs instead of narrating intent.
 7. **Record the promotion.**
    - Set README `source_revision` to `<repo>@<sha>` for every affected repo, using a commit that contains the change, and `docs_promoted: <today>`.
    - The stage is moved by `aidlc advance <f> learned`: never hand-edit `status:`.

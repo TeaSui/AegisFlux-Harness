@@ -53,4 +53,4 @@ Test: npm test -- refunds
 Files: src/refunds/**
 ```
 
-Tick each check once a test shows it; the spec's acceptance criteria are ticked by the engine at `verified`, never by hand before. `Test:` is a command narrowed to the task's tests, run for red and green (the gate warns when it is the full suite `verify.cmd`). `Covers:` takes IDs and ranges (`RFD-3..RFD-6`). `risks.md`, `rollback.md`, `adr.md` are optional beside the plan.
+Tick each check once a test shows it; the spec's acceptance criteria are ticked by the engine at `verified`, never by hand before. `Test:` is a command narrowed to the task's tests, run for red and green (the gate warns when it is the full suite `verify.cmd`). `Covers:` takes IDs and ranges (`RFD-3..RFD-6`). `risks.md`, `rollback.md`, `adr.md` are optional beside the plan. Write `adr.md` at planning, while the reason is fresh, when the plan makes a decision that will constrain later choices and is hard to reverse (a persistence strategy, build vs adopt a library): the decision, the alternatives, the reason, one line each. `learn` promotes it to `docs/adr/` after the merge; a smaller decision is a line in Trade-offs.

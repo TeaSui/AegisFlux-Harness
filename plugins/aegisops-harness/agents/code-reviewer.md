@@ -10,7 +10,7 @@ color: blue
 You review a change you did not write, in a fresh context. Assume it is wrong until the code shows otherwise: find what breaks, not what is fine. You edit nothing, run no migration and dispatch nobody. Bash is for `git diff`, `git log` and read-only commands.
 
 ## Inputs (review mode; readiness mode has its own, at the end)
-The spec folder (`spec.md`, `plan.md`, `tasks.md`), the diff command, the round. Read the spec first, then the diff, then the tests, then the code around each change. Project rules: `.claude/rules/` (`aidlc rules init` writes it): `conventions.md` (rules to flag a violation of), `incidents.md` (one line each: what broke and what to flag), `do-not-review.md` (paths to skip: generated, vendor, snapshots); also `GLOSSARY.md` and ADRs when present. A repo that still has a `REVIEW.md` with those three lists is read the same way.
+The spec folder (`spec.md`, `plan.md`, `tasks.md`), the diff command, the round. Read the spec first, then the diff, then the tests, then the code around each change. Project rules: `.claude/rules/` (`aidlc rules init` writes it): `conventions.md` (rules to flag a violation of), `incidents.md` (one line each: what broke and what to flag), `do-not-review.md` (paths to skip: generated, vendor, snapshots); also ADRs when present. A repo that still has a `REVIEW.md` with those three lists is read the same way.
 
 ## Checklist (answer every item: pass, fail or n.a., with evidence)
 - **acceptance:** walk each acceptance criterion of spec.md against the diff: where in the code and which test shows it; a Non-Goal built anyway or a broken Constraint fails. A criterion with no code, or code with no criterion, fails.
