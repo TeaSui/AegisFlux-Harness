@@ -260,11 +260,13 @@ def parse_config(text, label):
       {"schema": 1,
        "verify": {"cmd": "<the full test suite>",
                   "junit": "<glob of the reports it writes>" | "none — <reason>",
-                  "layers": {"<name>": "<regex on a test's report path or class name>"},   optional
+                  "slow": {"cmd": "<the costly tests>", "junit": "<glob>"},   optional: runs after cmd passes
+                  "layers": {"<name>": "<regex on a test's report path or class name>",   optional; or
+                             "<name>": {"pattern": "<regex>", "tier": "fast" | "slow"}},   slow needs verify.slow
                   "guardrails": {"lint": T, "secrets": T, "mutation": T}},   T: a tool in cmd | "none — <reason>"
        "ci": "required" | "none — <reason>"}                      optional, default required
 
-    config: cmd, junit (glob or None), junit_waiver, layers, ci_waiver. Waivers hold the reason."""
+    config: cmd, junit (glob or None), junit_waiver, layers, tiers, slow ({cmd, junit} or None), ci_waiver. Waivers hold the reason."""
     try:
         data = json.loads(text)
     except ValueError as err:
@@ -296,22 +298,46 @@ def parse_config(text, label):
             junit_waiver = waiver.group(1).strip()
         else:
             glob = junit.strip()
-    guardrails = _guardrails(verify.get('guardrails'), cmd, label, findings)
-    layers = _layers(verify.get('layers'), label, findings)
-    return {'cmd': cmd.strip(), 'junit': glob, 'junit_waiver': junit_waiver, 'layers': layers,
+    slow = _slow(verify.get('slow'), label, findings)
+    guardrails = _guardrails(verify.get('guardrails'), f'{cmd} && {slow["cmd"]}' if slow else cmd, label, findings)
+    layers, tiers = _layers(verify.get('layers'), label, findings)
+    for name in sorted(n for n, tier in tiers.items() if tier == 'slow') if not slow else []:
+        findings.append(fail(f'{label}: "verify.layers.{name}" is in the slow tier, which needs "verify.slow" '
+                             '({"cmd": ..., "junit": ...}) to run it'))
+    return {'cmd': cmd.strip(), 'junit': glob, 'junit_waiver': junit_waiver, 'layers': layers, 'tiers': tiers, 'slow': slow,
             'guardrails': guardrails, 'ci_waiver': _switch(data.get('ci'), '"ci"', label, findings)}, findings
 
 
-def _layers(value, label, findings):
-    """verify.layers: {layer name: regex}, a test is of that layer when the regex matches its report path or class name."""
+def _slow(value, label, findings):
+    """verify.slow: {"cmd", "junit"} for the costly tests, run only after the fast tier passed; None when absent."""
     if value is None:
-        return {}
+        return None
+    ok = isinstance(value, dict) and all(isinstance(value.get(k), str) and value[k].strip() for k in ('cmd', 'junit')) \
+        and not WAIVER.match(value['junit'].strip())
+    if not ok:
+        findings.append(fail(f'{label}: "verify.slow" must be {{"cmd": "<the costly tests>", "junit": "<glob of the reports '
+                             'it writes>"}}'))
+        return None
+    return {'cmd': value['cmd'].strip(), 'junit': value['junit'].strip()}
+
+
+def _layers(value, label, findings):
+    """verify.layers: ({layer name: regex}, {layer name: 'fast' | 'slow'}). A test is of that layer when the regex matches
+    its report path or class name; a layer is a regex, or {"pattern": regex, "tier": "fast" | "slow"} (default fast)."""
+    if value is None:
+        return {}, {}
     if not isinstance(value, dict):
         findings.append(fail(f'{label}: "verify.layers" must map a layer name to a regex'))
-        return {}
-    layers = {}
+        return {}, {}
+    layers, tiers = {}, {}
     for name, pattern in value.items():
+        tier = 'fast'
         try:
+            if isinstance(pattern, dict):
+                tier = pattern.get('tier', 'fast')
+                if set(pattern) - {'pattern', 'tier'} or tier not in ('fast', 'slow'):
+                    raise ValueError('a layer object has "pattern" and "tier" ("fast" or "slow")')
+                pattern = pattern.get('pattern')
             if not LAYER_LIST.match(name) or '+' in name or not isinstance(pattern, str) or not pattern:
                 raise ValueError('a layer name is a word and its pattern a regex')
             re.compile(pattern)
@@ -320,8 +346,8 @@ def _layers(value, label, findings):
         except (ValueError, re.error) as err:
             findings.append(fail(f'{label}: "verify.layers.{name}": {err}'))
             continue
-        layers[name.lower()] = pattern
-    return layers
+        layers[name.lower()], tiers[name.lower()] = pattern, tier
+    return layers, tiers
 
 
 GUARDRAILS = ('lint', 'secrets', 'mutation')

@@ -65,9 +65,10 @@ def gate_planned(spec):
     ids = [r['id'] for r in reqs if r['verify'] != 'none'] if reqs is not None else None
     findings += plan_findings(tasks, ids, spec.label('tasks.md'))
     config = spec.config
-    full = config['cmd'] if config and not failed(config['findings']) else None
+    usable = config and not failed(config['findings'])
+    full = [config['cmd']] + ([config['slow']['cmd']] if config['slow'] else []) if usable else []
     for task in tasks if full else []:
-        if task['test'] and same_command(task['test'], full):
+        if task['test'] and any(same_command(task['test'], cmd) for cmd in full):
             findings.append(warn(f'{spec.label("tasks.md")}: {task["id"]} Test: runs the full suite; narrow it to '
                                  'the task\'s tests (the full suite runs once, at verify)'))
     return unique(findings)

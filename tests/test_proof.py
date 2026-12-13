@@ -701,3 +701,99 @@ class TestLayersTest(ConfigCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def report_to(path, xml):
+    """A stand-in runner that writes the JUnit report `xml` to `path` (relative to the config's folder)."""
+    return sys.executable + ' -c "import pathlib,sys; p=pathlib.Path(sys.argv[1]); p.parent.mkdir(parents=True, exist_ok=True); ' \
+                            'p.write_text(sys.argv[2])" %s %s' % (path, xml)
+
+
+def touch(path):
+    return sys.executable + ' -c "import pathlib; p=pathlib.Path(\'%s\'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"' % path
+
+
+TIERED_SPEC = SPEC.replace('shows the payer is paid back.', 'shows the payer is paid back. (Verify: test unit+perf)')
+TIERED_LAYERS = {'unit': r'\.unit\.', 'perf': {'pattern': r'\.perf\.', 'tier': 'slow'}}
+UNIT_PASS = layered(('app.unit.RefundTest', 'RFD-1 refunds', 'pass'))
+PERF_PASS = layered(('app.perf.RefundLoad', 'RFD-1 refunds under load', 'pass'))
+
+
+class TiersTest(ConfigCase):
+    """`verify.layers` may name a slow tier: the fast tier runs first and a failure there stops the slow one."""
+
+    def run_tiers(self, fast, slow, layers=TIERED_LAYERS, spec=TIERED_SPEC, slow_block=True):
+        verify = {'cmd': fast, 'junit': 'ignored/junit.xml', 'layers': layers}
+        if slow_block:
+            verify['slow'] = {'cmd': slow, 'junit': 'ignored/slow.xml'}
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': verify, 'ci': 'none — fixture'}))
+        self.commit('config')
+        self.ready(spec=spec, test_text='# RFD-1\n')
+        return self.cli('verify', 'refunds')
+
+    def test_a_criterion_is_proven_across_both_tiers(self):
+        code, out, err = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), report_to('ignored/slow.xml', PERF_PASS))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('RFD-1: 2 passing tests (perf 1, unit 1)', out)
+
+    def test_a_failing_fast_tier_stops_the_slow_one(self):
+        marker = self.repo / 'ignored' / 'slow-ran'
+        code, out, _ = self.run_tiers(RED, touch('ignored/slow-ran'))
+        self.assertEqual(code, 1, out)
+        self.assertFalse(marker.exists(), 'the slow command ran although the fast tier failed')
+        self.assertIn('slow tier not run', out)
+
+    def test_a_fast_tier_that_writes_failed_tests_stops_the_slow_one(self):
+        marker = self.repo / 'ignored' / 'slow-ran'
+        fast = report_to('ignored/junit.xml', layered(('app.unit.RefundTest', 'RFD-1 refunds', 'fail')))
+        code, out, _ = self.run_tiers(fast + ' && ' + touch('ignored/other'), touch('ignored/slow-ran'))
+        self.assertEqual(code, 1, out)
+        self.assertFalse(marker.exists())
+        self.assertIn('slow tier not run', out)
+
+    def test_the_slow_tier_runs_when_the_fast_tier_passes_and_its_failure_fails_verify(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS),
+                                      report_to('ignored/slow.xml', layered(('app.perf.RefundLoad', 'RFD-1 under load', 'fail'))))
+        self.assertEqual(code, 1, out)
+        self.assertIn('requirement tests failed: RFD-1', out)
+
+    def test_a_slow_command_that_exits_nonzero_fails_verify(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), RED)
+        self.assertEqual(code, 1, out)
+        self.assertIn('the slow command exited 1', out)
+
+    def test_a_slow_layer_without_a_slow_block_fails_the_config(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), '', slow_block=False)
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.layers.perf', out)
+        self.assertIn('verify.slow', out)
+
+    def test_an_unknown_tier_fails_the_config(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), 'true',
+                                      layers={'unit': {'pattern': 'u', 'tier': 'medium'}})
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.layers.unit', out)
+
+    def test_a_layer_given_as_an_object_without_a_tier_is_fast(self):
+        layers = {'unit': {'pattern': r'\.unit\.'}, 'perf': {'pattern': r'\.perf\.', 'tier': 'slow'}}
+        code, out, err = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), report_to('ignored/slow.xml', PERF_PASS),
+                                        layers=layers)
+        self.assertEqual(code, 0, out + err)
+
+    def test_a_slow_block_without_a_command_or_report_fails_the_config(self):
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'x/*.xml', 'slow': {'cmd': 'true'}}}))
+        self.commit('config')
+        self.ready(spec=SPEC, test_text='# RFD-1\n')
+        code, out, _ = self.cli('verify', 'refunds')
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.slow', out)
+
+    def test_a_guardrail_tool_may_be_run_by_the_slow_command(self):
+        verify = {'cmd': report_to('ignored/junit.xml', UNIT_PASS), 'junit': 'ignored/junit.xml',
+                  'slow': {'cmd': report_to('ignored/slow.xml', PERF_PASS) + ' && echo pitest', 'junit': 'ignored/slow.xml'},
+                  'layers': TIERED_LAYERS, 'guardrails': {'mutation': 'pitest', 'lint': 'none — fixture', 'secrets': 'none — fixture'}}
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': verify, 'ci': 'none — fixture'}))
+        self.commit('config')
+        self.ready(spec=TIERED_SPEC, test_text='# RFD-1\n')
+        code, out, err = self.cli('verify', 'refunds')
+        self.assertEqual(code, 0, out + err)

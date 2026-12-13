@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.6.0 — 2026-12-13
+
+### Added
+- **A slow tier: cheap tests first, costly ones after.** `verify.slow` (`{"cmd", "junit"}`) is a second pinned command, and a layer may say `{"pattern": ..., "tier": "slow"}` (a plain regex stays `fast`). `verify` runs `verify.cmd` first and the slow command only when the fast tier is green; a failure there stops it (`slow tier not run`). The two reports are merged, so a criterion `(Verify: test unit+perf)` is proven across the tiers. A slow layer without `verify.slow`, an unknown tier or a `verify.slow` without `cmd` and `junit` fails the config; a guardrail tool may be run by either command; a task `Test:` equal to either command still warns. Schema 1 (optional fields only). Format: `references/verify-config.md`.
+
 ## 9.5.0 — 2026-12-13
 
 ### Added
