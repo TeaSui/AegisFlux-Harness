@@ -1,9 +1,12 @@
 # Changelog
 
-## 9.6.0 — 2026-12-13
+## 10.0.0 — 2026-12-13
+
+### Changed
+- **`.aidlc.json` is schema 2: the commands live in tiers.** `verify.cmd` and `verify.junit` move to `verify.tiers.fast` (`{"cmd", "junit"}`, required). Schema 1 is still read, as the fast tier, with a warning; `aidlc config init` writes schema 2 (and the presets fill the fast tier). This repository's own config is migrated. A guardrail tool may be run by either tier's command, and a task `Test:` equal to either command still warns.
 
 ### Added
-- **A slow tier: cheap tests first, costly ones after.** `verify.slow` (`{"cmd", "junit"}`) is a second pinned command, and a layer may say `{"pattern": ..., "tier": "slow"}` (a plain regex stays `fast`). `verify` runs `verify.cmd` first and the slow command only when the fast tier is green; a failure there stops it (`slow tier not run`). The two reports are merged, so a criterion `(Verify: test unit+perf)` is proven across the tiers. A slow layer without `verify.slow`, an unknown tier or a `verify.slow` without `cmd` and `junit` fails the config; a guardrail tool may be run by either command; a task `Test:` equal to either command still warns. Schema 1 (optional fields only). Format: `references/verify-config.md`.
+- **A slow tier: cheap tests first, costly ones after.** `verify.tiers.slow` (`{"cmd", "junit"}`) holds the costly tests (performance, benchmark, load, mutation on a wide scope), and a layer may say `{"pattern": ..., "tier": "slow"}` (a plain regex stays `fast`). `verify` runs the fast tier first and the slow one only when it is green; a failure there stops it (`slow tier not run`). The two reports are merged, so a criterion `(Verify: test unit+perf)` is proven across the tiers. A slow layer without `tiers.slow`, an unknown tier, a `tiers` object with an unknown name or no `fast`, or a slow tier without `cmd` and `junit` (no JUnit waiver) fails the config. Format: `references/verify-config.md`.
 
 ## 9.5.0 — 2026-12-13
 

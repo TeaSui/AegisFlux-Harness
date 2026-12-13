@@ -192,13 +192,13 @@ def _junit_results(pattern, started, spec, repo, folder=None, layers=None):
     fresh = [p for p in paths if os.path.getmtime(p) >= started - 1]
     findings = [warn(f'ignored {len(paths) - len(fresh)} JUnit file(s) older than this run')] if len(fresh) < len(paths) else []
     if not fresh:
-        return None, findings + [fail(f'verify.junit {pattern} matches no report written by this run')]
+        return None, findings + [fail(f'the JUnit glob {pattern} matches no report written by this run')]
     junit, problems = parse_junit(fresh, [r['id'] for r in spec.requirements[0] or []], repo, layers)
     findings += problems
     if junit['unreadable']:
         return junit, findings
     if not junit['cases']:
-        return junit, findings + [fail(f'verify.junit {pattern}: the reports hold no test case')]
+        return junit, findings + [fail(f'the JUnit glob {pattern}: the reports hold no test case')]
     if junit['req_fail']:
         findings.append(fail(f'requirement tests failed: {", ".join(junit["req_fail"])}'))
     return junit, findings
@@ -515,7 +515,7 @@ def cmd_ci(args):
                                      'specs': [row['name'] for row in rows], 'summary': summary})
 
 
-CONFIG_SKELETON = {'schema': SCHEMA, 'verify': {'cmd': '', 'junit': ''}}
+CONFIG_SKELETON = {'schema': SCHEMA, 'verify': {'tiers': {'fast': {'cmd': '', 'junit': ''}}}}
 
 
 # `config init --stack`: a starting point per stack, never a verdict. Each pins one command that runs lint, tests with a
@@ -562,7 +562,7 @@ def cmd_config(args):
         raise UsageError('config init needs --cmd "<full test suite>" and --junit "<report glob>" '
                          '(or --junit "none — <reason>")')
     data = json.loads(json.dumps(CONFIG_SKELETON))
-    data['verify'].update(cmd=args.cmd, junit=args.junit)
+    data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
     guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
     if guardrails:
         data['verify']['guardrails'] = guardrails

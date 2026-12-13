@@ -1,7 +1,11 @@
 {
-  "schema": 1,
+  "schema": 2,
   "verify": {
-    "cmd": "python3 tests/junit_runner.py -s tests -o reports/junit.xml",
-    "junit": "reports/junit.xml"
+    "tiers": {
+      "fast": {
+        "cmd": "python3 tests/junit_runner.py -s tests -o reports/junit.xml",
+        "junit": "reports/junit.xml"
+      }
+    }
   }
 }

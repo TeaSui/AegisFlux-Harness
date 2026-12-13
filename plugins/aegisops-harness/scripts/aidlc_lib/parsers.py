@@ -255,18 +255,19 @@ def says_green(value):
 
 
 def parse_config(text, label):
-    """(config, findings) for the repository config, schema 1:
+    """(config, findings) for the repository config, schema 2:
 
-      {"schema": 1,
-       "verify": {"cmd": "<the full test suite>",
-                  "junit": "<glob of the reports it writes>" | "none — <reason>",
-                  "slow": {"cmd": "<the costly tests>", "junit": "<glob>"},   optional: runs after cmd passes
+      {"schema": 2,
+       "verify": {"tiers": {"fast": {"cmd": "<cheap, stable tests>",
+                                     "junit": "<glob of the reports it writes>" | "none — <reason>"},
+                            "slow": {"cmd": "<the costly tests>", "junit": "<glob>"}},   slow: optional, runs after fast is green
                   "layers": {"<name>": "<regex on a test's report path or class name>",   optional; or
-                             "<name>": {"pattern": "<regex>", "tier": "fast" | "slow"}},   slow needs verify.slow
-                  "guardrails": {"lint": T, "secrets": T, "mutation": T}},   T: a tool in cmd | "none — <reason>"
+                             "<name>": {"pattern": "<regex>", "tier": "fast" | "slow"}},   slow needs tiers.slow
+                  "guardrails": {"lint": T, "secrets": T, "mutation": T}},   T: a tool in a tier's cmd | "none — <reason>"
        "ci": "required" | "none — <reason>"}                      optional, default required
 
-    config: cmd, junit (glob or None), junit_waiver, layers, tiers, slow ({cmd, junit} or None), ci_waiver. Waivers hold the reason."""
+    Schema 1 is still read: its `verify.cmd` and `verify.junit` are the fast tier. config: cmd, junit (glob or None),
+    junit_waiver, layers, tiers, slow ({cmd, junit} or None), ci_waiver. Waivers hold the reason."""
     try:
         data = json.loads(text)
     except ValueError as err:
@@ -282,41 +283,58 @@ def parse_config(text, label):
     verify = data.get('verify')
     if not isinstance(verify, dict):
         verify = {}
-    cmd = verify.get('cmd')
-    if not isinstance(cmd, str) or not cmd.strip():
-        findings.append(fail(f'{label}: "verify.cmd" must be the command that runs the full test suite'))
-        cmd = ''
-    junit, glob, junit_waiver = verify.get('junit'), None, None
-    if not isinstance(junit, str) or not junit.strip():
-        findings.append(fail(f'{label}: "verify.junit" must be the glob of the JUnit reports the command writes, or '
-                             '"none — <reason>"'))
+    slow = None
+    if schema == 1:
+        findings.append(warn(f'{label}: schema 1 (cmd and junit directly under "verify") is read as the fast tier; write '
+                             '"schema": 2 with "verify.tiers.fast": {"cmd": ..., "junit": ...}'))
+        cmd, glob, junit_waiver = _fast_tier(verify, 'verify', label, findings)
     else:
-        waiver = WAIVER.match(junit.strip())
-        if waiver and not waiver.group(1).strip():
-            findings.append(fail(f'{label}: "verify.junit": "none" needs a reason ("none — <reason>")'))
-        elif waiver:
-            junit_waiver = waiver.group(1).strip()
-        else:
-            glob = junit.strip()
-    slow = _slow(verify.get('slow'), label, findings)
+        tiers = verify.get('tiers')
+        if not isinstance(tiers, dict) or not isinstance(tiers.get('fast'), dict) or set(tiers) - {'fast', 'slow'}:
+            findings.append(fail(f'{label}: "verify.tiers" must be {{"fast": {{"cmd", "junit"}}, "slow": {{"cmd", "junit"}}}} '
+                                 '(slow is optional)'))
+            tiers = {}
+        cmd, glob, junit_waiver = _fast_tier(tiers.get('fast') or {}, 'verify.tiers.fast', label, findings)
+        slow = _slow(tiers.get('slow'), label, findings)
     guardrails = _guardrails(verify.get('guardrails'), f'{cmd} && {slow["cmd"]}' if slow else cmd, label, findings)
     layers, tiers = _layers(verify.get('layers'), label, findings)
     for name in sorted(n for n, tier in tiers.items() if tier == 'slow') if not slow else []:
-        findings.append(fail(f'{label}: "verify.layers.{name}" is in the slow tier, which needs "verify.slow" '
+        findings.append(fail(f'{label}: "verify.layers.{name}" is in the slow tier, which needs "verify.tiers.slow" '
                              '({"cmd": ..., "junit": ...}) to run it'))
     return {'cmd': cmd.strip(), 'junit': glob, 'junit_waiver': junit_waiver, 'layers': layers, 'tiers': tiers, 'slow': slow,
             'guardrails': guardrails, 'ci_waiver': _switch(data.get('ci'), '"ci"', label, findings)}, findings
 
 
+def _fast_tier(block, where, label, findings):
+    """(cmd, junit glob or None, junit waiver or None) of the fast tier, read from `block` (named `where` in messages)."""
+    cmd = block.get('cmd')
+    if not isinstance(cmd, str) or not cmd.strip():
+        findings.append(fail(f'{label}: "{where}.cmd" must be the command that runs the cheap, stable tests'))
+        cmd = ''
+    junit, glob, junit_waiver = block.get('junit'), None, None
+    if not isinstance(junit, str) or not junit.strip():
+        findings.append(fail(f'{label}: "{where}.junit" must be the glob of the JUnit reports the command writes, or '
+                             '"none — <reason>"'))
+    else:
+        waiver = WAIVER.match(junit.strip())
+        if waiver and not waiver.group(1).strip():
+            findings.append(fail(f'{label}: "{where}.junit": "none" needs a reason ("none — <reason>")'))
+        elif waiver:
+            junit_waiver = waiver.group(1).strip()
+        else:
+            glob = junit.strip()
+    return cmd, glob, junit_waiver
+
+
 def _slow(value, label, findings):
-    """verify.slow: {"cmd", "junit"} for the costly tests, run only after the fast tier passed; None when absent."""
+    """verify.tiers.slow: {"cmd", "junit"} for the costly tests, run only after the fast tier passed; None when absent."""
     if value is None:
         return None
     ok = isinstance(value, dict) and all(isinstance(value.get(k), str) and value[k].strip() for k in ('cmd', 'junit')) \
         and not WAIVER.match(value['junit'].strip())
     if not ok:
-        findings.append(fail(f'{label}: "verify.slow" must be {{"cmd": "<the costly tests>", "junit": "<glob of the reports '
-                             'it writes>"}}'))
+        findings.append(fail(f'{label}: "verify.tiers.slow" must be {{"cmd": "<the costly tests>", "junit": "<glob of the '
+                             'reports it writes>"}} (a slow tier whose result nobody reads proves nothing: no waiver)'))
         return None
     return {'cmd': value['cmd'].strip(), 'junit': value['junit'].strip()}
 
@@ -377,7 +395,7 @@ def runs_tool(cmd, tool):
 
 
 def _guardrails(block, cmd, label, findings):
-    """verify.guardrails: {lint, secrets, mutation}, each a tool name that appears in verify.cmd or "none — <reason>".
+    """verify.guardrails: {lint, secrets, mutation}, each a tool name that appears in a tier's cmd or "none — <reason>".
     Absent ones warn (older configs keep working); a named tool the command does not run fails. -> {name: value}."""
     if block is None:
         block = {}
@@ -389,7 +407,7 @@ def _guardrails(block, cmd, label, findings):
         if name not in GUARDRAILS:
             findings.append(fail(f'{label}: "verify.guardrails.{name}" is not one of {", ".join(GUARDRAILS)}'))
         elif not isinstance(value, str) or not value.strip():
-            findings.append(fail(f'{label}: "verify.guardrails.{name}" must be a tool name that appears in verify.cmd '
+            findings.append(fail(f'{label}: "verify.guardrails.{name}" must be a tool name that appears in a tier\'s cmd '
                                  'or "none — <reason>"'))
         else:
             waiver = WAIVER.match(value.strip())
@@ -398,14 +416,14 @@ def _guardrails(block, cmd, label, findings):
             elif not waiver and len(value.strip()) < 3:
                 findings.append(fail(f'{label}: "verify.guardrails.{name}" {value.strip()!r} is too short to be a tool name'))
             elif not waiver and not runs_tool(cmd, value.strip()):
-                findings.append(fail(f'{label}: "verify.guardrails.{name}" names {value.strip()!r}, which verify.cmd '
+                findings.append(fail(f'{label}: "verify.guardrails.{name}" names {value.strip()!r}, which no tier\'s cmd '
                                      'does not run: add it to the command or write "none — <reason>"'))
             else:
                 declared[name] = value.strip()
     missing = [name for name in GUARDRAILS if name not in block]
     if missing:
         findings.append(warn(f'{label}: "verify.guardrails" does not declare {", ".join(missing)}: name the tool '
-                             'verify.cmd runs for each (lint, secrets scan, mutation testing on the touched files) '
+                             'a tier\'s cmd runs for each (lint, secrets scan, mutation testing on the touched files) '
                              'or "none — <reason>"; the reviewer carries what the command does not'))
     return declared
 

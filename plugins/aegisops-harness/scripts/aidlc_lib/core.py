@@ -72,7 +72,7 @@ GH_STATES = ('pass', 'fail', 'pending', 'skipping', 'cancel')
 TAIL_BYTES = 2048
 DEFAULT_TIMEOUT = 1800
 CONFIG_NAME = '.aidlc.json'  # the repository config: pins the verify command (parse_config)
-SCHEMA = 1  # of the repository config; a file written for a newer schema is refused
+SCHEMA = 2  # of the repository config (1 is still read); a file written for a newer schema is refused
 WAIVER = re.compile(r'^none\b' + DASH + r'(.*)$', re.I)
 NO_CONFIG = ('no pinned verify command: {name} is on neither the default branch nor this branch. The command that '
              'counts as gate evidence is not the session\'s to choose: a person adds the file (aidlc config init '
