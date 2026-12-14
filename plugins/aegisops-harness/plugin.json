@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aegisops-harness",
+  "version": "10.0.0",
+  "description": "Experimental dual-runtime backend lifecycle harness",
+  "extensions": {
+    "com.openai": {
+      "hooks": [],
+      "interface": {
+        "displayName": "AegisOps Harness (Experimental)",
+        "shortDescription": "Backend lifecycle and verification"
+      }
+    }
+  }
+}
