@@ -4,7 +4,12 @@ Maintainer tooling, not loaded into agent sessions. The headless session suites 
 
 ```bash
 python3 evals/descriptions/run.py       # --top 15 shows the most similar pairs, collisions or not
+python3 evals/runtimes/run.py           # Claude/Codex adapter contract against the shared lifecycle engine
 ```
+
+The runtime contract eval provisions throwaway repositories for both adapters, confirms their rule installation paths,
+and checks that the shared engine reports the same initial stage and blocks stage advancement without approval. This
+does not claim model behavior, Codex desktop installation, or live hook execution; those require supported runtimes.
 
 Checks for each `skills/*/SKILL.md`:
 

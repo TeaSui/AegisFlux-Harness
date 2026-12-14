@@ -1,6 +1,8 @@
 # AegisOps-Harness
 
-> The backend engineering lifecycle for Claude Code: **specify → plan → execute → verify → integrate → learn**, started only by slash commands and held by gates.
+> The backend engineering lifecycle for Claude Code and Codex: **specify → plan → execute → verify → integrate → learn**, started only by explicit skill commands and held by gates.
+
+Codex installation, hooks, migration, and runtime limits: [CODEX.md](CODEX.md). Claude Code remains supported through its existing plugin manifest and marketplace.
 
 [How it works (one page)](HOW-IT-WORKS.md) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
 
@@ -24,6 +26,10 @@ A workflow starts when you run one of its commands. The skills are model-invocab
 ```bash
 claude --plugin-dir /path/to/aegisops-harness
 ```
+
+### Codex
+
+See [CODEX.md](CODEX.md) for the repo-scoped marketplace install, hook trust review, `AGENTS.md` setup, and migration steps. Codex skills are generated from the same 12 canonical skill sources; run `python3 plugins/aegisops-harness/scripts/build_codex_skills.py --check` to verify the projection.
 
 ### Updating
 

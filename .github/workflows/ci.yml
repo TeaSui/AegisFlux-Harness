@@ -36,6 +36,10 @@ jobs:
         run: python3 tools/check-setup.py
       - name: Description lint
         run: python3 evals/descriptions/run.py
+      - name: Codex skill parity
+        run: python3 plugins/aegisops-harness/scripts/build_codex_skills.py --check
+      - name: Cross-runtime lifecycle contract eval
+        run: python3 evals/runtimes/run.py
 
   # The plugin's own lifecycle gate on its own pull requests (docs/specs/). The action is the one target repositories
   # use; here it is taken from the head, because this repository is where it is developed.

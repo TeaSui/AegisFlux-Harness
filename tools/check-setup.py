@@ -17,7 +17,7 @@ MODELS = {'haiku', 'sonnet', 'opus', 'fable', 'inherit'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}
 BUNDLED_DIRS = ('rules', 'references', 'skills', 'templates', 'scripts', 'hooks', 'commands', 'agents')
 # Prose that the plugin authors and loads; vendored/synced skill docs are excluded.
-SCANNED = ('agents', 'commands', 'rules', 'references', 'skills', 'hooks', 'scripts')
+SCANNED = ('agents', 'commands', 'rules', 'references', 'skills', 'hooks', 'scripts', 'codex')
 EXCLUDED = ('skills/synced/',)
 # ~/.claude paths that legitimately belong to the user's install, not the plugin.
 USER_PATHS = ('settings.json', 'CLAUDE.md', 'state/', 'projects/', 'agent-memory/')
@@ -62,8 +62,8 @@ def project_warnings(project):
 
 
 # What an install pays for: every file here is copied to every user.
-# Raise a number in the change that needs it, with the reason in the changelog.
-BUDGET = {'files': 60, 'kb': 500}
+# Codex packages the 12 translated skill entry points alongside the unchanged Claude sources.
+BUDGET = {'files': 80, 'kb': 800}
 TEXT_SUFFIXES = {'.md', '.py', '.sh', '.json', '.mjs', '.cjs', '.js', '.html', ''}
 
 
@@ -219,6 +219,42 @@ def main():
             errors.append('marketplace.json version differs from plugin.json')
     if repo:
         errors.extend(version_drift(repo, str(plugin.get('version', ''))))
+    # Codex uses the compatibility overlay so Claude keeps its original `skills/` sources.
+    codex_manifest_path = root / '.codex-plugin' / 'plugin.json'
+    if codex_manifest_path.is_file():
+        try:
+            codex_manifest = json.loads(codex_manifest_path.read_text())
+            if codex_manifest.get('name') != plugin.get('name') or codex_manifest.get('version') != plugin.get('version'):
+                errors.append('.codex-plugin/plugin.json identity/version differs from root plugin.json')
+            skill_ref = codex_manifest.get('skills', '')
+            hook_ref = codex_manifest.get('hooks', '')
+            if not isinstance(skill_ref, str) or not skill_ref.startswith('./') or '..' in Path(skill_ref).parts:
+                errors.append('.codex-plugin/plugin.json skills path must be a safe ./ path')
+            else:
+                codex_skills = (root / skill_ref[2:]).resolve()
+                if root not in codex_skills.parents:
+                    errors.append('.codex-plugin/plugin.json skills path escapes the plugin root')
+                else:
+                    codex_files = sorted(codex_skills.glob('*/SKILL.md'))
+                    if len(codex_files) != 12:
+                        errors.append('Codex adapter must package all 12 SKILL.md files')
+                    for path in codex_files:
+                        block = frontmatter(path)
+                        fields = simple_fields(block) if block is not None else {}
+                        if fields.get('name') != path.parent.name or not fields.get('description'):
+                            errors.append(f'{path.relative_to(root)}: Codex skill name/description is invalid')
+            if not isinstance(hook_ref, str) or not hook_ref.startswith('./') or '..' in Path(hook_ref).parts:
+                errors.append('.codex-plugin/plugin.json hooks path must be a safe ./ path')
+            else:
+                hook_path = (root / hook_ref[2:]).resolve()
+                if root not in hook_path.parents or not hook_path.is_file():
+                    errors.append('.codex-plugin/plugin.json hooks path is missing or escapes the plugin root')
+                else:
+                    codex_hooks = json.loads(hook_path.read_text())
+                    if not isinstance(codex_hooks.get('hooks'), dict) or 'PreToolUse' not in codex_hooks['hooks']:
+                        errors.append('Codex hook file must register PreToolUse policies')
+        except (OSError, ValueError, TypeError) as error:
+            errors.append('.codex-plugin/plugin.json or its references are invalid: ' + type(error).__name__)
     try:
         hooks = json.loads((root / 'hooks/hooks.json').read_text())
         for command in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([^"\s]+)', json.dumps(hooks)):

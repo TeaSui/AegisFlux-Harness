@@ -60,6 +60,9 @@ def main():
     slug, kind = match.groups()
     current = status(pathlib.Path(path).parent / 'README.md')
     if current is None or current not in STAGES or current in EDITABLE[kind]:
+        if os.environ.get('AEGISOPS_HARNESS_STRICT') == '1' and (current is None or current not in STAGES):
+            sys.stderr.write(f'spec-guard: cannot establish valid status for {slug}; refusing to edit.\n')
+            return 2
         return 0
     if kind == 'spec' and box_toggle_only(payload.get('tool_name'), payload.get('tool_input') or {}, path):
         return 0
@@ -74,4 +77,4 @@ if __name__ == '__main__':
     try:
         sys.exit(main())
     except Exception:  # a guard rail must never block on its own failure
-        sys.exit(0)
+        sys.exit(2 if os.environ.get('AEGISOPS_HARNESS_STRICT') == '1' else 0)

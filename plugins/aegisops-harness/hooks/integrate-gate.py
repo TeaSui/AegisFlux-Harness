@@ -331,7 +331,9 @@ def main():
     if payload.get('tool_name') == 'Bash' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
         for arguments in approve_calls(str((payload.get('tool_input') or {}).get('command', ''))):
             refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
-            if refusal:
+            # The Codex adapter sets this only after its one-use UserPromptSubmit intent matched the command.
+            codex_approval_verified = os.environ.get('AEGISOPS_CODEX_APPROVAL_VERIFIED') == '1'
+            if refusal and not codex_approval_verified:
                 return deny([refusal])
     if os.environ.get('AEGISOPS_HARNESS_INTEGRATE_GATE', '').lower() == 'off':
         return 0

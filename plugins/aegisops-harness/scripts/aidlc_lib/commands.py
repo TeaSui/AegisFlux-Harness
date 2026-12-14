@@ -643,10 +643,13 @@ def cmd_init(args):
             written.append(name)
     rel = repo.rel(target)
     lines = [f'OK created {rel}: {", ".join(written)}']
-    if not any((repo.root / RULES_DIR).glob('*.md')):
-        lines.append(f'WARN no project rules in {RULES_DIR}/: run `aidlc rules init`, then write the conventions '
-                     'the reviewer must hold the code to')
-    else:
+    has_claude_rules = any((repo.root / RULES_DIR).glob('*.md'))
+    agents_path = repo.root / 'AGENTS.md'
+    has_codex_rules = agents_path.is_file() and CODEX_RULES_BEGIN in agents_path.read_text(encoding='utf-8')
+    if not has_claude_rules and not has_codex_rules:
+        lines.append(f'WARN no project rules in {RULES_DIR}/ or managed Codex AGENTS.md section: run `aidlc rules init`, '
+                     'then write the conventions the reviewer must hold the code to')
+    elif has_claude_rules:
         stale = stale_plugin_rules(repo.root)
         if stale:
             lines.append(f'WARN the plugin\'s rules in {RULES_DIR}/ are missing or out of date ({", ".join(stale)}): run '
@@ -718,7 +721,9 @@ def cmd_rules(args):
     own folder, loaded into every session); never overwrites a file that exists. `rules sync`: refresh the plugin's copies
     (the `aegisops-` files) to the plugin's current text; the team's own files are not touched."""
     root = repo_arg(args)
-    folder = root / RULES_DIR
+    runtime = getattr(args, 'runtime', 'claude')
+    rules_dir = '.codex/rules' if runtime == 'codex' else RULES_DIR
+    folder = root / rules_dir
     folder.mkdir(parents=True, exist_ok=True)
     written, updated = [], []
     if args.action == 'init':
@@ -740,15 +745,68 @@ def cmd_rules(args):
                 try:
                     target.write_text(text, encoding='utf-8')
                 except OSError as err:
-                    raise UsageError(f'cannot write {RULES_DIR}/{name}: {err.strerror or err}') from err
+                    raise UsageError(f'cannot write {rules_dir}/{name}: {err.strerror or err}') from err
                 updated.append(name)
-    lines = [f'OK wrote {RULES_DIR}/: {", ".join(written)}' if written else f'OK {RULES_DIR}/ has every file: nothing written']
+    lines = [f'OK wrote {rules_dir}/: {", ".join(written)}' if written else f'OK {rules_dir}/ has every file: nothing written']
     if updated:
         lines.append(f'OK refreshed from the plugin: {", ".join(updated)}')
-    lines.append('Commit the folder. Claude Code loads it into every session; `specify`, `plan`, `execute` and the reviewer '
-                 'hold the work to it. Your own rules go in `conventions.md` and `incidents.md`; `aidlc rules sync` refreshes '
-                 f'the `{RULE_PREFIX}` files after a plugin update.')
-    return 0, {'path': RULES_DIR, 'files': written, 'updated': updated}, lines
+    if runtime == 'codex':
+        _integrate_codex_agents(root, args.action)
+        lines.append('Codex loads AGENTS.md automatically. The managed section contains the full plugin rules; '
+                     '`.codex/rules/` holds named copies for reference. Existing AGENTS.md text outside the managed '
+                     'section is preserved. `rules sync --runtime codex` refreshes only the managed section.')
+    else:
+        lines.append('Commit the folder. Claude Code loads it into every session; `specify`, `plan`, `execute` and the reviewer '
+                     'hold the work to it. Your own rules go in `conventions.md` and `incidents.md`; `aidlc rules sync` refreshes '
+                     f'the `{RULE_PREFIX}` files after a plugin update.')
+    return 0, {'path': rules_dir, 'files': written, 'updated': updated}, lines
+
+
+CODEX_RULES_BEGIN = '<!-- BEGIN AegisOps-Harness managed Codex rules -->'
+CODEX_RULES_END = '<!-- END AegisOps-Harness managed Codex rules -->'
+
+
+def _codex_agents_section():
+    rules = []
+    for path in sorted(PLUGIN_RULES.glob('*.md')):
+        rules.append(path.read_text(encoding='utf-8').rstrip())
+    return '\n\n'.join([
+        CODEX_RULES_BEGIN,
+        '## AegisOps-Harness Codex workflow',
+        'Use the repository `AGENTS.md` as the persistent Codex instructions. Run the shared engine from the installed '
+        'plugin with `python3 "$AEGISOPS_HARNESS_PLUGIN_ROOT/scripts/aidlc.py"`; the variable must point to the plugin '
+        'checkout. Follow its six stages: specify, plan, execute, verify, integrate, learn. Never fabricate approvals or '
+        'test evidence. A local hook is a guardrail; required protected-branch checks are the enforcement boundary.',
+        *rules,
+        CODEX_RULES_END,
+    ])
+
+
+def _integrate_codex_agents(root, action):
+    """Append or refresh only AegisOps-owned instructions; keep all repository-owned AGENTS.md text byte-for-byte."""
+    path = root / 'AGENTS.md'
+    try:
+        current = path.read_text(encoding='utf-8') if path.exists() else ''
+    except (OSError, UnicodeError) as err:
+        raise UsageError(f'cannot read AGENTS.md: {err}') from err
+    section = _codex_agents_section()
+    start, end = current.find(CODEX_RULES_BEGIN), current.find(CODEX_RULES_END)
+    if start >= 0 or end >= 0:
+        if start < 0 or end < start:
+            raise UsageError('AGENTS.md has an incomplete AegisOps managed section; repair its markers before syncing')
+        if action == 'sync':
+            updated = current[:start] + section + current[end + len(CODEX_RULES_END):]
+        else:
+            updated = current
+    else:
+        if action == 'sync' and current:
+            raise UsageError('AGENTS.md has no AegisOps managed section; run `aidlc rules init --runtime codex` first')
+        updated = (current.rstrip() + '\n\n' if current.strip() else '') + section + '\n'
+    if updated != current:
+        try:
+            path.write_text(updated, encoding='utf-8')
+        except OSError as err:
+            raise UsageError(f'cannot write AGENTS.md: {err.strerror or err}') from err
 
 
 __all__ = [name for name in dir() if not name.startswith('__')]  # private names too: the layers above use them

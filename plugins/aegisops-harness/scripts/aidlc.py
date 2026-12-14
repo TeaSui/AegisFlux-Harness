@@ -90,7 +90,9 @@ def build_parser():
     approve.add_argument('--plan', action='store_true', help='approve the plan (plan.md) instead of the spec')
     approve.add_argument('--delegated', action='store_true', help='the request handed the decisions over: nobody read it')
     add('init', cmd_init, 'spec').add_argument('--key', required=True)
-    add('rules', cmd_rules).add_argument('action', choices=['init', 'sync'])
+    rules = add('rules', cmd_rules)
+    rules.add_argument('action', choices=['init', 'sync'])
+    rules.add_argument('--runtime', choices=['claude', 'codex'], default='claude')
     return parser
 
 

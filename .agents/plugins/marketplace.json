@@ -1,0 +1,20 @@
+{
+  "name": "aegisops-harness-local",
+  "interface": {
+    "displayName": "AegisOps-Harness"
+  },
+  "plugins": [
+    {
+      "name": "aegisops-harness",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aegisops-harness"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

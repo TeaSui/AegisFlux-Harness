@@ -1,0 +1,7 @@
+{
+  "name": "aegisops-harness",
+  "version": "10.0.0",
+  "description": "Codex adapter for the shared AegisOps AIDLC engine",
+  "skills": "./codex/skills/",
+  "hooks": "./hooks/codex-hooks.json"
+}
