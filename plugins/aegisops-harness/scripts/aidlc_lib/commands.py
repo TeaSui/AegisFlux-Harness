@@ -192,40 +192,77 @@ def _junit_results(pattern, started, spec, repo, folder=None, layers=None):
     fresh = [p for p in paths if os.path.getmtime(p) >= started - 1]
     findings = [warn(f'ignored {len(paths) - len(fresh)} JUnit file(s) older than this run')] if len(fresh) < len(paths) else []
     if not fresh:
-        return None, findings + [fail(f'verify.junit {pattern} matches no report written by this run')]
+        return None, findings + [fail(f'the JUnit glob {pattern} matches no report written by this run')]
     junit, problems = parse_junit(fresh, [r['id'] for r in spec.requirements[0] or []], repo, layers)
     findings += problems
     if junit['unreadable']:
         return junit, findings
     if not junit['cases']:
-        return junit, findings + [fail(f'verify.junit {pattern}: the reports hold no test case')]
+        return junit, findings + [fail(f'the JUnit glob {pattern}: the reports hold no test case')]
     if junit['req_fail']:
         findings.append(fail(f'requirement tests failed: {", ".join(junit["req_fail"])}'))
     return junit, findings
 
 
-def run_pinned(spec, config, timeout):
-    """Run the pinned verify command once in the config's folder: (findings, payload). Nothing is written."""
+def _run_tier(spec, config, tier, timeout):
+    """Run one tier's command once in the config's folder: (findings, code, tail, junit or None). `tier` is the config
+    itself for the fast tier, its `slow` block for the slow one ({cmd, junit}); nothing is written."""
     root = spec.repo.root
+    word = 'pinned' if tier is config else 'slow'
     before = Repo(root).code_changes()
-    _clear_reports(config)
+    _clear_reports({'junit': tier['junit'], 'dir': config['dir']})
     started = time.time()
-    code, tail = run_command(config['cmd'], config['dir'], timeout)
+    code, tail = run_command(tier['cmd'], config['dir'], timeout)
     repo = Repo(root)
     findings, junit = [], None
     if code != 0:
-        findings.append(fail(f'the pinned command exited {code}\n{tail}'))
+        findings.append(fail(f'the {word} command exited {code}\n{tail}'))
     if before != repo.code_changes():  # the tests did not run against one version of the code: not green
-        findings.append(fail('the test command changed code files during the run (reports and build output belong '
-                             'in git-ignored paths); fix that and re-run'))
-    if config['junit']:
-        junit, problems = _junit_results(config['junit'], started, spec, repo, config['dir'], config['layers'])
+        findings.append(fail(f'the {word} test command changed code files during the run (reports and build output '
+                             'belong in git-ignored paths); fix that and re-run'))
+    if tier['junit']:
+        junit, problems = _junit_results(tier['junit'], started, spec, repo, config['dir'], config['layers'])
         findings += problems
         if code == 0 and junit and junit.get('failed'):
-            findings.append(fail(f'the JUnit results hold {junit["failed"]} failed test(s) although the pinned command '
+            findings.append(fail(f'the JUnit results hold {junit["failed"]} failed test(s) although the {word} command '
                                  'exited 0 (a runner that ignores failures is not a green suite)'))
-    return findings, {'spec': repo.rel(spec.dir), 'pinned_command': config['cmd'], 'pinned': config['source'],
-                      'command_exit': code, 'junit': junit, 'output_tail': tail}
+    return findings, code, tail, junit
+
+
+def _merge_junit(first, second):
+    """One summary from the two tiers' reports: counts add up, a criterion failed in either tier is failed."""
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return first if second is None else second
+    merged = {'passed': first['passed'] + second['passed'], 'failed': first['failed'] + second['failed'],
+              'cases': first['cases'] + second['cases'], 'unreadable': first['unreadable'] or second['unreadable'],
+              'req_fail': sorted(set(first['req_fail']) | set(second['req_fail'])), 'req_tests': dict(first['req_tests']),
+              'req_layers': {rid: dict(counts) for rid, counts in first['req_layers'].items()}}
+    for rid, n in second['req_tests'].items():
+        merged['req_tests'][rid] = merged['req_tests'].get(rid, 0) + n
+    for rid, counts in second['req_layers'].items():
+        into = merged['req_layers'].setdefault(rid, {})
+        for layer, n in counts.items():
+            into[layer] = into.get(layer, 0) + n
+    merged['req_pass'] = sorted((set(first['req_pass']) | set(second['req_pass'])) - set(merged['req_fail']))
+    return merged
+
+
+def run_pinned(spec, config, timeout):
+    """Run the pinned verify command once in the config's folder, then (only when it came out green) the slow tier's:
+    (findings, payload). Nothing is written."""
+    findings, code, tail, junit = _run_tier(spec, config, config, timeout)
+    payload = {'spec': spec.repo.rel(spec.dir), 'pinned_command': config['cmd'], 'pinned': config['source'],
+               'command_exit': code, 'junit': junit, 'output_tail': tail}
+    slow = config.get('slow')
+    if slow:
+        payload.update(slow_command=slow['cmd'], slow_exit=None)
+        if failed(findings):
+            findings.append(warn('slow tier not run: the fast tier failed, so its costly tests would prove nothing yet'))
+        else:
+            extra, payload['slow_exit'], slow_tail, slow_junit = _run_tier(spec, config, slow, timeout)
+            findings += extra
+            payload.update(junit=_merge_junit(junit, slow_junit), output_tail=slow_tail if payload['slow_exit'] else tail)
+    return findings, payload
 
 
 def run_verification(spec, config, timeout):
@@ -478,7 +515,7 @@ def cmd_ci(args):
                                      'specs': [row['name'] for row in rows], 'summary': summary})
 
 
-CONFIG_SKELETON = {'schema': SCHEMA, 'verify': {'cmd': '', 'junit': ''}}
+CONFIG_SKELETON = {'schema': SCHEMA, 'verify': {'tiers': {'fast': {'cmd': '', 'junit': ''}}}}
 
 
 # `config init --stack`: a starting point per stack, never a verdict. Each pins one command that runs lint, tests with a
@@ -525,7 +562,7 @@ def cmd_config(args):
         raise UsageError('config init needs --cmd "<full test suite>" and --junit "<report glob>" '
                          '(or --junit "none — <reason>")')
     data = json.loads(json.dumps(CONFIG_SKELETON))
-    data['verify'].update(cmd=args.cmd, junit=args.junit)
+    data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
     guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
     if guardrails:
         data['verify']['guardrails'] = guardrails

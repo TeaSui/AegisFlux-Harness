@@ -43,7 +43,7 @@ Claude Code loads `CLAUDE.md` at startup, not `AGENTS.md`, so `CLAUDE.md` holds 
 <One sentence: what the service does, from the code.>
 
 ## Commands
-- Test: <command narrowed to a test>; full pinned verify: `.aidlc.json` (`verify.cmd`).
+- Test: <command narrowed to a test>; full pinned verify: `.aidlc.json` (`verify.tiers.fast`).
 - Build / run: <command from the build file>.
 
 ## Read first

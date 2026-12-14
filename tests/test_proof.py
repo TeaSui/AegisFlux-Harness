@@ -52,6 +52,11 @@ THREE_STORIES = SPEC.replace('## Non-Goals', '- [ ] RFD-3: Existing settings kee
 THREE_TASKS = TASKS.replace('Covers: RFD-1\n', 'Covers: RFD-1, RFD-3\n')
 
 
+def fast(cmd, junit, **extra):
+    """The `verify` block of a config with only a fast tier."""
+    return {'tiers': {'fast': {'cmd': cmd, 'junit': junit}}, **extra}
+
+
 def junit(*cases):
     """A JUnit report; each case is (name, 'pass' | 'fail' | 'skip')."""
     body = ''
@@ -159,8 +164,7 @@ class PinnedVerifyTest(ConfigCase):
         self.git('checkout', '-q', '-b', 'feat/pay')
         spec = self.repo / 'services' / 'pay' / 'docs' / 'specs' / 'payouts'
         self.assertEqual(self.cli('init', str(spec), '--key', 'PAY')[0], 0)
-        self.write('services/pay/.aidlc.json', json.dumps({'schema': 1, 'verify': {
-            'cmd': 'true', 'junit': 'none — fixture'}}))
+        self.write('services/pay/.aidlc.json', json.dumps({'schema': 1, 'verify': fast('true', 'none — fixture')}))
         code, out, err = self.cli('verify', str(spec))
         self.assertEqual(code, 1, out + err)                      # main's command (red) ran, not the branch's `true`
         self.assertIn('pinned command exited 1', out)
@@ -199,12 +203,14 @@ class PinnedVerifyTest(ConfigCase):
     def test_config_problems_are_findings(self):
         self.ready()
         cases = (('{not json', 'not valid JSON'),
-                 (json.dumps({'schema': 1, 'verify': {'junit': 'none — x'}}), 'verify.cmd'),
-                 (json.dumps({'schema': 1, 'verify': {'cmd': 'true'}}), 'verify.junit'),
-                 (json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'none'}}), 'needs a reason'),
-                 (json.dumps({'verify': {'cmd': 'true', 'junit': 'none — x'}}), 'schema'),
-                 (json.dumps({'schema': 2, 'verify': {'cmd': 'true', 'junit': 'none — x'}}), 'newer'),
-                 (json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'none — x'}, 'ci': 'off'}), '"ci"'))
+                 (json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'junit': 'none — x'}}}}), 'verify.tiers.fast.cmd'),
+                 (json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'cmd': 'true'}}}}), 'verify.tiers.fast.junit'),
+                 (json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'none'}}}}), 'needs a reason'),
+                 (json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'none — x'}, 'mid': {}}}}), 'verify.tiers'),
+                 (json.dumps({'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'none — x'}}}}), 'schema'),
+                 (json.dumps({'schema': 3, 'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'none — x'}}}}), 'newer'),
+                 (json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'none — x'}}}, 'ci': 'off'}), '"ci"'),
+                 (json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'none — x'}}), 'verify.tiers'),)
         for text, needle in cases:
             self.write('.aidlc.json', text)
             code, out, err = self.cli('verify', 'refunds')
@@ -215,10 +221,9 @@ class PinnedVerifyTest(ConfigCase):
         service = self.repo / 'services' / 'pay'
         spec = service / 'docs' / 'specs' / 'payouts'
         self.assertEqual(self.cli('init', str(spec), '--key', 'PAY')[0], 0)
-        self.write('services/pay/.aidlc.json', json.dumps({'schema': 1, 'verify': {
-            'cmd': 'pwd > ignored/where.log', 'junit': 'none — fixture'}}))
+        self.write('services/pay/.aidlc.json', json.dumps({'schema': 1, 'verify': fast('pwd > ignored/where.log', 'none — fixture')}))
         (service / 'ignored').mkdir()
-        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': RED, 'junit': 'none — fixture'}}))
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': fast(RED, 'none — fixture')}))
         code, out, err = self.cli('verify', str(spec))
         self.assertEqual(code, 0, out + err)
         self.assertEqual((service / 'ignored' / 'where.log').read_text().strip(), str(service))
@@ -227,7 +232,7 @@ class PinnedVerifyTest(ConfigCase):
         code, out, err = self.cli('config', 'init', '--cmd', 'npm test', '--junit', 'reports/*.xml')
         self.assertEqual(code, 0, out + err)
         data = json.loads((self.repo / '.aidlc.json').read_text())
-        self.assertEqual((data['schema'], data['verify']['cmd'], data['verify']['junit']), (1, 'npm test', 'reports/*.xml'))
+        self.assertEqual((data['schema'], data['verify']['tiers']['fast']['cmd'], data['verify']['tiers']['fast']['junit']), (1, 'npm test', 'reports/*.xml'))
         self.assertEqual(self.cli('config', 'init', '--cmd', 'true', '--junit', 'none — x')[0], 2)
 
 
@@ -417,7 +422,7 @@ class ThreeRunsTest(ConfigCase):
     """One suite run, the pinned command, at verify."""
 
     def bare_config(self):
-        data = {'schema': 1, 'verify': {'cmd': UNITTEST, 'junit': 'none — plain unittest writes no JUnit'},
+        data = {'schema': 1, 'verify': fast(UNITTEST, 'none — plain unittest writes no JUnit'),
                 'ci': 'none — the fixture has no CI'}
         self.write('.aidlc.json', json.dumps(data))
         self.commit('config')
@@ -575,8 +580,8 @@ class CiPackagingTest(Base):
         self.assertIn('github.event.pull_request.head.sha', workflow)
         config = json.loads((ROOT / '.aidlc.json').read_text())
         self.assertEqual(config['schema'], 1)
-        self.assertIn('junit_runner.py', config['verify']['cmd'])
-        self.assertNotIn('none', config['verify']['junit'])           # this repository does not waive its own rule
+        self.assertIn('junit_runner.py', config['verify']['tiers']['fast']['cmd'])
+        self.assertNotIn('none', config['verify']['tiers']['fast']['junit'])           # this repository does not waive its own rule
         self.assertNotIn('ci', config)
 
 
@@ -596,8 +601,7 @@ class TestLayersTest(ConfigCase):
     """A criterion names the kinds of test that prove it; `verify.layers` says how a test of each kind is recognised."""
 
     def run_layers(self, report, layers=LAYERS, spec=LAYERED_SPEC):
-        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': REPORT + report, 'junit': 'ignored/*.xml',
-                                                                       'layers': layers}, 'ci': 'none — fixture'}))
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': fast(REPORT + report, 'ignored/*.xml', layers=layers), 'ci': 'none — fixture'}))
         self.commit('config')
         self.ready(spec=spec, test_text='# RFD-1\n')
         return self.cli('verify', 'refunds')
@@ -632,7 +636,7 @@ class TestLayersTest(ConfigCase):
         self.assertIn('RFD-1 names layer feature, which verify.layers does not declare', out)
 
     def test_waived_junit_cannot_prove_a_layer(self):
-        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'none — fixture', 'layers': LAYERS},
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': fast('true', 'none — fixture', layers=LAYERS),
                                               'ci': 'none — fixture'}))
         self.commit('config')
         self.ready(spec=LAYERED_SPEC, test_text='# RFD-1\n')
@@ -658,7 +662,7 @@ class TestLayersTest(ConfigCase):
         self.assertIn('verify.layers.unit', out)
 
     def test_a_layer_the_config_does_not_declare_fails_the_specified_gate(self):
-        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'x/*.xml', 'layers': {'unit': 'u'}}}))
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': fast('true', 'x/*.xml', layers={'unit': 'u'})}))
         self.commit('config')
         self.specified_ready()
         self.spec_file('spec.md', LAYERED_SPEC)
@@ -683,15 +687,14 @@ class TestLayersTest(ConfigCase):
         self.assertEqual(code, 0, out)
 
     def test_a_broken_layer_pattern_is_named_at_the_specified_gate(self):
-        config = json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'x/*.xml',
-                                                     'layers': {'unit': 'u', 'feature': '('}}})
+        config = json.dumps({'schema': 1, 'verify': fast('true', 'x/*.xml', layers={'unit': 'u', 'feature': '('})})
         code, out, _ = self.check_specified(config, LAYERED_SPEC)
         self.assertEqual(code, 1, out)
         self.assertIn('verify.layers.feature', out)
 
     def test_a_layer_list_that_is_not_names_joined_by_plus_fails_the_spec(self):
         spec = SPEC.replace('shows the payer is paid back.', 'shows the payer is paid back. (Verify: test unit+)')
-        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'cmd': 'true', 'junit': 'none — fixture'}}))
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': fast('true', 'none — fixture')}))
         self.specified_ready()
         self.spec_file('spec.md', spec)
         code, out, _ = self.cli('check', 'refunds', '--to', 'specified')
@@ -701,3 +704,109 @@ class TestLayersTest(ConfigCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def report_to(path, xml):
+    """A stand-in runner that writes the JUnit report `xml` to `path` (relative to the config's folder)."""
+    return sys.executable + ' -c "import pathlib,sys; p=pathlib.Path(sys.argv[1]); p.parent.mkdir(parents=True, exist_ok=True); ' \
+                            'p.write_text(sys.argv[2])" %s %s' % (path, xml)
+
+
+def touch(path):
+    return sys.executable + ' -c "import pathlib; p=pathlib.Path(\'%s\'); p.parent.mkdir(parents=True, exist_ok=True); p.touch()"' % path
+
+
+TIERED_SPEC = SPEC.replace('shows the payer is paid back.', 'shows the payer is paid back. (Verify: test unit+perf)')
+TIERED_LAYERS = {'unit': r'\.unit\.', 'perf': {'pattern': r'\.perf\.', 'tier': 'slow'}}
+UNIT_PASS = layered(('app.unit.RefundTest', 'RFD-1 refunds', 'pass'))
+PERF_PASS = layered(('app.perf.RefundLoad', 'RFD-1 refunds under load', 'pass'))
+
+
+class TiersTest(ConfigCase):
+    """`verify.layers` may name a slow tier: the fast tier runs first and a failure there stops the slow one."""
+
+    def run_tiers(self, fast, slow, layers=TIERED_LAYERS, spec=TIERED_SPEC, slow_block=True):
+        tiers = {'fast': {'cmd': fast, 'junit': 'ignored/junit.xml'}}
+        if slow_block:
+            tiers['slow'] = {'cmd': slow, 'junit': 'ignored/slow.xml'}
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'tiers': tiers, 'layers': layers}, 'ci': 'none — fixture'}))
+        self.commit('config')
+        self.ready(spec=spec, test_text='# RFD-1\n')
+        return self.cli('verify', 'refunds')
+
+    def test_a_criterion_is_proven_across_both_tiers(self):
+        code, out, err = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), report_to('ignored/slow.xml', PERF_PASS))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('RFD-1: 2 passing tests (perf 1, unit 1)', out)
+
+    def test_a_failing_fast_tier_stops_the_slow_one(self):
+        marker = self.repo / 'ignored' / 'slow-ran'
+        code, out, _ = self.run_tiers(RED, touch('ignored/slow-ran'))
+        self.assertEqual(code, 1, out)
+        self.assertFalse(marker.exists(), 'the slow command ran although the fast tier failed')
+        self.assertIn('slow tier not run', out)
+
+    def test_a_fast_tier_that_writes_failed_tests_stops_the_slow_one(self):
+        marker = self.repo / 'ignored' / 'slow-ran'
+        fast = report_to('ignored/junit.xml', layered(('app.unit.RefundTest', 'RFD-1 refunds', 'fail')))
+        code, out, _ = self.run_tiers(fast + ' && ' + touch('ignored/other'), touch('ignored/slow-ran'))
+        self.assertEqual(code, 1, out)
+        self.assertFalse(marker.exists())
+        self.assertIn('slow tier not run', out)
+
+    def test_the_slow_tier_runs_when_the_fast_tier_passes_and_its_failure_fails_verify(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS),
+                                      report_to('ignored/slow.xml', layered(('app.perf.RefundLoad', 'RFD-1 under load', 'fail'))))
+        self.assertEqual(code, 1, out)
+        self.assertIn('requirement tests failed: RFD-1', out)
+
+    def test_a_slow_command_that_exits_nonzero_fails_verify(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), RED)
+        self.assertEqual(code, 1, out)
+        self.assertIn('the slow command exited 1', out)
+
+    def test_a_slow_layer_without_a_slow_block_fails_the_config(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), '', slow_block=False)
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.layers.perf', out)
+        self.assertIn('verify.tiers.slow', out)
+
+    def test_an_unknown_tier_fails_the_config(self):
+        code, out, _ = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), 'true',
+                                      layers={'unit': {'pattern': 'u', 'tier': 'medium'}})
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.layers.unit', out)
+
+    def test_a_layer_given_as_an_object_without_a_tier_is_fast(self):
+        layers = {'unit': {'pattern': r'\.unit\.'}, 'perf': {'pattern': r'\.perf\.', 'tier': 'slow'}}
+        code, out, err = self.run_tiers(report_to('ignored/junit.xml', UNIT_PASS), report_to('ignored/slow.xml', PERF_PASS),
+                                        layers=layers)
+        self.assertEqual(code, 0, out + err)
+
+    def test_a_slow_block_without_a_command_or_report_fails_the_config(self):
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'tiers': {'fast': {'cmd': 'true', 'junit': 'x/*.xml'},
+                                                                                  'slow': {'cmd': 'true'}}}}))
+        self.commit('config')
+        self.ready(spec=SPEC, test_text='# RFD-1\n')
+        code, out, _ = self.cli('verify', 'refunds')
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.tiers.slow', out)
+
+    def test_a_guardrail_tool_may_be_run_by_the_slow_command(self):
+        tiers = {'fast': {'cmd': report_to('ignored/junit.xml', UNIT_PASS), 'junit': 'ignored/junit.xml'},
+                 'slow': {'cmd': report_to('ignored/slow.xml', PERF_PASS) + ' && echo pitest', 'junit': 'ignored/slow.xml'}}
+        verify = {'tiers': tiers, 'layers': TIERED_LAYERS,
+                  'guardrails': {'mutation': 'pitest', 'lint': 'none — fixture', 'secrets': 'none — fixture'}}
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': verify, 'ci': 'none — fixture'}))
+        self.commit('config')
+        self.ready(spec=TIERED_SPEC, test_text='# RFD-1\n')
+        code, out, err = self.cli('verify', 'refunds')
+        self.assertEqual(code, 0, out + err)
+
+    def test_a_config_without_a_fast_tier_fails_the_config(self):
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'tiers': {'slow': {'cmd': 'true', 'junit': 'x/*.xml'}}}}))
+        self.commit('config')
+        self.ready(spec=SPEC, test_text='# RFD-1\n')
+        code, out, _ = self.cli('verify', 'refunds')
+        self.assertEqual(code, 1, out)
+        self.assertIn('verify.tiers', out)

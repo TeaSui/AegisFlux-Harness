@@ -23,7 +23,7 @@ class StackPresetTest(Base):
             code, payload = self.init('--stack', stack)
             self.assertEqual(code, 0, (stack, payload))
             verify = payload['config']['verify']
-            self.assertTrue(verify['cmd'] and verify['junit'], stack)
+            self.assertTrue(verify['tiers']['fast']['cmd'] and verify['tiers']['fast']['junit'], stack)
             self.assertEqual(sorted(verify['guardrails']), ['lint', 'mutation', 'secrets'], stack)
             _, findings = aidlc.parse_config((self.repo / '.aidlc.json').read_text(), '.aidlc.json')
             self.assertEqual([m for lv, m in findings if lv in ('FAIL', 'WARN')], [], stack)
@@ -38,7 +38,7 @@ class StackPresetTest(Base):
         code, payload = self.init('--stack', 'go', '--mutation', 'none — no mutation tool chosen yet')
         self.assertEqual(code, 0, payload)
         self.assertTrue(payload['config']['verify']['guardrails']['mutation'].startswith('none'))
-        self.assertIn('golangci-lint', payload['config']['verify']['cmd'])
+        self.assertIn('golangci-lint', payload['config']['verify']['tiers']['fast']['cmd'])
 
     def test_an_empty_flag_is_not_replaced_by_the_preset(self):
         code, payload = self.init('--stack', 'go', '--lint', '')

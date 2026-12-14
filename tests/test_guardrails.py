@@ -17,7 +17,7 @@ CMD = './gradlew spotlessCheck test pitest && gitleaks dir .'
 
 
 def parse(guardrails=None, cmd=CMD):
-    verify = {'cmd': cmd, 'junit': 'build/test-results/**/*.xml'}
+    verify = {'tiers': {'fast': {'cmd': cmd, 'junit': 'build/test-results/**/*.xml'}}}
     if guardrails is not None:
         verify['guardrails'] = guardrails
     return aidlc.parse_config(json.dumps({'schema': 1, 'verify': verify}), '.aidlc.json')
@@ -120,7 +120,7 @@ class GuardrailInitTest(Base):
 class GuardrailVerifyTest(ConfigCase):
     def run_verify(self, cmd, guardrails=None):
         self.ready()
-        verify = {'cmd': cmd, 'junit': 'none — the fixture runner writes no JUnit'}
+        verify = {'tiers': {'fast': {'cmd': cmd, 'junit': 'none — the fixture runner writes no JUnit'}}}
         if guardrails is not None:
             verify['guardrails'] = guardrails
         self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': verify, 'ci': 'none — the fixture has no CI'}))
