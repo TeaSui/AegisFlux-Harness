@@ -14,6 +14,8 @@ Use a minimal opt-in OTLP/HTTP JSON emitter in the shared CLI and decorate the a
 - tests/test_telemetry.py (new)
 - docs/telemetry.md (new)
 - tools/otel-smoke.py (new)
+- tools/otel-collector-e2e.py (new)
+- .github/workflows/otel-integration.yml (new; explicitly authorized separate CI workflow)
 - README.md
 
 ## Sequencing

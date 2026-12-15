@@ -23,6 +23,7 @@ Telemetry crosses a trust boundary. Controls: explicit opt-in and validated dest
 - [ ] OTL-6: Slow tiers retain execution semantics and the span buffer is bounded (Verify: test)
 - [ ] OTL-7: Export sends JSON by HTTP POST without implicit proxies or redirects; validates bounded receiver responses and exercises real loopback HTTP with a synthetic probe (Verify: test)
 - [ ] OTL-8: A real Collector accepts the emitted spans and a native Claude and Codex invocation can be observed independently (Verify: manual — run both runtimes against a test Collector and record the actual result)
+- [ ] OTL-9: Separate CI starts a real checksum-pinned Collector and verifies decoded span hierarchy, JUnit results, privacy, sampling and outage semantics without altering lifecycle enforcement (Verify: check — run the Collector E2E workflow and inspect its synthetic evidence artifact)
 
 ## Non-Goals
 - Full OpenTelemetry SDK, logs, metrics, LLM tokens/cost, model input/output, native agent hook instrumentation, managed backend configuration, evaluation adapters, durable delivery or automated deployment.

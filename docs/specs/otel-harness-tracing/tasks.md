@@ -20,3 +20,10 @@ Covers: OTL-8
 Test: false
 Files: docs/telemetry.md, README.md, tools/otel-smoke.py (new)
 - [ ] Run a real Collector and both trusted plugins, document observed results and independent review
+
+## T4: Automated Collector E2E
+Blocked by: T2
+Covers: OTL-9
+Test: false
+Files: tools/otel-collector-e2e.py (new), .github/workflows/otel-integration.yml (new), docs/telemetry.md
+- [ ] Run the workflow and inspect its synthetic evidence; retain the existing lifecycle gate

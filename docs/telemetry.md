@@ -46,6 +46,19 @@ The diagnostic sends one synthetic span (no repository or user data) and reports
 
 Normal telemetry ignores receiver/transport failures, validates the bounded response without logging its text, and never changes a gate exit. The explicit diagnostic is separate and intentionally reports failure.
 
+## Automated Collector E2E (no Docker required)
+
+The separate [otel integration workflow](../.github/workflows/otel-integration.yml) downloads a version- and SHA-256-pinned official Collector Contrib binary on a GitHub-hosted runner. The test launches it on a loopback port and writes decoded OTLP JSON to a fresh evidence directory. It exercises the real shared CLI against an isolated synthetic Git repository, including passing/failing verification, fast/slow tiers, upstream parenting, privacy allowlists, disabled/unsampled tracing and Collector outage. It does not touch the repository lifecycle gate or contact external observability services. The CI artifact contains only synthetic spans, Collector logs and the verification summary, retained for seven days.
+
+For local verification (including Codex Desktop's terminal), install an official `otelcol-contrib` binary for your platform, then run from a checkout of the branch:
+
+```bash
+python3 tools/otel-collector-e2e.py --collector otelcol-contrib \
+  --evidence-dir "$(mktemp -d)/otel-evidence"
+```
+
+This is a standalone binary and does not require Docker. A successful result proves the shared CLI transport against that Collector version, not live native Claude/Codex hook execution, Langfuse/LangSmith ingestion or the AIDLC lifecycle status.
+
 ## Signals and routing
 
 - One root `aegisops.aidlc.<command>` span per parsed command. Exit 0 is OK; other exit codes are ERROR.
