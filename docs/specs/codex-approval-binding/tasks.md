@@ -9,7 +9,7 @@ Files: plugins/aegisops-harness/hooks/{codex-pre-tool-use,integrate-gate}.py, te
 ## T2: Bind the intent to a local Git identity and worktree
 Blocked by: T1
 Covers: CAB-2
-- [ ] Mismatched targets, identities or commands are denied by test_cab_2_binding
+- [x] Mismatched targets, identities or commands are denied by test_cab_2_binding
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cab_2
 Files: plugins/aegisops-harness/hooks/codex-approval.py, tests/test_codex_adapter.py
 

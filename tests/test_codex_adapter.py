@@ -94,9 +94,11 @@ class CodexHookTest(unittest.TestCase):
 
     def test_explicit_codex_approval_is_one_use_and_bound_to_exact_spec(self):
         with tempfile.TemporaryDirectory() as temp:
+            subprocess.run(['git', 'init', '-q', temp], check=True)
             data = Path(temp) / 'plugin-data'
             env = {'PLUGIN_DATA': str(data)}
-            prompt = {'hook_event_name': 'UserPromptSubmit', 'session_id': 'session-1',
+            subprocess.run(['git', 'config', 'user.name', 'Test Operator'], cwd=temp, check=True)
+            prompt = {'hook_event_name': 'UserPromptSubmit', 'cwd': temp, 'session_id': 'session-1',
                       'prompt': '$approve refunds'}
             recorded = subprocess.run([sys.executable, str(PLUGIN / 'hooks' / 'codex-approval.py')],
                                       input=json.dumps(prompt), text=True, capture_output=True, env={**os.environ, **env})
@@ -116,7 +118,8 @@ class CodexHookTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             subprocess.run(['git', 'init', '-q', temp], check=True)
             env = {'PLUGIN_DATA': str(Path(temp) / 'plugin-data')}
-            prompt = {'hook_event_name': 'UserPromptSubmit', 'session_id': 'session-2',
+            subprocess.run(['git', 'config', 'user.name', 'Test Operator'], cwd=temp, check=True)
+            prompt = {'hook_event_name': 'UserPromptSubmit', 'cwd': temp, 'session_id': 'session-2',
                       'prompt': '$approve refunds --plan'}
             recorded = subprocess.run([sys.executable, str(PLUGIN / 'hooks' / 'codex-approval.py')],
                                       input=json.dumps(prompt), text=True, capture_output=True, env={**os.environ, **env})
@@ -165,6 +168,30 @@ class CodexApprovalTest(unittest.TestCase):
             self.assertEqual(self.prompt('$approve refunds' + suffix)[0], 0)
             self.assertEqual(self.attempt(self.command + suffix).returncode, 0)
             self.assertEqual(self.attempt(self.command + suffix).returncode, 2)
+
+
+    def test_cab_2_binding(self):
+        other = self.repo / 'other'
+        self.git_init(other)
+        for change in ({'cwd': str(other)}, {'session_id': 'wrong'}, {'session_id': ''}):
+            with self.subTest(change=change):
+                self.assertEqual(self.prompt()[0], 0)
+                self.assertEqual(self.attempt(**change).returncode, 2)
+        self.assertEqual(self.prompt()[0], 0)
+        subprocess.run(['git', 'config', 'user.name', 'Another Operator'], cwd=self.repo, check=True)
+        self.assertEqual(self.attempt().returncode, 2)
+        for cmd in (self.command + ' --by another', self.command + ' --repo other',
+                    self.command.replace(' approve', ' --repo other approve'),
+                    self.command + ' --plan', self.command + ' --delegated',
+                    self.command.replace('refunds', 'changed'), 'cd other && ' + self.command,
+                    self.command + '; true', self.command + ' && ' + self.command,
+                    self.command.replace('python3', 'env python3')):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.prompt()[0], 0)
+                self.assertEqual(self.attempt(cmd).returncode, 2)
+        self.assertEqual(self.prompt(cwd=None)[0], 2)
+        self.assertEqual(self.prompt()[0], 0)
+        self.assertEqual(self.attempt('python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py" approve refunds').returncode, 0)
 
 
 class CodexInstallationTest(unittest.TestCase):
