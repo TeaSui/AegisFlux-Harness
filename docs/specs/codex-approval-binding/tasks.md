@@ -16,8 +16,8 @@ Files: plugins/aegisops-harness/hooks/codex-approval.py, tests/test_codex_adapte
 ## T3: Consume a private record atomically
 Blocked by: T2
 Covers: CAB-3
-- [ ] A concurrent race produces only one success
-- [ ] Stale, invalid or superseded intents are refused without disclosing input
+- [x] A concurrent race produces only one success
+- [x] Stale, invalid or superseded intents are refused without disclosing input
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cab_3
 Files: plugins/aegisops-harness/hooks/codex-approval.py, tests/test_codex_adapter.py
 

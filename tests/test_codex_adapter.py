@@ -194,6 +194,40 @@ class CodexApprovalTest(unittest.TestCase):
         self.assertEqual(self.attempt('python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py" approve refunds').returncode, 0)
 
 
+    def test_cab_3_consumption(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import time
+        path = self.approval.store_path(self.data, self.base['session_id'])
+        for bad in (time.time() - 301, time.time() + 60, 'private-marker', float('nan'), None):
+            with self.subTest(time=bad):
+                self.assertEqual(self.prompt()[0], 0)
+                intent = json.loads(path.read_text())
+                self.assertNotIn('Synthetic Operator', path.read_text())
+                self.assertNotIn('test-session', path.read_text())
+                path.write_text(json.dumps(dict(intent, issued_at=bad)))
+                result = self.attempt()
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn('private-marker', result.stderr)
+                self.assertFalse(path.exists())
+        for raw in ('{', '[]', 'null', '{"private-marker": 1}'):
+            self.prompt()
+            path.write_text(raw)
+            result = self.attempt()
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn('private-marker', result.stderr)
+            self.assertFalse(path.exists())
+        for text in ('hello', '$approve other', '$approve refunds --plan', None):
+            self.prompt()
+            self.prompt(text)
+            self.assertEqual(self.attempt().returncode, 2)
+        self.prompt()
+        self.assertEqual(path.stat().st_mode & 0o077, 0)
+        with ThreadPoolExecutor(4) as pool:
+            codes = list(pool.map(lambda _: self.attempt().returncode, range(4)))
+        self.assertEqual(sorted(codes), [0, 2, 2, 2])
+        self.assertFalse(path.exists())
+
+
 class CodexInstallationTest(unittest.TestCase):
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = Path(__file__).resolve().parent
@@ -50,19 +51,25 @@ def binding(event):
 
 def record(event, data_dir):
     intent = explicit_intent(event.get('prompt'))
+    session = event.get('session_id')
+    if not isinstance(session, str) or not session.strip() or not data_dir:
+        if not intent:
+            return 0, ''
+        return 2, 'approve-guard: cannot safely record Codex approval intent'
+    path = store_path(data_dir, session)
+    path.unlink(missing_ok=True)
     if not intent:
         return 0, ''
-    session = event.get('session_id')
-    if not isinstance(session, str) or not session or not data_dir:
-        return 2, 'approve-guard: cannot safely record Codex approval intent; no session or plugin data path'
     key = binding(event)
     if not key:
         return 2, 'approve-guard: cannot determine worktree and Git approver'
-    path = store_path(data_dir, session)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix('.tmp')
-    temp.write_text(json.dumps({**intent, 'binding': key, 'issued_at': time.time()}), encoding='utf-8')
-    os.replace(temp, path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        temp = Path(folder) / 'intent'
+        with temp.open('x', encoding='utf-8') as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            json.dump({**intent, 'binding': key, 'issued_at': time.time()}, stream)
+        os.replace(temp, path)
     return 0, ''
 
 
@@ -91,24 +98,30 @@ def normalized_call(command, calls):
 
 def consume(event, data_dir, calls):
     session = event.get('session_id')
-    if not isinstance(session, str) or not session or not data_dir:
+    if not isinstance(session, str) or not session.strip() or not data_dir:
         return 2, 'approve-guard: Codex approval requires an explicit $approve prompt in this session'
     path = store_path(data_dir, session)
     try:
-        intent = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+        # Claim before reading. A later prompt can replace the original path safely.
+        with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+            claim = Path(folder) / 'intent'
+            os.replace(path, claim)
+            if claim.is_symlink() or not claim.is_file() or claim.stat().st_size > 4096:
+                raise ValueError
+            raw = claim.read_text(encoding='utf-8')
+            intent = json.loads(raw)
+            if (not isinstance(intent, dict) or json.dumps(intent) != raw
+                    or set(intent) != {'issued_at', 'binding', 'slug', 'plan'}
+                    or type(intent['plan']) is not bool or type(intent['issued_at']) is not float):
+                raise ValueError
+    except (OSError, ValueError, RecursionError):
         return 2, 'approve-guard: type $approve <slug> [--plan] yourself before recording approval'
-    # Consume before validation so a mismatched command cannot replay the intent against another target.
-    try:
-        path.unlink()
-    except OSError:
-        return 2, 'approve-guard: approval intent could not be consumed; refusing to record approval'
     call = normalized_call(event['tool_input']['command'], calls)
-    age = time.time() - float(intent.get('issued_at', 0))
+    age = time.time() - intent['issued_at']
     key = binding(event)
-    if not key or intent.get('binding') != key or age < 0 or age > APPROVAL_TTL_SECONDS:
-        return 2, 'approve-guard: approval intent is for another session or has expired'
-    if not call or (call['slug'], call['plan']) != (intent.get('slug'), intent.get('plan')):
+    if not key or intent['binding'] != key or not 0 <= age <= APPROVAL_TTL_SECONDS:
+        return 2, 'approve-guard: approval binding is invalid or has expired'
+    if not call or (call['slug'], call['plan']) != (intent['slug'], intent['plan']):
         return 2, 'approve-guard: approval intent does not match the requested spec or plan'
     return 0, ''
 
