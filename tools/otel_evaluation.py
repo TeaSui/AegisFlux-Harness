@@ -1,11 +1,15 @@
 """Operator-only publication of a confirmed verification outcome."""
 import os
+import threading
+import time
 from dataclasses import dataclass
 import uuid
 
 from otel_providers import require
 
 KEY = 'aegisops.verify.passed'
+_LOCK = threading.Lock()
+_ACTIVE = set()
 
 
 def score(result):
@@ -58,7 +62,11 @@ class Langfuse:
         body = [{'id': item.identifier, 'traceId': item.subject, 'name': KEY, 'value': item.value,
                  'timestamp': item.when, 'dataType': 'NUMERIC'}]
         status, result = provider.request('/api/public/scores', body)
-        return status == 202 and result.get('message') == 'Accepted'
+        if status == 207:
+            require(result.get('accepted') == 0 and result.get('rejected') == 1)
+            return False
+        require(status == 202 and result.get('message') == 'Accepted')
+        return True
 
 
 class LangSmith:
@@ -76,7 +84,8 @@ class LangSmith:
         body = {'id': item.identifier, 'run_id': item.subject, 'key': KEY, 'score': item.value,
                 'extend_trace_retention': False}
         status, row = provider.request('/api/v1/feedback', body)
-        return status == 200 and row.get('id') == item.identifier
+        require(status == 200 and row.get('id') == item.identifier)
+        return True
 
 
 ADAPTERS = {'langfuse': Langfuse, 'langsmith': LangSmith}
@@ -96,8 +105,27 @@ def publish(provider, record, run=None, project_id=None):
     identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, identity))
     adapter = ADAPTERS[provider.name]
     item = Evaluation(subject, identifier, when, value)
-    if adapter.stored(provider, item):
-        return 'verified'
-    if not adapter.create(provider, item):
-        return 'rejected'
-    return 'verified' if adapter.stored(provider, item) else 'queued'
+    with _LOCK:
+        if identifier in _ACTIVE:
+            return 'unconfirmed'
+        _ACTIVE.add(identifier)
+    try:
+        if adapter.stored(provider, item):
+            return 'verified'
+        try:
+            if not adapter.create(provider, item):
+                return 'rejected'
+            # Poll reads only. A slow or interrupted POST might have committed.
+            deadline = time.monotonic() + 12
+            for delay in (0, 0.25, 0.5, 1, 2, 3, 4):
+                if time.monotonic() + delay > deadline:
+                    break
+                time.sleep(delay)
+                if adapter.stored(provider, item):
+                    return 'verified'
+            return 'queued'
+        except (ValueError, KeyError, TypeError, OSError):
+            return 'unconfirmed'
+    finally:
+        with _LOCK:
+            _ACTIVE.remove(identifier)

@@ -19,7 +19,7 @@ Blocked by: T2
 Covers: EVP-3
 Test: python3 -m unittest discover -s tests -p test_evaluation_providers.py -k evp_3
 Files: tools/otel_evaluation.py, tests/test_evaluation_providers.py
-- [ ] No automatic repost. Check deadlines, contention, replay and redaction.
+- [x] No automatic repost. Check deadlines, contention, replay and redaction.
 
 ## T4: Check live scores
 Blocked by: T3

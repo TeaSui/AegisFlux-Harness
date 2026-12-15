@@ -90,3 +90,49 @@ class EvaluationTests(unittest.TestCase):
             feedback['run_id']=PROJECT
             with self.assertRaises(ValueError):
                 self.e.publish(p,record,RUN,PROJECT)
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_3_failures(self):
+        from otel_providers import Provider
+        p = Provider('langfuse','http://127.0.0.1:5000','trial','secret','public')
+        record = {'trace':TRACE,'outcome':outcome(0)}
+        with mock.patch.object(p,'lookup',return_value=(0, WHEN)), \
+                mock.patch.object(self.e.Langfuse,'stored',side_effect=[False,False,True]), \
+                mock.patch.object(self.e.Langfuse,'create',return_value=True) as write:
+            self.assertEqual(self.e.publish(p,record),'verified')
+            write.assert_called_once()
+        with mock.patch.object(p,'lookup',return_value=(0, WHEN)), \
+                mock.patch.object(self.e.Langfuse,'stored',return_value=False), \
+                mock.patch.object(p,'request',return_value=(207, {'accepted':0,'rejected':1})) as call:
+            self.assertEqual(self.e.publish(p,record),'rejected')
+            call.assert_called_once()
+            call.side_effect = TimeoutError('private')
+            self.assertEqual(self.e.publish(p,record),'unconfirmed')
+            self.assertEqual(call.call_count,2)
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_3_concurrent(self):
+        import concurrent.futures
+        import threading
+        from otel_providers import Provider
+        p = Provider('langfuse','http://127.0.0.1:5000','trial','secret','public')
+        started, release = threading.Event(), threading.Event()
+
+        def write(*args):
+            started.set()
+            release.wait(2)
+            return True
+
+        record = {'trace':TRACE,'outcome':outcome(0)}
+        with mock.patch.object(p,'lookup',return_value=(0, WHEN)), \
+                mock.patch.object(self.e.Langfuse,'stored',side_effect=[False,True]), \
+                mock.patch.object(self.e.Langfuse,'create',side_effect=write) as post, \
+                concurrent.futures.ThreadPoolExecutor(2) as pool:
+            task = pool.submit(self.e.publish,p,record)
+            try:
+                self.assertTrue(started.wait(1))
+                self.assertEqual(self.e.publish(p,record),'unconfirmed')
+            finally:
+                release.set()
+            self.assertEqual(task.result(timeout=2),'verified')
+            post.assert_called_once()
