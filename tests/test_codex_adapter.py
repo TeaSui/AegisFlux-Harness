@@ -307,7 +307,62 @@ class CodexInstallationTest(unittest.TestCase):
             self.assertIn('incomplete', result.stderr)
 
 
+SAMPLE_REVIEW = """## Checklist
+- acceptance: pass — test_example
+- standards: pass — example.py:1
+- tests: pass — test_example
+- security: n.a. — no trust boundary
+
+## Findings
+No findings.
+
+Verdict: APPROVE
+"""
+
+
 class ReadOnlyReviewerTest(unittest.TestCase):
+    def reviewer_trial(self, report, mode='review', failure=False, with_spec=True, **kw):
+        from unittest import mock
+        module = load('codex_review', PLUGIN / 'scripts' / 'codex-review.py')
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', repo], check=True)
+            if with_spec:
+                spec = repo / 'docs' / 'specs' / 'refunds'
+                spec.mkdir(parents=True)
+                (spec / 'spec.md').write_text('# Spec\n')
+
+            def invoke(args, **options):
+                self.assertEqual(args[args.index('--sandbox') + 1], 'read-only')
+                self.assertIn('--ephemeral', args)
+                self.prompt = args[-1]
+                Path(args[args.index('--output-last-message') + 1]).write_text(report)
+                return subprocess.CompletedProcess(args, int(failure), stderr='private-marker')
+
+            with mock.patch.object(module.subprocess, 'run', side_effect=invoke):
+                return module.run(repo, 'refunds', 'origin/main', 1, mode=mode, **kw)
+
+    def test_cai_2_review(self):
+        good = SAMPLE_REVIEW
+        ready = (good.replace('Checklist', 'Readiness').replace('acceptance', 'criteria')
+                 .replace('standards', 'plan').replace('tests:', 'tasks:').replace('APPROVE', 'READY'))
+        for body, mode in ((good, 'review'), (ready, 'readiness')):
+            self.assertEqual(self.reviewer_trial(body, mode), (0, body))
+            for bad in ('Verdict: REQUEST_CHANGES\n' + body, body + '\nmore',
+                        body.replace('No findings.', ''), body.replace('security:', 'other:'),
+                        body.replace('pass — test_example', 'pass'), body.replace('pass', 'fail'),
+                        body.replace('No findings.', '- [ ] R1 (blocker): x:1 — bug'),
+                        '## Checklist\nVerdict: APPROVE\n'):
+                with self.subTest(bad=bad):
+                    self.assertEqual(self.reviewer_trial(bad, mode)[0], 2)
+        code, diagnostic = self.reviewer_trial(good, failure=True)
+        self.assertEqual(code, 2)
+        self.assertNotIn('private-marker', diagnostic)
+        reject = (good.replace('acceptance: pass', 'acceptance: fail')
+                  .replace('No findings.', '- [ ] R1 (blocker): x:1 — bug')
+                  .replace('APPROVE', 'REQUEST_CHANGES'))
+        self.assertEqual(self.reviewer_trial(reject), (0, reject))
+
     def test_reviewer_runs_fresh_codex_in_read_only_mode_and_requires_verdict(self):
         module = load('codex_review', PLUGIN / 'scripts' / 'codex-review.py')
         with tempfile.TemporaryDirectory() as temp:
@@ -322,7 +377,7 @@ class ReadOnlyReviewerTest(unittest.TestCase):
             fake.write_text('#!/usr/bin/env python3\nimport pathlib, sys\n'
                             f'pathlib.Path({str(capture)!r}).write_text(" ".join(sys.argv[1:]))\n'
                             'out = pathlib.Path(sys.argv[sys.argv.index("--output-last-message") + 1])\n'
-                            'out.write_text("## Checklist\\nVerdict: APPROVE\\n")\n')
+                            f'out.write_text({SAMPLE_REVIEW!r})\n')
             fake.chmod(0o755)
             code, report = module.run(repo, 'refunds', 'origin/main', 1, executable=str(fake))
             self.assertEqual(code, 0, report)

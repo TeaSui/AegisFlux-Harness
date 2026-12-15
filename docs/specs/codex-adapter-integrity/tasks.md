@@ -9,7 +9,7 @@ Files: plugins/aegisops-harness/hooks/codex-pre-tool-use.py, tests/test_codex_ad
 ## T2: Validate reviewer responses
 Blocked by: none
 Covers: CAI-2
-- [ ] test_cai_2_review rejects contradictory or incomplete reports without disclosing failure output
+- [x] test_cai_2_review rejects contradictory or incomplete reports without disclosing failure output
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cai_2
 Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_codex_adapter.py
 

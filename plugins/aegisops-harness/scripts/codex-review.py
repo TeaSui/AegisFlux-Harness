@@ -11,7 +11,35 @@ import tempfile
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-VERDICT = re.compile(r'^Verdict: (APPROVE|REQUEST_CHANGES)\s*$', re.M)
+
+
+def valid_report(report, mode):
+    """Check the shape and consistency of the independent report before passing it on."""
+    readiness = mode == 'readiness'
+    heading = '## Readiness' if readiness else '## Checklist'
+    items = ('criteria', 'plan', 'tasks') if readiness else ('acceptance', 'standards', 'tests')
+    verdicts = ('READY', 'NOT_READY') if readiness else ('APPROVE', 'REQUEST_CHANGES')
+    lines = [line.rstrip() for line in report.splitlines() if line.strip()]
+    if (len(lines) < 8 or lines[0] != heading or lines[5] != '## Findings'
+            or lines[-1] not in ('Verdict: ' + value for value in verdicts)):
+        return False
+    approval = lines[-1] == 'Verdict: ' + verdicts[0]
+    for name, line in zip((*items, 'security'), lines[1:5]):
+        match = re.fullmatch(r'- ' + name + r': (pass|fail|n\.a\.) — (\S.*)', line)
+        if not match or (match[1] == 'n.a.' and name != 'security') or (approval and match[1] == 'fail'):
+            return False
+    findings = lines[6:-1]
+    if findings == ['No findings.']:
+        return approval
+    label = 'P' if readiness else 'R'
+    seen = set()
+    for line in findings:
+        item = re.fullmatch(r'- \[ \] ' + label + r'([1-9][0-9]*) \((blocker|warning|nit)\): (\S.*)', line)
+        if (not item or item[1] in seen or (approval and item[2] == 'blocker')
+                or (readiness and item[2] == 'nit')):
+            return False
+        seen.add(item[1])
+    return True
 
 
 def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='review'):
@@ -39,22 +67,20 @@ def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='r
         command = [executable, 'exec', '--sandbox', 'read-only', '--ephemeral', '--cd', str(repo),
                    '--output-last-message', str(last_message), prompt]
         try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
+            result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout,
                                     env=dict(os.environ, AEGISOPS_REVIEW_MODE='read-only'))
         except FileNotFoundError:
             return 2, 'codex-review: Codex CLI is unavailable; verification cannot pass without a reviewer'
         except subprocess.TimeoutExpired:
             return 2, f'codex-review: reviewer timed out after {timeout}s'
         if result.returncode:
-            return 2, f'codex-review: reviewer failed with exit {result.returncode}: {result.stderr[-2000:]}'
+            return 2, f'codex-review: reviewer failed with exit {result.returncode}'
         try:
             report = last_message.read_text(encoding='utf-8')
-        except OSError:
-            return 2, 'codex-review: reviewer returned no final report'
-        valid = VERDICT.search(report) if mode == 'review' else re.search(r'^Verdict: (READY|NOT_READY)\s*$', report, re.M)
-        if not valid:
-            expected = 'APPROVE|REQUEST_CHANGES' if mode == 'review' else 'READY|NOT_READY'
-            return 2, f'codex-review: report is missing an exact Verdict: {expected} line'
+        except (OSError, UnicodeError):
+            return 2, 'codex-review: reviewer returned no readable final report'
+        if not valid_report(report, mode):
+            return 2, 'codex-review: invalid checklist, findings or final verdict'
         return 0, report
 
 
