@@ -27,6 +27,9 @@ _COMMANDS = frozenset(('status', 'check', 'advance', 'next', 'verify', 'ci',
 _TRACEPARENT = re.compile(r'00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})')
 _AUTHORITY = re.compile(r'(?:[a-zA-Z0-9._-]+|\[[0-9a-fA-F:.]+\])(?::[0-9]+)?')
 
+_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
+_PATH = re.compile(r"/(?:[a-zA-Z0-9._~!$&'()*+,;=:@/-]|%[a-fA-F0-9]{2})*")
+
 
 def _endpoint():
     if os.environ.get('AEGISOPS_TELEMETRY') != '1':
@@ -36,7 +39,7 @@ def _endpoint():
         parsed = urllib.parse.urlsplit(url)
         # Check raw delimiters too. urlsplit discards empty queries and fragments
         # and urllib can unquote an encoded authority before connecting.
-        if (parsed.scheme not in ('http', 'https') or not parsed.path
+        if (parsed.scheme not in ('http', 'https') or not _PATH.fullmatch(parsed.path)
                 or not _AUTHORITY.fullmatch(parsed.netloc) or parsed.port == 0
                 or any(ch in '?#\\' or not 33 <= ord(ch) <= 126 for ch in url)):
             return None
@@ -45,6 +48,10 @@ def _endpoint():
         elif all(re.fullmatch(r'(?:[0-9]+|0x[0-9a-f]+)', label)
                  for label in parsed.hostname.rstrip('.').split('.')):
             if str(ipaddress.IPv4Address(parsed.hostname)) != parsed.hostname:
+                return None
+        else:
+            hostname = parsed.hostname.removesuffix('.')
+            if len(hostname) > 253 or not all(_LABEL.fullmatch(label) for label in hostname.split('.')):
                 return None
         return url
     except ValueError:
@@ -186,7 +193,8 @@ def _send(endpoint, payload):
     request = urllib.request.Request(endpoint, data=json.dumps(payload).encode('utf-8'),
                                      headers={'Content-Type': 'application/json'}, method='POST')
     with opener.open(request, timeout=_TIMEOUT) as response:
-        if response.status != 200 or response.headers.get_content_type() != 'application/json':
+        if (response.status != 200 or len(response.headers.get_all('Content-Type', [])) != 1
+                or response.headers.get_content_type() != 'application/json'):
             raise ValueError('unexpected OTLP response')
         body = read_body(response, _MAX_RESPONSE)
     result = json.loads(body.decode('utf-8'), object_pairs_hook=_unique_fields,
@@ -259,7 +267,10 @@ def probe():
     endpoint = _endpoint()
     if not endpoint:
         raise ValueError('telemetry disabled or endpoint invalid')
-    root = _Span(_id(16), None, 'aegisops.telemetry.probe', {})
+    trace_id, parent, sampled = _parent()
+    if not sampled:
+        raise ValueError('telemetry suppressed by parent sampling')
+    root = _Span(trace_id, parent, 'aegisops.telemetry.probe', {})
     root.result(0)
     root.end()
     response = _export(endpoint, _payload(root, []))
@@ -294,21 +305,21 @@ def command(name):
             root = (_Span(trace_id, parent, 'aegisops.aidlc.' + name,
                           {'aegisops.runtime': runtime, 'aegisops.command': name}) if sampled else None)
         children = []
-        token = _CURRENT.set((root, children)) if root is not None else None
     except Exception:
-        root, token = None, None
-    if root is None:
-        yield None
-        return
+        root = None
+    # An unsampled nested command must never attach tiers to the outer root.
+    token = _CURRENT.set((root, children) if root is not None else None)
     try:
         yield root
     finally:
-        try:
-            _CURRENT.reset(token)
-            root.end()
-            _export(endpoint, _payload(root, children))
-        except Exception:
-            pass
+        _CURRENT.reset(token)
+        if root is not None:
+            try:
+                root.end()
+                if _endpoint() == endpoint:
+                    _export(endpoint, _payload(root, children))
+            except Exception:
+                pass
 
 
 def verification_tier(func):

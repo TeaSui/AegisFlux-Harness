@@ -34,7 +34,10 @@ def attrs(span):
 
 class TelemetryTests(unittest.TestCase):
     def test_otl_1_ambiguous_urls_never_start_a_trace(self):
-        for url in ('http://127.1/v1/traces', 'http://0177.0.0.1/v1/traces', 'http://0x7f000001/traces',
+        for url in ('https://collector..example/path', 'https://-a.example/path', 'https://a-.example/path',
+                    'https://collector/v1/traces%ZZ', 'https://host/%0', 'https://host/bad|path',
+                    'https://' + 'a' * 64 + '.test/path', 'https://' + 'aaaa.' * 51 + 'test/path',
+                    'http://127.1/v1/traces', 'http://0177.0.0.1/v1/traces', 'http://0x7f000001/traces',
                     'http://localhost:/v1/traces', 'http://localhost:0/v1/traces',
                     'http://%6cocalhost/v1/traces', 'https://[::1]suffix/traces',
                     'https://example.org\\host/traces', 'https://host/traces?',
@@ -47,7 +50,7 @@ class TelemetryTests(unittest.TestCase):
                 export.assert_not_called()
 
     def test_otl_1_valid_authorities_survive_validation(self):
-        for url in ('http://[::1]:4318/v1/traces', 'https://collector.example.com/v1/traces',
+        for url in ('https://col-1.example./v1/%74races', 'http://[::1]:4318/v1/traces', 'https://collector.example.com/v1/traces',
                     'http://collector:4318/v1/traces'):
             env = dict(ENV, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=url)
             with self.subTest(url=url), mock.patch.dict(os.environ, env, clear=True), \
@@ -270,6 +273,34 @@ class TelemetryTests(unittest.TestCase):
                     self.assertEqual(root['traceId'], trace_id)
                     self.assertEqual(root['parentSpanId'], span_id)
 
+    def test_otl_5_nested_disabled_scopes_mask_then_restore_outer_context(self):
+        @telemetry.verification_tier
+        def tier(spec, config, chosen, timeout):
+            return [], 0, '', None
+
+        config = {}
+        unsampled = '00-' + '1' * 32 + '-' + '2' * 16 + '-00'
+        with mock.patch.dict(os.environ, ENV, clear=True), mock.patch.object(telemetry, '_export') as export:
+            with telemetry.command('ci'):
+                for change in ({'AEGISOPS_TELEMETRY': '0'}, {'AEGISOPS_TRACEPARENT': unsampled}):
+                    with mock.patch.dict(os.environ, change), telemetry.command('verify') as nested:
+                        self.assertIsNone(nested)
+                        self.assertEqual(tier(None, config, {}, 1)[1], 0)
+                tier(None, config, config, 1)
+        self.assertEqual(export.call_count, 1)
+        self.assertEqual([s['name'] for s in spans(export)], ['aegisops.aidlc.ci', 'aegisops.verify.pinned'])
+
+    def test_otl_5_probe_respects_parent_sampling(self):
+        prefix = '00-' + '1' * 32 + '-' + '2' * 16 + '-'
+        with mock.patch.dict(os.environ, ENV, clear=True), mock.patch.object(telemetry, '_export', return_value={}) as send:
+            os.environ['AEGISOPS_TRACEPARENT'] = prefix + '00'
+            with self.assertRaises(ValueError):
+                telemetry.probe()
+            send.assert_not_called()
+            os.environ['AEGISOPS_TRACEPARENT'] = prefix + '01'
+            self.assertEqual(telemetry.probe()['trace_id'], '1' * 32)
+            self.assertEqual(spans(send)[0]['parentSpanId'], '2' * 16)
+
     def test_otl_6_slow_tier_and_span_limit(self):
         calls = []
         @telemetry.verification_tier
@@ -291,6 +322,7 @@ class TelemetryTests(unittest.TestCase):
             response = build.return_value.open.return_value.__enter__.return_value
             response.status = 200
             response.headers.get_content_type.return_value = 'application/json'
+            response.headers.get_all.return_value = ['application/json']
             response.read.return_value = b'{}'
             telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {'resourceSpans': []})
             request = build.return_value.open.call_args.args[0]
@@ -333,7 +365,7 @@ class TelemetryTests(unittest.TestCase):
 
     def test_otl_7_incomplete_http_body_never_confirms_acceptance(self):
         import http.client
-        for headers in (b'Content-Length: 12', b'Content-Length: 70000',
+        for headers in (b'Content-Type: text/html', b'Content-Type: application/json', b'Content-Length: 12', b'Content-Length: 70000',
                         b'Content-Length: 2\r\nContent-Length: 5'):
             with mock.patch.dict(os.environ, ENV, clear=True), \
                     mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
@@ -358,7 +390,8 @@ class TelemetryTests(unittest.TestCase):
             (200, 'application/json', b'[]', False),
             (200, 'text/html', b'{}', False),
             (204, 'application/json', b'{}', False),
-            (200, 'application/json', b' ' * (telemetry._MAX_RESPONSE + 1), False),
+            (200, 'application/json', b'{}'.ljust(65536), True),
+            (200, 'application/json', b'{}'.ljust(65537), False),
         ]
         for code, content_type, body, expected in cases:
             with self.subTest(code=code, content_type=content_type, size=len(body)), \
@@ -366,6 +399,7 @@ class TelemetryTests(unittest.TestCase):
                 response = build.return_value.open.return_value.__enter__.return_value
                 response.status = code
                 response.headers.get_content_type.return_value = content_type
+                response.headers.get_all.return_value = [content_type]
                 response.read.return_value = body
                 if expected:
                     self.assertIsInstance(telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {}), dict)
@@ -385,6 +419,7 @@ class TelemetryTests(unittest.TestCase):
                 response = build.return_value.open.return_value.__enter__.return_value
                 response.status = 200
                 response.headers.get_content_type.return_value = 'application/json'
+                response.headers.get_all.return_value = ['application/json']
                 response.read.return_value = body
                 with self.assertRaises(ValueError):
                     telemetry.probe()
@@ -402,6 +437,7 @@ class TelemetryTests(unittest.TestCase):
                 response = build.return_value.open.return_value.__enter__.return_value
                 response.status = 200
                 response.headers.get_content_type.return_value = 'application/json'
+                response.headers.get_all.return_value = ['application/json']
                 response.read.return_value = json.dumps(body).encode('utf-8')
                 result = telemetry.probe()
                 self.assertIs(result['partial_success'], expected)
