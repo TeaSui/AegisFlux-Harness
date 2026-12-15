@@ -28,7 +28,7 @@ Blocked by: T3
 Covers: OTL-9
 Test: python3 tools/otel-collector-e2e.py --collector otelcol-contrib --evidence-dir "$(mktemp -d)/evidence"
 Files: tools/otel-collector-e2e.py, docs/specs/otel-harness-tracing/runtime-checks.md
-- [ ] Verify the pinned Collector locally. Inspect the branch workflow artifact for the tested revision, including privacy and outage results.
+- [x] Verify the pinned Collector locally. Inspect the branch workflow artifact for the tested revision, including privacy and outage results.
 
 ## T5: Native runtime observation
 Blocked by: T3
