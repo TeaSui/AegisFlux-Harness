@@ -31,6 +31,6 @@ Files: plugins/aegisops-harness/scripts/build_codex_skills.py, plugins/aegisops-
 ## T5: Document operator recovery
 Blocked by: T4
 Covers: CAB-4
-- [ ] CODEX.md documents manual recovery plus hook trust review
+- [x] CODEX.md documents manual recovery plus hook trust review
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cab_4
 Files: CODEX.md, tests/test_codex_adapter.py

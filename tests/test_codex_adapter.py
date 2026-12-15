@@ -231,6 +231,9 @@ class CodexApprovalTest(unittest.TestCase):
     def test_cab_4_compatibility(self):
         self.assertEqual(self.attempt('git status --short').returncode, 0)
         self.assertEqual(self.attempt(self.command.replace('approve refunds', 'status')).returncode, 0)
+        guide = (ROOT / 'CODEX.md').read_text()
+        for phrase in ('same Git worktree', 'own terminal', 'git config user.name', '/hooks'):
+            self.assertIn(phrase, guide)
         skills = PLUGIN / 'codex' / 'skills'
         for name in ('approve', 'plan', 'specify', 'learn', 'aidlc'):
             text = (skills / name / 'SKILL.md').read_text()
