@@ -17,7 +17,7 @@ def score(result):
     if not isinstance(result, dict) or result.get('command') != 'verify':
         return None
     code, command = result.get('exit'), result.get('command_exit')
-    if type(code) is not int or code not in (0, 1) or type(command) is not int:
+    if any(type(n) is not int or n not in (0, 1) for n in (code, command)):
         return None
     junit = result.get('junit')
     if not isinstance(junit, dict) or junit.get('unreadable') is not False:
@@ -28,13 +28,22 @@ def score(result):
         return None
     if result.get('passes') is not (code == 0):
         return None
-    if not code and (command or junit['failed'] or result.get('slow_exit', 0) != 0):
+    if 'slow_command' in result and 'slow_exit' not in result:
+        return None
+    slow = result.get('slow_exit', 0)
+    if slow is None:
+        if not code or not (command or junit['failed']):
+            return None
+    elif type(slow) is not int or slow not in (0, 1) or (command and 'slow_exit' in result):
+        return None
+    if not code and (command or junit['failed'] or slow):
         return None
     return 1 - code
 
 
 @dataclass(frozen=True)
 class Evaluation:
+    project: str
     subject: str
     identifier: str
     when: str
@@ -52,6 +61,7 @@ class Langfuse:
             return False
         row = rows[0]
         require(row['projectId'] == provider.project and row['id'] == item.identifier
+                and row.get('timestamp') == item.when
                 and row['name'] == KEY and row['dataType'] == 'NUMERIC'
                 and type(row['value']) in (int, float) and row['value'] == item.value
                 and row['subject'] == {'kind': 'trace', 'id': item.subject})
@@ -76,12 +86,14 @@ class LangSmith:
         if status == 404:
             return False
         require(status == 200 and row['id'] == item.identifier and row['run_id'] == item.subject
+                and row.get('session_id') == item.project
                 and row['key'] == KEY and type(row['score']) in (int, float) and row['score'] == item.value)
         return True
 
     @staticmethod
     def create(provider, item):
-        body = {'id': item.identifier, 'run_id': item.subject, 'key': KEY, 'score': item.value,
+        body = {'id': item.identifier, 'run_id': item.subject, 'session_id': item.project,
+                'key': KEY, 'score': item.value,
                 'extend_trace_retention': False}
         status, row = provider.request('/api/v1/feedback', body)
         require(status == 200 and row.get('id') == item.identifier)
@@ -98,14 +110,18 @@ def publish(provider, record, run=None, project_id=None):
     if value is None:
         return 'skipped'
     trace = record['trace']
-    code, when = provider.lookup(trace, run, project_id)
+    outcome = record['outcome']
+    tiers = {'aegisops.verify.pinned': outcome['command_exit']}
+    if outcome.get('slow_exit') is not None:
+        tiers['aegisops.verify.slow'] = outcome['slow_exit']
+    code, when = provider.lookup(trace, run, project_id, tiers=tiers)
     require(code == 1 - value)
     subject = run if provider.name == 'langsmith' else trace
     project = project_id if provider.name == 'langsmith' else provider.project
     identity = '/'.join((provider.name, project, subject, KEY))
     identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, identity))
     adapter = ADAPTERS[provider.name]
-    item = Evaluation(subject, identifier, when, value)
+    item = Evaluation(project, subject, identifier, when, value)
     with _LOCK:
         if identifier in _ACTIVE:
             return 'unconfirmed'

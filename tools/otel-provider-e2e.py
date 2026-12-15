@@ -155,6 +155,8 @@ def live(binary, output):
             require(code == expected)
             outcome = decode(result.stdout.encode())
             safe = {k: outcome[k] for k in ('command', 'passes', 'exit', 'command_exit', 'junit')}
+            if 'slow_exit' in outcome:
+                safe['slow_exit'] = outcome['slow_exit']
             (output / f'run{code}.json').write_text(json.dumps({'trace': trace, 'outcome': safe}))
             print('Confirmed synthetic Langfuse verification', trace, 'exit', code)
 

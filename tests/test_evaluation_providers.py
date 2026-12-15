@@ -27,7 +27,9 @@ class EvaluationTests(unittest.TestCase):
     def test_evp_1_outcomes(self):
         for code in (0, 1):
             self.assertEqual(self.e.score(outcome(code)), 1-code)
-        for bad in ({}, dict(outcome(0), command='status'), dict(outcome(0), exit=True), outcome(2),
+        for bad in (dict(outcome(1), command_exit=124), dict(outcome(1), slow_exit=124),
+                    dict(outcome(0), slow_exit=False),dict(outcome(0),slow_exit=None),
+                    dict(outcome(0),slow_command='private'), {}, dict(outcome(0), command='status'), dict(outcome(0), exit=True), outcome(2),
                     dict(outcome(0), command_exit=1), dict(outcome(0), passes=False),
                     dict(outcome(0), junit=None), dict(outcome(0), junit={'unreadable': True})):
             self.assertIsNone(self.e.score(bad))
@@ -45,7 +47,7 @@ class EvaluationTests(unittest.TestCase):
 
         def request(path, body=None, **options):
             if body is None:
-                self.assertTrue(path.startswith('/api/public/v3/scores?'))
+                self.assertEqual(path, '/api/public/v3/scores?id=78e05731-4058-5c05-a052-b03744f48f2f&fields=subject')
                 self.assertIn('fields=subject', path)
                 return 200, {'data': stored}
             self.assertEqual(path, '/api/public/scores')
@@ -60,7 +62,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(self.e.publish(p,record),'verified')
             self.assertEqual(self.e.publish(p,record),'verified')
             self.assertEqual(len(stored),1)
-            for k,v in [('projectId','other'),('value',False),('name','other'),('id','other'),
+            for k,v in [('timestamp','2025-12-14T10:23:11Z'), ('projectId','other'),('value',False),('name','other'),('id','other'),
                         ('subject',{'kind':'trace','id':'e'*32})]:
                 with mock.patch.dict(stored[0],{k:v}), self.assertRaises(ValueError):
                     self.e.publish(p,record)
@@ -76,10 +78,10 @@ class EvaluationTests(unittest.TestCase):
 
         def request(path, body=None, **options):
             if body is None:
-                self.assertTrue(path.startswith('/api/v1/feedback/'))
+                self.assertEqual(path,'/api/v1/feedback/4539b2ec-96f6-5bae-b3ec-180cb21f401c')
                 return (200,feedback) if feedback else (404,{})
             self.assertEqual(path,'/api/v1/feedback')
-            self.assertEqual(body,dict(id=body['id'],run_id=RUN,key='aegisops.verify.passed',
+            self.assertEqual(body,dict(id=body['id'],run_id=RUN,session_id=PROJECT,key='aegisops.verify.passed',
                                        score=0,extend_trace_retention=False))
             feedback.update(body)
             return 200,feedback
@@ -87,6 +89,8 @@ class EvaluationTests(unittest.TestCase):
         with mock.patch.object(p,'request',side_effect=request), mock.patch.object(p,'lookup',return_value=(1,WHEN)):
             record = {'trace':TRACE,'outcome':outcome(1)}
             self.assertEqual(self.e.publish(p,record,RUN,PROJECT),'verified')
+            with mock.patch.dict(feedback, {'session_id': RUN}), self.assertRaises(ValueError):
+                self.e.publish(p,record,RUN,PROJECT)
             feedback['run_id']=PROJECT
             with self.assertRaises(ValueError):
                 self.e.publish(p,record,RUN,PROJECT)
@@ -136,3 +140,22 @@ class EvaluationTests(unittest.TestCase):
                 release.set()
             self.assertEqual(task.result(timeout=2),'verified')
             post.assert_called_once()
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_2_require_pinned_child(self):
+        from otel_providers import Provider
+        p = Provider('langfuse','http://127.0.0.1:5000','trial','key','public')
+        root = dict(name='aegisops.aidlc.verify',projectId='trial',traceId=TRACE,id='e'*16,
+                    level='ERROR',startTime=WHEN,
+                    metadata={'attributes.aegisops.command':'verify','attributes.aegisops.exit_code':1})
+        child = dict(root, name='aegisops.verify.pinned', parentObservationId='e'*16, id='b'*16)
+        record = {'trace':TRACE,'outcome':outcome(1)}
+        with mock.patch.object(self.e.Langfuse,'stored',return_value=True), \
+                mock.patch.object(p,'request') as get:
+            for children in ([],[dict(child,parentObservationId='a'*16)], [dict(child,traceId='b'*32)],
+                             [child,child], [dict(child,metadata={'attributes.aegisops.exit_code':124})]):
+                get.return_value=200,{'data':[root]+children}
+                with self.assertRaises(ValueError):
+                    self.e.publish(p,record)
+            get.return_value=200,{'data':[root,child]}
+            self.assertEqual(self.e.publish(p,record),'verified')

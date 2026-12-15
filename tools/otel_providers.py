@@ -164,7 +164,7 @@ class Provider:
                 self._project_id = identity
         return self._project_id
 
-    def lookup(self, trace, run=None, project_id=None):
+    def lookup(self, trace, run=None, project_id=None, *, tiers=None):
         _identifier(trace, 32)
         if self.name == 'langfuse':
             status, response = self.request('/api/public/v2/observations?fields=core,basic,metadata'
@@ -179,6 +179,14 @@ class Provider:
             code = meta.get('attributes.aegisops.exit_code')
             require(row.get('level') == ('ERROR' if code else 'DEFAULT'))
             when = row['startTime']
+            if tiers:
+                parent = _identifier(row.get('id'), 16)
+                children = [c for c in response['data'] if c.get('parentObservationId') == parent]
+                require(len(children) == len(tiers))
+                for child in children:
+                    require(child.get('traceId') == trace and child.get('projectId') == self.project)
+                _match_tiers(tiers, [(c['name'], c['metadata'].get('attributes.aegisops.exit_code'))
+                                     for c in children])
         else:
             for value in (run, project_id):
                 require(isinstance(value, str) and str(uuid.UUID(value)) == value)
@@ -190,6 +198,19 @@ class Provider:
             require(meta.get('aegisops_trace_id') == trace)
             code = meta.get('aegisops_exit_code')
             when = row['start_time']
+            if tiers:
+                ids = row.get('direct_child_run_ids')
+                require(isinstance(ids, list) and len(ids) == len(tiers) <= 2)
+                children = []
+                for child in ids:
+                    require(isinstance(child, str) and str(uuid.UUID(child)) == child)
+                    status, item = self.request('/api/v1/runs/' + child)
+                    require(status == 200 and item['id'] == child and item['parent_run_id'] == run
+                            and item['session_id'] == project_id)
+                    fields = item['extra']['metadata']
+                    require(fields.get('aegisops_trace_id') == trace)
+                    children.append((item['name'], fields.get('aegisops_exit_code')))
+                _match_tiers(tiers, children)
         require(type(code) is int and code in (0, 1))
         require(isinstance(when, str) and len(when) < 48)
         try:
@@ -217,6 +238,11 @@ class Provider:
         partial = response.get('partialSuccess', {})
         require(isinstance(partial, dict) and str(partial.get('rejectedSpans', 0)) == '0')
 
+
+
+def _match_tiers(expected, observed):
+    require(len(observed) == len(expected) and all(type(code) is int for _, code in observed)
+            and dict(observed) == expected)
 
 
 COMMANDS = ('status', 'check', 'advance', 'next', 'verify', 'ci', 'config', 'approve', 'init', 'rules')
