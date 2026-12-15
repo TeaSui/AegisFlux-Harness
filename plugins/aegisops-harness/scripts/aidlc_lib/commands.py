@@ -5,6 +5,7 @@ from aidlc_lib.graph import *  # noqa: F401,F403
 from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
+from aidlc_lib import telemetry
 
 
 def quoted(text):
@@ -204,6 +205,7 @@ def _junit_results(pattern, started, spec, repo, folder=None, layers=None):
     return junit, findings
 
 
+@telemetry.verification_tier
 def _run_tier(spec, config, tier, timeout):
     """Run one tier's command once in the config's folder: (findings, code, tail, junit or None). `tier` is the config
     itself for the fast tier, its `slow` block for the slow one ({cmd, junit}); nothing is written."""
@@ -645,7 +647,11 @@ def cmd_init(args):
     lines = [f'OK created {rel}: {", ".join(written)}']
     has_claude_rules = any((repo.root / RULES_DIR).glob('*.md'))
     agents_path = repo.root / 'AGENTS.md'
-    has_codex_rules = agents_path.is_file() and CODEX_RULES_BEGIN in agents_path.read_text(encoding='utf-8')
+    try:
+        has_codex_rules = agents_path.is_file() and CODEX_RULES_BEGIN in agents_path.read_text(encoding='utf-8')
+    except (OSError, UnicodeError):
+        has_codex_rules = False
+        lines.append('WARN cannot read optional AGENTS.md rules')
     if not has_claude_rules and not has_codex_rules:
         lines.append(f'WARN no project rules in {RULES_DIR}/ or managed Codex AGENTS.md section: run `aidlc rules init`, '
                      'then write the conventions the reviewer must hold the code to')
@@ -786,13 +792,14 @@ def _integrate_codex_agents(root, action):
     """Append or refresh only AegisOps-owned instructions; keep all repository-owned AGENTS.md text byte-for-byte."""
     path = root / 'AGENTS.md'
     try:
-        current = path.read_text(encoding='utf-8') if path.exists() else ''
+        current = path.read_bytes().decode('utf-8') if path.exists() else ''
     except (OSError, UnicodeError) as err:
         raise UsageError(f'cannot read AGENTS.md: {err}') from err
     section = _codex_agents_section()
     start, end = current.find(CODEX_RULES_BEGIN), current.find(CODEX_RULES_END)
     if start >= 0 or end >= 0:
-        if start < 0 or end < start:
+        if (start < 0 or end < start or current.count(CODEX_RULES_BEGIN) != 1
+                or current.count(CODEX_RULES_END) != 1):
             raise UsageError('AGENTS.md has an incomplete AegisOps managed section; repair its markers before syncing')
         if action == 'sync':
             updated = current[:start] + section + current[end + len(CODEX_RULES_END):]
@@ -801,10 +808,10 @@ def _integrate_codex_agents(root, action):
     else:
         if action == 'sync' and current:
             raise UsageError('AGENTS.md has no AegisOps managed section; run `aidlc rules init --runtime codex` first')
-        updated = (current.rstrip() + '\n\n' if current.strip() else '') + section + '\n'
+        updated = current + ('\n\n' if current else '') + section + '\n'
     if updated != current:
         try:
-            path.write_text(updated, encoding='utf-8')
+            path.write_bytes(updated.encode('utf-8'))
         except OSError as err:
             raise UsageError(f'cannot write AGENTS.md: {err.strerror or err}') from err
 

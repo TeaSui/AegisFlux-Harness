@@ -31,7 +31,6 @@ def adapt(text):
     text = text.replace('Bash timeout', 'command timeout')
     text = text.replace('with the Skill tool', 'using the named Codex skill')
     text = text.replace('(Skill tool)', '(Codex skill)')
-    text = text.replace('TaskCreate', 'tasks.md')
     text = text.replace('AskUserQuestion call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`',
                         'one round of up to 4 questions, one per concern, putting the recommended option first and labeling it `(Recommended)`')
     text = text.replace('Then make Codex load it: if there is no AGENTS.md, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.',
@@ -62,28 +61,44 @@ def adapt(text):
     text = text.replace('Then dispatch `$code-reviewer` once on the diff (checklist item acceptance = the bug and its regression test)',
                         'Then run `codex-review.py <slug> --base <default-branch-ref> --round 1` in a fresh `read-only` sandbox (checklist item acceptance = the bug and its regression test)')
     text = text.replace('dispatch `$code-reviewer`', 'run `codex-review.py` in a fresh `read-only` sandbox')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s read-only sandbox and fails closed if Codex or its verdict is missing.')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s `read-only` sandbox and fails closed if Codex or the verdict is missing.')
     text = text.replace('re-dispatch once', 'run the isolated readiness review once more')
     text = text.replace('Dispatch one `$code-reviewer`',
                         'Run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
     text = text.replace('dispatch one `$code-reviewer`',
                         'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('dispatch `$code-reviewer`',
-                        'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`',
-                        '`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`')
     # The engine root is an explicit install-time setting, never inferred from an unrelated cwd.
     text = text.replace('`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`',
                         '`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`; set '
                         '`AEGISOPS_HARNESS_PLUGIN_ROOT` to this plugin checkout during Codex installation')
-    # Later adaptations below can introduce this source wording again; keep only current CLI flags.
-    text = text.replace('codex exec --sandbox read-only --ask-for-approval never',
-                        'codex exec --sandbox read-only --ephemeral')
     text = text.replace('run one isolated read-only reviewer with `codex exec --sandbox read-only --ephemeral`',
                         'run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1`')
+    # Only a standalone user prompt creates a Codex hook intent.
+    text = re.sub(r'^The user typed this command:.*',
+                  'Require the user’s standalone plain-text `$approve <slug>` or `$approve <slug> --plan` prompt. '
+                  'A question response cannot create a Codex hook intent. If unavailable, the operator can run '
+                  'the approval command directly in their own terminal.', text, flags=re.M)
+    text = re.sub(r' Input that hands the decisions over .*',
+                  ' Wait for the user’s standalone `$approve <slug>` and `$approve <slug> --plan` prompts at the respective stops.', text)
+    text = text.replace('; step 5 records `--delegated`', '. Human plan approval is still required')
+    text = text.replace('; or: <name> (delegated in request)', '')
+    text = re.sub(r'Then ask `Approve spec <feature> as written\?`.*? Then `aidlc advance',
+                  'Present the spec and wait for the user’s standalone `$approve <feature>` prompt. '
+                  'Confirm that the approval was recorded. Then `aidlc advance', text)
+    text = re.sub(r'Then `Approve plan <f> as written\?`.*? Then `aidlc advance',
+                  'Present the plan and wait for the user’s standalone `$approve <f> --plan` prompt. '
+                  'Confirm that the approval was recorded. Then `aidlc advance', text)
+    text = re.sub(r'Ask `Approve spec <slug> as amended\?`.*?with no stage change\.',
+                  'Wait for the user’s standalone `$approve <slug>` or `$approve <slug> --plan` for each '
+                  'amendment. Record it without changing the stage.', text)
+    text = text.replace('`AGENTS.mdconventions.md` or `incidents.md` of the repository (`aidlc rules init` makes them)',
+                        'a repository-owned section of `AGENTS.md` outside the managed block')
+    text = text.replace('If `AGENTS.md` lacks `@AGENTS.md`, add that one line and say so.',
+                        'Codex loads `AGENTS.md` automatically. Preserve the managed block.')
+    text = text.replace('`AGENTS.md` written, and whether `AGENTS.md` was created or got its `@AGENTS.md` line.',
+                        'Report the path of the updated `AGENTS.md`.')
+    text = text.replace('Then run `codex-review.py <slug> --base <default-branch-ref> --round 1`',
+                        'Then run `codex-review.py <slug> --mode fix --bug "<short non-sensitive description>" '
+                        '--base <default-branch-ref> --round 1`')
     return text
 
 

@@ -4,14 +4,16 @@ Codex packages 12 runtime-adapted skill entry points and Codex hook wiring. Skil
 
 ## Install the local plugin
 
-From this repository, register its repo-scoped marketplace:
+Build the Codex marketplace from a committed revision into a new directory. Use the native bundle even if the portable marketplace is already installed. Codex 0.177.1 resolves the portable manifest's default skill directory before the compatibility adapter. The bundle keeps the adapter manifest, generated skills, hooks and shared engine together. The source checkout and Claude package remain unchanged.
 
 ```sh
-codex plugin marketplace add .
-codex plugin marketplace list
+catalog="$HOME/.local/share/aegisops-harness/$(git rev-parse HEAD)"
+python3 tools/package-codex.py "$catalog"
+codex plugin marketplace add "$catalog"
+codex plugin add aegisops-harness@aegisops-harness-local
 ```
 
-Then restart the Codex desktop app, open the **Plugins Directory**, select the repository marketplace, and install **AegisOps-Harness**. The repository marketplace is `.agents/plugins/marketplace.json`; it points to `plugins/aegisops-harness/`. To refresh the marketplace source after an update, run `codex plugin marketplace upgrade`, then restart the app. The CLI registers and refreshes marketplace sources; plugin installation and runtime testing happen in the desktop app.
+Restart Codex, inspect the local installation and review the three hooks in `/hooks`. Verify the skill source ends in `codex/skills/aidlc/SKILL.md`. A different package with the same skill name can shadow it. To update, rebuild at the new revision and replace only the local marketplace installation. Recheck hook trust after every change.
 
 The skill shell commands need the installed engine path. Set `AEGISOPS_HARNESS_PLUGIN_ROOT` to the absolute path of the `plugins/aegisops-harness` directory in your shell environment. For a checkout at `/work/aegisops-harness`, for example:
 
@@ -39,7 +41,11 @@ This writes rule copies to `.codex/rules/` and appends the full managed AegisOps
 
 Codex's bundled hooks use `UserPromptSubmit`, `Bash`, and `apply_patch` events and adapt those events to the shared secret, approved-spec, approval, and integrate checks. Review the exact plugin hook definitions in Codex with `/hooks` before relying on them. Codex skips non-managed plugin hooks until they are reviewed and trusted. Hook errors, disabled hooks, and certain specialized tool paths can let an action continue, so hooks are a local guardrail rather than an enforcement boundary.
 
-The approve skill disables implicit invocation. Type `$approve <slug>` or `$approve <slug> --plan` yourself when ready; a Codex `UserPromptSubmit` hook records a one-use intent for five minutes, and the `PreToolUse` hook requires an exact spec/plan match before the shared approve guard records it. An approval recorded in a spec README is workflow state; it is not independent proof of the approver's identity. This repository's `main` branch requires one non-author GitHub review, approval after the latest push, and the `checks (python 3.9)`, `checks (python 3.12)`, and `lifecycle gate (aidlc ci)` status checks; stale approvals are dismissed and administrators are included. Configure those protections in any other repository that adopts the plugin.
+Type `$approve <slug>` or `$approve <slug> --plan` yourself as a standalone plain-text message. The prompt hook records a single use for five minutes. The command must run in the same Git worktree and Codex session with the same `git config user.name`, slug and approval type. A later prompt supersedes the intent. A failed match consumes it. Send a fresh prompt to retry. Keep plugin storage private and review any updated hook definitions in `/hooks` after reinstalling.
+
+If hooks are unavailable, a human may run `python3 "$AEGISOPS_HARNESS_PLUGIN_ROOT/scripts/aidlc.py" approve <slug>` directly in their own terminal from the target worktree. Add `--plan` for a plan. The automated path rejects wrappers, compound commands, delegation and overrides such as `--by` and `--repo`. A local Git name is only a workflow label.
+
+This repository's `main` branch requires one non-author GitHub review, approval after the latest push, and the `checks (python 3.9)`, `checks (python 3.12)`, and `lifecycle gate (aidlc ci)` status checks; stale approvals are dismissed and administrators are included. Configure those protections in any other repository that adopts the plugin.
 
 The secret hook requires `gitleaks` on `PATH`. It fails closed when the scanner is missing or the scan fails. CI must run on the pull request head and its status checks must be required before merging. Keep `.aidlc.json`, lifecycle evidence, hook scripts, and workflow files under normal repository review and ownership controls.
 

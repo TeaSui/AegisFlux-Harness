@@ -31,6 +31,10 @@ claude --plugin-dir /path/to/aegisops-harness
 
 See [CODEX.md](CODEX.md) for the repo-scoped marketplace install, hook trust review, `AGENTS.md` setup, and migration steps. Codex skills are generated from the same 12 canonical skill sources; run `python3 plugins/aegisops-harness/scripts/build_codex_skills.py --check` to verify the projection.
 
+### Optional observability
+
+See [OpenTelemetry tracing](docs/telemetry.md) for the opt-in, vendor-neutral AIDLC and verification spans, Collector configuration, privacy boundaries and limitations.
+
 ### Updating
 
 Releases are driven by `version` in `plugins/aegisops-harness/.claude-plugin/plugin.json`; pushing commits without bumping it does not reach installed users. Third-party marketplaces do not auto-update by default:

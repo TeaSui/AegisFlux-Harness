@@ -47,5 +47,5 @@ After all target services: relationships, end-to-end flows, and the master catal
 - What was created, updated or renamed.
 - Candidate ADRs.
 - Unclassified items.
-- `AGENTS.md` written, and whether `AGENTS.md` was created or got its `@AGENTS.md` line.
+- Report the path of the updated `AGENTS.md`.
 - A confirmation that every target service, and the system root when there is one, has `docs/adr/`.

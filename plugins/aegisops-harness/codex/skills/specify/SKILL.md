@@ -22,7 +22,7 @@ argument-hint: "[feature request | pasted spec]"
    For each later stage, ask what it would have to ask, and ask it now.
    Then draft. What the user left to you, or no file settles, is `Assumption: <it> (source: <where> | no source)` under Context. Anything you add that the request did not say (assumption, Non-Goal, constraint) carries `(added)`: a review may not use it to clear a finding. Sections: Goal (1-2 sentences), Context, Constraints (`### Security` for a trust boundary), Acceptance Criteria (`- [ ] KEY-n: … Test: <class, command or check>`; `(Verify: check|manual|none — <reason>)` where a test cannot prove it), Non-Goals. A risky change (money, data, security, external integration) adds failure-mode, concurrency, observability and rollback criteria.
 4. **Security.** On a trust boundary write `### Security` under Constraints: assets, threats, and numbered testable controls (`SEC-1`, `SEC-2`, …) that say what must be true. The reviewer walks `references/security-review/checklist.md` against them. A choice you cannot settle from the files is a question in step 3.
-5. **Approval stop**, alone or inside `$aidlc`. A change the user asks for here is one more round. Then ask `Approve spec <feature> as written?`, apply their choices, and run `aidlc approve <feature>` (their `Approve` answer or typed `$approve <feature>` lets it through; nothing else records it). Delegated input: `aidlc approve <feature> --delegated`. Then `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
+5. **Approval stop**, alone or inside `$aidlc`. A change the user asks for here is one more round. Present the spec and wait for the user’s standalone `$approve <feature>` prompt. Confirm that the approval was recorded. Then `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
 
 Next: `$plan`.
 
@@ -36,7 +36,7 @@ status: proposed
 key: RFD                # 2-6 capitals, unique per repository; criterion n is RFD-n
 branch: feat/refunds    # written by `aidlc advance executing`
 security: required      # or: not-applicable — <reason>
-approved_by: <name> (<date>)        # `aidlc approve`; or: <name> (delegated in request)
+approved_by: <name> (<date>)        # `aidlc approve`
 plan_approved_by: <name> (<date>)   # `aidlc approve --plan`
 ---
 ```

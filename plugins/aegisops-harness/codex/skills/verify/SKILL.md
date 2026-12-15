@@ -25,7 +25,7 @@ argument-hint: "[spec slug]"
 Next: `$integrate`.
 
 ## 2. Without a spec (`$fix`)
-Run the full suite and read exit code and counts; the regression test was seen failing before the fix. Then run `codex-review.py <slug> --base <default-branch-ref> --round 1` in a fresh `read-only` sandbox (checklist item acceptance = the bug and its regression test); filter, fix or clear each finding as above, one re-review of the fix diff at most. Open blockers go to the user.
+Run the full suite and read exit code and counts; the regression test was seen failing before the fix. Then run `codex-review.py <slug> --mode fix --bug "<short non-sensitive description>" --base <default-branch-ref> --round 1` in a fresh `read-only` sandbox (checklist item acceptance = the bug and its regression test); filter, fix or clear each finding as above, one re-review of the fix diff at most. Open blockers go to the user.
 
 ## 3. Review comments that arrive later
 Verify each comment against the code before acting. A wrong one gets a reasoned reply; a right one gets a failing test, the fix, then re-verify. Never agree to be agreeable.

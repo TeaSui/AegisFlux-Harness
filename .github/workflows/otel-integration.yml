@@ -1,0 +1,46 @@
+name: otel integration
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collector-e2e:
+    name: Collector E2E (OTLP/HTTP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned OpenTelemetry Collector Contrib
+        shell: bash
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/aegisops-otelcol"
+          mkdir -p "$install_dir"
+          archive="$install_dir/otelcol-contrib.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol-contrib_0.167.0_linux_amd64.tar.gz' \
+            --output "$archive"
+          # Published GitHub release asset SHA-256; change only with a reviewed version update.
+          printf '%s  %s\n' 'd18d46290e760f6bdd3bed1a5d867e3431609532f429976d70082f37418872b8' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$install_dir" otelcol-contrib
+          "$install_dir/otelcol-contrib" --version
+      - name: Verify real Collector with synthetic Harness executions
+        run: |
+          python3 tools/otel-collector-e2e.py \
+            --collector "$RUNNER_TEMP/aegisops-otelcol/otelcol-contrib" \
+            --evidence-dir "$RUNNER_TEMP/aegisops-otel-evidence"
+      - name: Upload synthetic trace evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: otel-collector-e2e
+          path: ${{ runner.temp }}/aegisops-otel-evidence/
+          if-no-files-found: warn
+          retention-days: 7
