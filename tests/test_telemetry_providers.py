@@ -83,3 +83,39 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn('x-api-key', hits[0][1])
         self.assertNotIn('Authorization', hits[1][1])
         self.assertEqual(hits[1][1]['Langsmith-Project'], 'project')
+
+    def test_tpr_3_readback(self):
+        from unittest import mock
+        trace = 'c'*32
+        row = dict(name='aegisops.aidlc.verify', projectId='trial', traceId=trace,
+                   startTime='2026-12-15T04:38:55.728Z', level='DEFAULT',
+                   metadata={'attributes.aegisops.exit_code': 0, 'attributes.aegisops.command':'verify'})
+        p = self.p.Provider('langfuse','http://127.0.0.1:5000','trial','test','public')
+        self.assertTrue(hasattr(p,'lookup'))
+        with mock.patch.object(p,'request',return_value=(200,{'data':[row]})) as get:
+            self.assertEqual(p.lookup(trace), (0, row['startTime']))
+            self.assertIn('traceId=' + trace,get.call_args.args[0])
+            for rows in ([], [row,row], [dict(row,projectId='other')], [dict(row, traceId='a'*32)],
+                         [dict(row,level='ERROR')], [dict(row,metadata={})]):
+                get.return_value=(200,{'data':rows})
+                with self.assertRaises(ValueError):
+                    p.lookup(trace)
+            with self.assertRaises(ValueError):
+                p.lookup('private?query')
+        with self.assertRaises(ValueError):
+            self.p._bounded(lambda: __import__('time').sleep(0.2),0.01)
+
+    def test_tpr_5_langsmith(self):
+        from unittest import mock
+        run = '526850c1-ea34-4d61-b49e-a005b46229b4'
+        project = 'de1dfeca-1655-49e7-91a0-966a42c49f1e'
+        p = self.p.Provider('langsmith','http://127.0.0.1:5000','trial','test')
+        row = dict(name='aegisops.aidlc.verify',session_id=project,id=run,start_time='2026-12-15T04:38:55Z',
+                   extra={'metadata':{'aegisops_trace_id':'a'*32,'aegisops_exit_code':1}})
+        self.assertTrue(hasattr(p,'lookup'))
+        with mock.patch.object(p,'request',return_value=(200,row)) as get:
+            self.assertEqual(p.lookup('a'*32,run,project),(1,row['start_time']))
+            self.assertEqual(get.call_args.args[0],'/api/v1/runs/'+run)
+            for args in [('b'*32,run,project), ('a'*32,project,project),('a'*32,run,run)]:
+                with self.assertRaises(ValueError):
+                    p.lookup(*args)

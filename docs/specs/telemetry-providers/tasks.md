@@ -12,7 +12,7 @@ Blocked by: T1
 Covers: TPR-3, TPR-5
 Test: python3 -m unittest discover -s tests -p test_telemetry_providers.py -k tpr_3 -k tpr_5
 Files: tools/otel_providers.py, tools/otel-providers.py, tests/test_telemetry_providers.py
-- [ ] Reject missing or mismatched results. Bound read time and body size. Exercise offline LangSmith.
+- [x] Reject missing or mismatched results. Bound read time and body size. Exercise offline LangSmith.
 
 ## T3: Exercise real export
 Blocked by: T2

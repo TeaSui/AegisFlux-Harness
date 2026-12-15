@@ -1,6 +1,7 @@
 """Provider-side helpers. Never import provider credentials into a Harness run."""
 import base64
 import contextlib
+from datetime import datetime
 import hmac
 import http.client
 import http.server
@@ -14,6 +15,7 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import uuid
 
 ORIGINS = {
     'langfuse': ('https://cloud.langfuse.com', 'https://us.cloud.langfuse.com',
@@ -138,7 +140,48 @@ class Provider:
                 conn.close()
         return _bounded(send, timeout)
 
+    def lookup(self, trace, run=None, project_id=None):
+        _identifier(trace, 32)
+        if self.name == 'langfuse':
+            status, response = self.request('/api/public/v2/observations?fields=core,basic,metadata'
+                                            '&limit=100&traceId=' + trace)
+            require(status == 200 and not response.get('meta', {}).get('cursor'))
+            rows = [r for r in response['data'] if r.get('name') == 'aegisops.aidlc.verify']
+            require(len(rows) == 1)
+            row = rows[0]
+            require(row['traceId'] == trace and row['projectId'] == self.project)
+            meta = row['metadata']
+            require(meta.get('attributes.aegisops.command') == 'verify')
+            code = meta.get('attributes.aegisops.exit_code')
+            require(row.get('level') == ('ERROR' if code else 'DEFAULT'))
+            when = row['startTime']
+        else:
+            for value in (run, project_id):
+                require(isinstance(value, str) and str(uuid.UUID(value)) == value)
+            status, row = self.request('/api/v1/runs/' + run)
+            require(status == 200 and row['id'] == run and row['session_id'] == project_id
+                    and row['name'] == 'aegisops.aidlc.verify')
+            meta = row['extra']['metadata']
+            require(meta.get('aegisops_trace_id') == trace)
+            code = meta.get('aegisops_exit_code')
+            when = row['start_time']
+        require(type(code) is int and code in (0, 1))
+        require(isinstance(when, str) and len(when) < 48 and
+                datetime.fromisoformat(when.replace('Z', '+00:00')).tzinfo is not None)
+        return code, when
+
     def export(self, payload):
+        if self.name == 'langsmith':
+            for group in payload.get('resourceSpans', []):
+                for scope in group['scopeSpans']:
+                    for span in scope['spans']:
+                        attrs = span['attributes']
+                        attrs.append({'key': 'langsmith.metadata.aegisops_trace_id',
+                                      'value': {'stringValue': span['traceId']}})
+                        for item in list(attrs):
+                            if item['key'] == 'aegisops.exit_code':
+                                attrs.append({'key': 'langsmith.metadata.aegisops_exit_code',
+                                              'value': item['value']})
         status, response = self.request(TRACE_PATH[self.name], payload, trace=True)
         require(status == 200)
         partial = response.get('partialSuccess', {})
