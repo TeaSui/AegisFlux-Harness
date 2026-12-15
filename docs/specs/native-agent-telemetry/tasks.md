@@ -21,7 +21,7 @@ Blocked by: T2
 Covers: NAT-3, NAT-4
 Test: python3 -m unittest discover -s tests -p test_native_telemetry.py -k nat_3 -k nat_4
 Files: plugins/aegisops-harness/scripts/aidlc_lib/native.py, tests/test_native_telemetry.py, docs/telemetry.md
-- [ ] Check both runtime token conventions, rate arithmetic, missing data and zero.
+- [x] Check both runtime token conventions, rate arithmetic, missing data and zero.
 
 ## T4: Native verification
 Blocked by: T3

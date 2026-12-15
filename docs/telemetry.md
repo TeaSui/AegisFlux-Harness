@@ -67,7 +67,18 @@ This is a standalone binary and does not require Docker. A successful result pro
 - Child `aegisops.verify.pinned` and `aegisops.verify.slow` spans around each actual tier, with command exit, gate result and numeric JUnit totals if present. A failing finding sets ERROR even if the test command exited 0.
 - Resource service.name is `aegisops-harness`. Root attributes include only command and the explicit runtime enum. Up to 128 spans per command; later spans are dropped, not test execution.
 
-Collector routing can send traces to an OTLP-compatible trace store and, after validating each target's ingestion and mapping, to Langfuse or LangSmith. This change does not configure those services, implement their evaluation APIs, or capture agent model requests, token counts, tool calls or prompts. Native runtime hook/agent instrumentation and live end-to-end validation are follow-up work.
+## Observe one native turn
+
+With the local trace environment above, send a **copy** of a fresh JSONL stream to the standalone observer. For example, in Bash with a synthetic project, use one of the following. The subshell returns the original CLI status. The CLI stream remains visible to the caller and can contain sensitive text. Keep it out of CI artifacts, logs and external services.
+
+```bash
+( claude -p '/aegisops-harness:aidlc' --plugin-dir "$PWD/plugins/aegisops-harness" --verbose --output-format stream-json | tee >(python3 tools/otel-native.py claude); exit "${PIPESTATUS[0]}" )
+( codex exec --json '$aidlc' | tee >(python3 tools/otel-native.py codex); exit "${PIPESTATUS[0]}" )
+```
+
+The observer consumes one fresh, single-turn stream. Do not resume a session or combine runs. It records an agent span and matched tool intervals using event arrival times. This measures observed wall time, including scheduling delays. It cannot measure the provider's internal inference time. The shared CLI and observer can use the same sampled parent. The observer discards mixed or incomplete turns, malformed JSON, records over 256 KiB, streams over 16 MiB or 4096 records, and tool pairs beyond 127. It drains the stream even when disabled.
+
+Final usage is counted once. Input includes cache reads and writes, reasoning is included in output. Claude's reported USD estimate takes priority. For a known single pricing tier, optionally set `AEGISOPS_USD_PER_MILLION` to an operator-supplied JSON object with numeric USD rates for `input` (uncached), `output`, `read` and `write`. Input and output rates are required, as is a rate for each nonzero cache category. No bundled prices or live lookup. Estimates are labeled by source. Missing usage or rates leave an unknown cost absent. Omit the rate card when different prices apply within a turn.
 
 ## Privacy and reliability
 

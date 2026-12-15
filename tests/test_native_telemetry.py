@@ -93,3 +93,48 @@ class NativeTests(unittest.TestCase):
             events += [{'type': name, 'item': item} for name in ('item.started','item.completed')]
         self.assertEqual(len(self.capture('codex', events + [end])), 128)
         self.assertEqual(len(self.capture('codex', [start, end])), 1)
+
+    def usage(self, runtime, counters, **env):
+        if runtime == 'claude':
+            events = [{'type': 'system', 'subtype': 'init'}, {'type': 'result', 'usage': counters,
+                       'is_error': False, 'total_cost_usd': env.pop('cost', None)}]
+        else:
+            events = [{'type': 'turn.started'}, {'type': 'turn.completed', 'usage': counters}]
+        root, = self.capture(runtime, events, **env)
+        return {a['key']: next(iter(a['value'].values())) for a in root['attributes']}
+
+    def test_nat_3_usage(self):
+        usage = dict(input_tokens=60, output_tokens=5, cached_input_tokens=12, reasoning_output_tokens=2)
+        attrs = self.usage('codex', usage)
+        self.assertEqual(attrs.get('gen_ai.usage.input_tokens'), '60')
+        self.assertEqual(attrs['gen_ai.usage.output_tokens'], '5')
+        self.assertEqual(attrs['gen_ai.usage.cache_read.input_tokens'], '12')
+        self.assertEqual(attrs['gen_ai.usage.reasoning.output_tokens'], '2')
+        attrs = self.usage('claude', dict(input_tokens=5, output_tokens=9, cache_read_input_tokens=4,
+                                          cache_creation_input_tokens=7))
+        self.assertEqual(attrs['gen_ai.usage.input_tokens'], '16')
+        self.assertEqual(attrs['gen_ai.usage.cache_write.input_tokens'], '7')
+        for bad in (-1, True, 'private', 2**63, 1.5):
+            self.assertNotIn('gen_ai.usage.input_tokens', self.usage('codex', dict(usage, input_tokens=bad)))
+        self.assertNotIn('gen_ai.usage.output_tokens', self.usage('codex', dict(usage, cached_input_tokens=61)))
+        self.assertNotIn('gen_ai.usage.output_tokens', self.usage('codex', dict(usage, reasoning_output_tokens=6)))
+
+    def test_nat_4_cost(self):
+        usage = dict(input_tokens=100, output_tokens=10, cached_input_tokens=20, reasoning_output_tokens=6)
+        key = 'aegisops.cost.usd'
+        rates = dict(AEGISOPS_USD_PER_MILLION='{"input":2,"output":10,"read":0.5,"write":5}')
+        self.assertNotIn(key, self.usage('codex', usage))
+        attrs = self.usage('codex', usage, **rates)
+        self.assertEqual(attrs.get(key), 0.00027)
+        self.assertEqual(attrs['aegisops.cost.source'], 'rate_card')
+        claude = dict(input_tokens=10, output_tokens=10, cache_read_input_tokens=2, cache_creation_input_tokens=5)
+        self.assertEqual(self.usage('claude', claude, **rates)[key], 0.000146)
+        for cost in (0, 0.5):
+            attrs = self.usage('claude', claude, cost=cost, **rates)
+            self.assertEqual(attrs[key], cost)
+            self.assertEqual(attrs['aegisops.cost.source'], 'runtime')
+        for invalid in ('{"input":2,"output":10}', '{"input":1e1000000000,"output":1,"read":1}',
+                        '{"input":true,"read":1,"output":10}', '{"read":1,"output":-1,"input":10}'):
+            self.assertNotIn(key, self.usage('codex', usage, AEGISOPS_USD_PER_MILLION=invalid))
+        for value in (-1, True, '0.1'):
+            self.assertNotIn(key, self.usage('claude', claude, cost=value))

@@ -1,7 +1,71 @@
 """Single-turn, in-memory observer for a copy of a native CLI JSONL stream."""
+from decimal import Decimal, InvalidOperation
 import json
+import os
 
 from aidlc_lib import telemetry as ot
+
+
+def _tokens(runtime, usage):
+    if not isinstance(usage, dict):
+        return None
+    claude = runtime == 'claude'
+    counts = {
+        'input': usage.get('input_tokens'),
+        'output': usage.get('output_tokens'),
+        'read': usage.get('cache_read_input_tokens' if claude else 'cached_input_tokens', 0),
+        'write': usage.get('cache_creation_input_tokens', 0) if claude else 0,
+        'reasoning': usage.get('reasoning_output_tokens', 0) if not claude else 0,
+    }
+    if not all(type(n) is int and 0 <= n <= 10**12 for n in counts.values()):
+        return None
+    # Claude reports uncached input. Codex includes cache hits in input.
+    if not claude:
+        counts['input'] -= counts['read']
+    if counts['input'] < 0 or counts['reasoning'] > counts['output']:
+        return None
+    return counts
+
+
+def _estimate(counts):
+    card = os.environ.get('AEGISOPS_USD_PER_MILLION', '')
+    if not counts or not card or len(card) > 512:
+        return None
+    try:
+        rates = json.loads(card, parse_float=Decimal, parse_int=Decimal,
+                           parse_constant=ot._invalid_constant, object_pairs_hook=ot._unique_fields)
+        keys = {'input', 'output', 'read', 'write'}
+        if not isinstance(rates, dict) or not {'input', 'output'} <= rates.keys() <= keys:
+            return None
+        if not all(isinstance(v, Decimal) and v.is_finite() and 0 <= v <= 10**6
+                   and v.as_tuple().exponent >= -12 for v in rates.values()):
+            return None
+        return float(sum(rates[k] * counts[k] for k in keys if counts[k]) / Decimal(10**6))
+    except (KeyError, ValueError, InvalidOperation, RecursionError):
+        return None
+
+
+def _account(runtime, event, attrs):
+    usage = event.get('usage')
+    counts = _tokens(runtime, usage)
+    if counts:
+        values = {'input_tokens': counts['input'] + counts['read'] + counts['write'],
+                  'output_tokens': counts['output']}
+        for field, name, key in [('cached_input_tokens', 'cache_read.input_tokens', 'read'),
+                                 ('cache_read_input_tokens', 'cache_read.input_tokens', 'read'),
+                                 ('cache_creation_input_tokens', 'cache_write.input_tokens', 'write'),
+                                 ('reasoning_output_tokens', 'reasoning.output_tokens', 'reasoning')]:
+            if field in usage:
+                values[name] = counts[key]
+        attrs.extend(ot._attribute('gen_ai.usage.' + name, n) for name, n in values.items())
+    cost = event.get('total_cost_usd') if runtime == 'claude' else None
+    source = 'runtime'
+    if cost is None:
+        cost = _estimate(counts)
+        source = 'rate_card'
+    if type(cost) in (int, float) and 0 <= cost <= 10**12:
+        attrs.append({'key': 'aegisops.cost.usd', 'value': {'doubleValue': float(cost)}})
+        attrs.append(ot._attribute('aegisops.cost.source', source))
 
 
 class Turn:
@@ -82,6 +146,7 @@ class Turn:
         self.finished = True
         self.root.end()
         self.root.data['status'] = {'code': 1 if ok else 2}
+        _account(self.runtime, event, self.root.data['attributes'])
 
 
 def _observe(runtime, stream):
