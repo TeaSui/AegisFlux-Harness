@@ -12,9 +12,9 @@ Blocked by: T1
 Covers: NAT-2, NAT-5
 Test: python3 -m unittest discover -s tests -p test_native_telemetry.py -k nat_2 -k nat_5
 Files: plugins/aegisops-harness/scripts/aidlc_lib/native.py, tools/otel-native.py, tests/test_native_telemetry.py
-- [ ] Check timed tool pairs and sanitized failures.
-- [ ] Bound input, state and exported data.
-- [ ] Verify isolation, rollback and parent sampling.
+- [x] Check timed tool pairs and sanitized failures.
+- [x] Bound input, state and exported data.
+- [x] Verify isolation, rollback and parent sampling.
 
 ## T3: Usage accounting
 Blocked by: T2
