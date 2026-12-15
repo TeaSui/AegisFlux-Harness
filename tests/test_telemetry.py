@@ -31,6 +31,28 @@ def attrs(span):
 
 
 class TelemetryTests(unittest.TestCase):
+    def test_otl_1_ambiguous_urls_never_start_a_trace(self):
+        for url in ('http://localhost:/v1/traces', 'http://localhost:0/v1/traces',
+                    'http://%6cocalhost/v1/traces', 'https://[::1]suffix/traces',
+                    'https://example.org\\host/traces', 'https://host/traces?',
+                    'https://host/traces#', 'https://host/\x7f'):
+            env = dict(ENV, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=url)
+            with self.subTest(url=url), mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(telemetry, '_export') as export:
+                with telemetry.command('status') as span:
+                    self.assertIsNone(span)
+                export.assert_not_called()
+
+    def test_otl_1_valid_authorities_survive_validation(self):
+        for url in ('http://[::1]:4318/v1/traces', 'https://collector.example.com/v1/traces',
+                    'http://collector:4318/v1/traces'):
+            env = dict(ENV, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=url)
+            with self.subTest(url=url), mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(telemetry, '_export') as export:
+                with telemetry.command('status') as span:
+                    self.assertIsNotNone(span)
+                self.assertEqual(export.call_args.args[0], url)
+
     def test_otl_1_disabled_and_invalid_destination(self):
         for env in ({}, {'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT': ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT']},
                     dict(ENV, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT='file:///tmp/trace'),
@@ -187,10 +209,27 @@ class TelemetryTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {})
 
+    def test_otl_7_probe_rejects_ambiguous_acceptance(self):
+        for body in (b'{"partialSuccess":{"rejectedSpans":1,"rejectedSpans":0}}',
+                     b'{"partialSuccess":{"rejectedSpans":1},"partialSuccess":{}}',
+                     b'{"partialSuccess":{"rejectedSpans":"0_0"}}',
+                     b'{"partialSuccess":{"rejectedSpans":" 0"}}',
+                     b'{"partialSuccess":{"rejectedSpans":false}}',
+                     b'{"invalid":NaN}', '{}'.encode('utf-16')):
+            with self.subTest(body=body), mock.patch.dict(os.environ, ENV, clear=True), \
+                    mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
+                response = build.return_value.open.return_value.__enter__.return_value
+                response.status = 200
+                response.headers.get_content_type.return_value = 'application/json'
+                response.read.return_value = body
+                with self.assertRaises(ValueError):
+                    telemetry.probe()
+
     def test_otl_7_probe_distinguishes_empty_partial_success_from_warning(self):
         for body, expected in [
             ({}, False),
             ({'partialSuccess': {}}, False),
+            ({'partialSuccess': {'rejectedSpans': 0}}, False),
             ({'partialSuccess': {'rejectedSpans': '0', 'errorMessage': ''}}, False),
             ({'partialSuccess': {'rejectedSpans': '0', 'errorMessage': 'private warning'}}, True),
         ]:

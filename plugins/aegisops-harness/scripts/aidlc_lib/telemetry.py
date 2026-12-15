@@ -7,6 +7,7 @@ recorded; never command text, findings, paths, prompts, test names or credential
 import contextlib
 import contextvars
 import functools
+import ipaddress
 import json
 import os
 import re
@@ -23,6 +24,7 @@ _MAX_RESPONSE = 65536
 _COMMANDS = frozenset(('status', 'check', 'advance', 'next', 'verify', 'ci',
                        'config', 'approve', 'init', 'rules'))
 _TRACEPARENT = re.compile(r'00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})')
+_AUTHORITY = re.compile(r'(?:[a-zA-Z0-9._-]+|\[[0-9a-fA-F:.]+\])(?::[0-9]+)?')
 
 
 def _endpoint():
@@ -31,12 +33,14 @@ def _endpoint():
     url = os.environ.get('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', '')
     try:
         parsed = urllib.parse.urlsplit(url)
-        if (parsed.scheme not in ('http', 'https') or not parsed.hostname
-                or parsed.username is not None or parsed.password is not None
-                or parsed.query or parsed.fragment or not parsed.path
-                or any(ch.isspace() or ord(ch) < 32 for ch in url)):
+        # Check raw delimiters too. urlsplit discards empty queries and fragments
+        # and urllib can unquote an encoded authority before connecting.
+        if (parsed.scheme not in ('http', 'https') or not parsed.path
+                or not _AUTHORITY.fullmatch(parsed.netloc) or parsed.port == 0
+                or any(ch in '?#\\' or not 33 <= ord(ch) <= 126 for ch in url)):
             return None
-        _ = parsed.port  # invalid ports must not escape into the gate
+        if parsed.netloc.startswith('['):
+            ipaddress.IPv6Address(parsed.hostname)
         return url
     except ValueError:
         return None
@@ -101,6 +105,17 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('duplicate OTLP response field')
+    return fields
+
+
+def _invalid_constant(_):
+    raise ValueError('non-finite JSON constant')
+
+
 def _send(endpoint, payload):
     # No implicit proxy, redirect, authentication or environment headers.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -112,7 +127,8 @@ def _send(endpoint, payload):
         body = response.read(_MAX_RESPONSE + 1)
     if len(body) > _MAX_RESPONSE:
         raise ValueError('oversized OTLP response')
-    result = json.loads(body)
+    result = json.loads(body.decode('utf-8'), object_pairs_hook=_unique_fields,
+                        parse_constant=_invalid_constant)
     if not isinstance(result, dict):
         raise ValueError('invalid OTLP response')
     partial = result.get('partialSuccess')
@@ -122,7 +138,7 @@ def _send(endpoint, payload):
         if not isinstance(partial.get('errorMessage', ''), str):
             raise ValueError('invalid OTLP warning message')
         rejected = partial.get('rejectedSpans', '0')
-        if type(rejected) not in (int, str) or int(rejected) != 0:
+        if type(rejected) not in (int, str) or rejected not in (0, '0'):
             raise ValueError('OTLP receiver rejected spans')
     return result
 
