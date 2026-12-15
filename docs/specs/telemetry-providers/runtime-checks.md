@@ -11,4 +11,4 @@ With `--live-langfuse` on the isolated loopback stack, Langfuse 4.98.0 returned 
 
 LangSmith received no live traffic. Operator authorization covers offline contract checks only.
 
-The operator requested keeping the disposable project available for inspection after readback on 2026-12-15. Teardown remains pending.
+After the operator inspected the results and authorized teardown on 2026-12-15, the dedicated Compose project was removed with its volumes. Docker reported zero remaining containers, volumes and networks for the project. The loopback listener was closed and temporary login and credential files were removed.
