@@ -5,7 +5,7 @@ Blocked by: none
 Covers: EVP-1
 Test: python3 -m unittest discover -s tests -p test_evaluation_providers.py -k evp_1
 Files: tools/otel_evaluation.py, tests/test_evaluation_providers.py
-- [ ] Verify mapping and disabled behavior without network access.
+- [x] Verify mapping and disabled behavior without network access.
 
 ## T2: Bind scores to provider subjects
 Blocked by: T1
