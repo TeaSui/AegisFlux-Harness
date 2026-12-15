@@ -1,8 +1,8 @@
 ## T1: Guard every patch operation
 Blocked by: none
 Covers: CAI-1
-- [ ] test_cai_1_patch denies protected moves, mixed edits and ambiguous patches
-- [ ] test_cai_1_patch permits a pure spec checkbox toggle
+- [x] test_cai_1_patch denies protected moves, mixed edits and ambiguous patches
+- [x] test_cai_1_patch permits a pure spec checkbox toggle
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cai_1
 Files: plugins/aegisops-harness/hooks/codex-pre-tool-use.py, tests/test_codex_adapter.py
 

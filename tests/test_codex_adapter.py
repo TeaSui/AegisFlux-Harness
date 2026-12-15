@@ -84,6 +84,37 @@ class CodexHookTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn('no parseable file paths', result.stderr)
 
+    def test_cai_1_patch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            path = 'docs/specs/refunds/spec.md'
+            (repo / path).parent.mkdir(parents=True)
+            (repo / path).with_name('README.md').write_text('---\nstatus: executing\n---\n')
+            (repo / path).write_text('- [ ] first\nother\n- [ ] last\n')
+            header = f'*** Update File: {path}\n'
+            toggle = '@@\n-- [ ] first\n+- [x] first\n'
+            for body, allowed in (
+                    (header + toggle, True),
+                    (header + toggle + ' other\n-- [ ] last\n+- [x] last\n', True),
+                    (header + toggle + '-other\n+changed\n', False),
+                    (header + toggle + '*** Update File: extra\n@@\n-abc\n+def\n', True),
+                    (header + toggle + '*** Delete File: ' + path + '\n', False),
+                    (header + '*** Move to: plain.md\n' + toggle, False),
+                    ('*** Update File: plain.md\n*** Move to: ' + path + '\n' + toggle, False),
+                    ('*** Update File: plain.md\n*** Move to: docs/specs/refunds/./plan.md\n' + toggle, False),
+                    ('*** Update File: plain.md\n*** Move to: other.md\n' + toggle, True),
+                    ('*** Update File: plain.md\n' + toggle + '*** Move to: other.md\n', False),
+                    (header.replace('spec.md', 'plan.md') + toggle, False),
+                    (header + '@@\n-- [ ] first\n other\n+- [x] first\n', False),
+                    (header + '@@\n-- [ ] first\n+- [x] changed\n', False)):
+                with self.subTest(body=body):
+                    patch = '*** Begin Patch\n' + body + '*** End Patch\n'
+                    event = {'cwd': temp, 'tool_name': 'apply_patch', 'tool_input': {'command': patch}}
+                    result = self.run_hook(event, repo)
+                    self.assertEqual(result.returncode, 0 if allowed else 2, result.stderr)
+
+
+
     def test_missing_secret_scanner_denies_codex_commit_command(self):
         with tempfile.TemporaryDirectory() as temp:
             subprocess.run(['git', 'init', '-q', temp], check=True)
