@@ -13,6 +13,7 @@ Use a minimal opt-in OTLP/HTTP JSON emitter in the shared CLI and decorate the a
 - plugins/aegisops-harness/scripts/aidlc_lib/commands.py
 - tests/test_telemetry.py (new)
 - docs/telemetry.md (new)
+- tools/otel-smoke.py (new)
 - README.md
 
 ## Sequencing

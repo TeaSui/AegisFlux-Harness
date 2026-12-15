@@ -23,7 +23,7 @@ service:
       receivers: [otlp]
       processors: [batch]
       exporters: [debug]
-````
+```
 
 ```bash
 export AEGISOPS_TELEMETRY=1
@@ -33,6 +33,18 @@ python3 plugins/aegisops-harness/scripts/aidlc.py status --json
 ```
 
 The endpoint must be a complete HTTP(S) URL with a path, without userinfo, query or fragment. Use HTTPS and a trusted private Collector for remote export. This minimal emitter intentionally does not use implicit proxy, OTLP headers, redirects, retries, OTLP/gRPC or the generic endpoint variable. Configure backend authentication in the Collector, not the Harness. Runtime is an explicit opt-in label, not automatic discovery. An optional `AEGISOPS_TRACEPARENT` (W3C version 00) links to an upstream sampled trace; an unsampled parent suppresses export.
+
+## Receiver smoke test
+
+With the Collector running and the same environment variables set:
+
+```bash
+python3 tools/otel-smoke.py
+```
+
+The diagnostic sends one synthetic span (no repository or user data) and reports a trace ID plus whether the receiver returned partial success. Exit 0 means an HTTP 200 JSON response with no rejected spans; exit 1 means no confirmed acceptance. A partial-success warning with zero rejected spans is reported separately. This is receiver acceptance only, not proof of downstream persistence. To verify the live CLI, run the status command above and inspect its span in the Collector or trace backend. A real Claude/Codex runtime test still requires installing and trusting the plugin in both runtimes.
+
+Normal telemetry ignores receiver/transport failures, validates the bounded response without logging its text, and never changes a gate exit. The explicit diagnostic is separate and intentionally reports failure.
 
 ## Signals and routing
 
@@ -48,4 +60,4 @@ Default off; no network call without explicit opt-in and a valid destination. No
 
 Protocol reference: https://opentelemetry.io/docs/specs/otlp/ ; https://opentelemetry.io/docs/specs/otel/protocol/exporter/ .
 
-Verification: `python3 -m unittest discover -s tests -p 'test_telemetry.py'`, then the full pinned suite and a real Collector smoke test before release.
+Verification: `python3 -m unittest discover -s tests -p 'test_telemetry.py'` includes actual subprocess/loopback HTTP tests (not a Collector); run the full pinned suite and a real Collector smoke test before release.

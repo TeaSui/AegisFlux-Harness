@@ -1,6 +1,10 @@
 """Privacy, wire shape, CLI and verification invariants for optional traces."""
 import contextlib
 import io
+import http.server
+import threading
+import subprocess
+import tempfile
 import json
 import os
 import pathlib
@@ -115,6 +119,10 @@ class TelemetryTests(unittest.TestCase):
 
     def test_otl_7_http_post_json_without_redirect_or_proxy(self):
         with mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
+            response = build.return_value.open.return_value.__enter__.return_value
+            response.status = 200
+            response.headers.get_content_type.return_value = 'application/json'
+            response.read.return_value = b'{}'
             telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {'resourceSpans': []})
             request = build.return_value.open.call_args.args[0]
             self.assertEqual(request.get_method(), 'POST')
@@ -122,3 +130,114 @@ class TelemetryTests(unittest.TestCase):
             self.assertEqual(json.loads(request.data), {'resourceSpans': []})
             self.assertEqual(build.call_args.args[0].proxies, {})
             self.assertIsNone(build.call_args.args[1].redirect_request(None, None, 302, None, None, 'http://other'))
+
+
+    def test_otl_4_instrumentation_errors_cannot_change_cli_or_tier(self):
+        for method in ('_parent', '_Span', '_export'):
+            with self.subTest(method=method), mock.patch.dict(os.environ, ENV, clear=True), \
+                    mock.patch.object(telemetry, method, side_effect=RuntimeError('internal telemetry fault')), \
+                    mock.patch.object(aidlc, 'cmd_status', return_value=(1, {}, ['unchanged'])) as actual, \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(aidlc.main(['status', '--json']), 1)
+                self.assertEqual(json.loads(out.getvalue())['exit'], 1)
+                actual.assert_called_once()
+
+        @telemetry.verification_tier
+        def tier(spec, config, chosen, timeout):
+            return [], 1, 'unchanged', None
+        config = {}
+        with mock.patch.dict(os.environ, ENV, clear=True), mock.patch.object(telemetry, '_export'), \
+                telemetry.command('verify'):
+            with mock.patch.object(telemetry, '_Span', side_effect=RuntimeError('child fault')):
+                self.assertEqual(tier(None, config, config, 1), ([], 1, 'unchanged', None))
+
+    def test_otl_4_business_exception_is_not_swallowed(self):
+        @telemetry.verification_tier
+        def tier(spec, config, chosen, timeout):
+            raise ValueError('original error')
+        config = {}
+        with mock.patch.dict(os.environ, ENV, clear=True), mock.patch.object(telemetry, '_export'):
+            with self.assertRaisesRegex(ValueError, 'original error'):
+                with telemetry.command('verify'):
+                    tier(None, config, config, 1)
+
+    def test_otl_7_receiver_response_contract(self):
+        cases = [
+            (200, 'application/json', b'{}', True),
+            (200, 'application/json', b'{"partialSuccess":{"rejectedSpans":"0","errorMessage":"warning"}}', True),
+            (200, 'application/json', b'{"partialSuccess":{"rejectedSpans":"1"}}', False),
+            (200, 'application/json', b'[]', False),
+            (200, 'text/html', b'{}', False),
+            (204, 'application/json', b'{}', False),
+            (200, 'application/json', b' ' * (telemetry._MAX_RESPONSE + 1), False),
+        ]
+        for code, content_type, body, expected in cases:
+            with self.subTest(code=code, content_type=content_type, size=len(body)), \
+                    mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
+                response = build.return_value.open.return_value.__enter__.return_value
+                response.status = code
+                response.headers.get_content_type.return_value = content_type
+                response.read.return_value = body
+                if expected:
+                    self.assertIsInstance(telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {}), dict)
+                else:
+                    with self.assertRaises(ValueError):
+                        telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {})
+
+
+class LoopbackReceiverTests(unittest.TestCase):
+    """Real localhost HTTP socket; no external services, credentials or mocks of the CLI."""
+
+    def setUp(self):
+        self.received = []
+        received = self.received
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers['Content-Length']))
+                received.append((self.path, self.headers.get_content_type(), json.loads(body)))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', '2')
+                self.end_headers()
+                self.wfile.write(b'{}')
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(thread.join, 3)
+        self.addCleanup(self.server.shutdown)
+        self.endpoint = 'http://127.0.0.1:%d/v1/traces' % self.server.server_port
+
+    def test_otl_7_real_cli_http_and_opt_in(self):
+        script = ROOT / 'plugins' / 'aegisops-harness' / 'scripts' / 'aidlc.py'
+        with tempfile.TemporaryDirectory() as repo:
+            env = dict(os.environ, AEGISOPS_TELEMETRY='0',
+                       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=self.endpoint, AEGISOPS_RUNTIME='claude')
+            env.pop('AEGISOPS_TRACEPARENT', None)
+            cmd = [sys.executable, str(script), 'status', '--repo', repo, '--json']
+            disabled = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(disabled.returncode, 0, disabled.stderr)
+            self.assertEqual(self.received, [])
+            env['AEGISOPS_TELEMETRY'] = '1'
+            enabled = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual((enabled.returncode, enabled.stdout, enabled.stderr),
+                             (disabled.returncode, disabled.stdout, disabled.stderr))
+        self.assertEqual(len(self.received), 1)
+        path, content_type, payload = self.received[0]
+        self.assertEqual((path, content_type), ('/v1/traces', 'application/json'))
+        root = payload['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+        self.assertEqual(root['name'], 'aegisops.aidlc.status')
+        self.assertEqual(attrs(root)['aegisops.runtime'], 'claude')
+
+    def test_otl_7_probe_requires_receiver_ack(self):
+        with mock.patch.dict(os.environ, dict(ENV, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=self.endpoint), clear=True):
+            result = telemetry.probe()
+        self.assertFalse(result['partial_success'])
+        root = self.received[0][2]['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+        self.assertEqual(root['traceId'], result['trace_id'])
+        self.assertEqual(root['name'], 'aegisops.telemetry.probe')

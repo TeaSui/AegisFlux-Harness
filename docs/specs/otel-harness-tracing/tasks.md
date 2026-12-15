@@ -18,5 +18,5 @@ Files: plugins/aegisops-harness/scripts/aidlc.py, plugins/aegisops-harness/scrip
 Blocked by: T2
 Covers: OTL-8
 Test: false
-Files: docs/telemetry.md, README.md
+Files: docs/telemetry.md, README.md, tools/otel-smoke.py (new)
 - [ ] Run a real Collector and both trusted plugins, document observed results and independent review

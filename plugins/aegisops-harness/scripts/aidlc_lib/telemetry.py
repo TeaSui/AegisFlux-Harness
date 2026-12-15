@@ -19,6 +19,7 @@ import urllib.request
 _CURRENT = contextvars.ContextVar('aegisops_trace', default=None)
 _TIMEOUT = 0.75
 _MAX_SPANS = 128
+_MAX_RESPONSE = 65536
 _COMMANDS = frozenset(('status', 'check', 'advance', 'next', 'verify', 'ci',
                        'config', 'approve', 'init', 'rules'))
 _TRACEPARENT = re.compile(r'00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})')
@@ -105,8 +106,23 @@ def _send(endpoint, payload):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     request = urllib.request.Request(endpoint, data=json.dumps(payload).encode('utf-8'),
                                      headers={'Content-Type': 'application/json'}, method='POST')
-    with opener.open(request, timeout=_TIMEOUT):
-        pass
+    with opener.open(request, timeout=_TIMEOUT) as response:
+        if response.status != 200 or response.headers.get_content_type() != 'application/json':
+            raise ValueError('unexpected OTLP response')
+        body = response.read(_MAX_RESPONSE + 1)
+    if len(body) > _MAX_RESPONSE:
+        raise ValueError('oversized OTLP response')
+    result = json.loads(body)
+    if not isinstance(result, dict):
+        raise ValueError('invalid OTLP response')
+    partial = result.get('partialSuccess')
+    if partial is not None:
+        if not isinstance(partial, dict):
+            raise ValueError('invalid OTLP partial success')
+        rejected = partial.get('rejectedSpans', '0')
+        if type(rejected) not in (int, str) or int(rejected) != 0:
+            raise ValueError('OTLP receiver rejected spans')
+    return result
 
 
 def _export(endpoint, payload):
@@ -124,34 +140,68 @@ def _export(endpoint, payload):
         pass
 
 
+def _payload(root, children):
+    return {'resourceSpans': [{
+        'resource': {'attributes': [_attribute('service.name', 'aegisops-harness')]},
+        'scopeSpans': [{'scope': {'name': 'aegisops.harness'}, 'spans': [root.data] + children}],
+    }]}
+
+
+def probe():
+    """Explicit diagnostic: send one synthetic span and require a valid receiver response.
+
+    Unlike normal CLI telemetry, this diagnostic reports failures. It proves receiver
+    acceptance only, not downstream persistence or a native agent execution.
+    """
+    endpoint = _endpoint()
+    if not endpoint:
+        raise ValueError('telemetry disabled or endpoint invalid')
+    root = _Span(_id(16), None, 'aegisops.telemetry.probe', {})
+    root.result(0)
+    root.end()
+    response = _send(endpoint, _payload(root, []))
+    return {'trace_id': root.data['traceId'], 'partial_success': response.get('partialSuccess') is not None}
+
+
+def record_result(span, code):
+    # Never let telemetry change the authoritative command outcome.
+    if span is not None:
+        try:
+            span.result(code)
+        except Exception:
+            pass
+
+
 @contextlib.contextmanager
 def command(name):
     """One trace for a parsed CLI command; disabled unless explicitly configured."""
-    endpoint = _endpoint()
-    if not endpoint or name not in _COMMANDS:
+    try:
+        endpoint = _endpoint()
+        if not endpoint or name not in _COMMANDS:
+            root = None
+        else:
+            trace_id, parent, sampled = _parent()
+            runtime = os.environ.get('AEGISOPS_RUNTIME', '')
+            if runtime not in ('claude', 'codex'):
+                runtime = 'unknown'
+            root = (_Span(trace_id, parent, 'aegisops.aidlc.' + name,
+                          {'aegisops.runtime': runtime, 'aegisops.command': name}) if sampled else None)
+        children = []
+        token = _CURRENT.set((root, children)) if root is not None else None
+    except Exception:
+        root, token = None, None
+    if root is None:
         yield None
         return
-    trace_id, parent, sampled = _parent()
-    if not sampled:
-        yield None
-        return
-    runtime = os.environ.get('AEGISOPS_RUNTIME', '')
-    if runtime not in ('claude', 'codex'):
-        runtime = 'unknown'
-    root = _Span(trace_id, parent, 'aegisops.aidlc.' + name,
-                 {'aegisops.runtime': runtime, 'aegisops.command': name})
-    children = []
-    token = _CURRENT.set((root, children))
     try:
         yield root
     finally:
-        _CURRENT.reset(token)
-        root.end()
-        payload = {'resourceSpans': [{
-            'resource': {'attributes': [_attribute('service.name', 'aegisops-harness')]},
-            'scopeSpans': [{'scope': {'name': 'aegisops.harness'}, 'spans': [root.data] + children}],
-        }]}
-        _export(endpoint, payload)
+        try:
+            _CURRENT.reset(token)
+            root.end()
+            _export(endpoint, _payload(root, children))
+        except Exception:
+            pass
 
 
 def verification_tier(func):
@@ -165,15 +215,24 @@ def verification_tier(func):
         if len(children) >= _MAX_SPANS - 1:
             return func(spec, config, tier, timeout)
         name = 'pinned' if tier is config else 'slow'
-        span = _Span(root.data['traceId'], root.id, 'aegisops.verify.' + name,
-                     {'aegisops.verification.tier': name})
+        try:
+            span = _Span(root.data['traceId'], root.id, 'aegisops.verify.' + name,
+                         {'aegisops.verification.tier': name})
+        except Exception:
+            return func(spec, config, tier, timeout)
         try:
             result = func(spec, config, tier, timeout)
-            findings, code, _, junit = result
-            span.result(code, any(level == 'FAIL' for level, _ in findings))
-            span.junit(junit)
+            try:
+                findings, code, _, junit = result
+                span.result(code, any(level == 'FAIL' for level, _ in findings))
+                span.junit(junit)
+            except Exception:
+                pass
             return result
         finally:
-            span.end()
-            children.append(span.data)
+            try:
+                span.end()
+                children.append(span.data)
+            except Exception:
+                pass
     return traced

@@ -21,7 +21,7 @@ Telemetry crosses a trust boundary. Controls: explicit opt-in and validated dest
 - [ ] OTL-4: Export failure does not affect CLI results (Verify: test)
 - [ ] OTL-5: Optional valid upstream context is linked and unsampled parent suppresses export (Verify: test)
 - [ ] OTL-6: Slow tiers retain execution semantics and the span buffer is bounded (Verify: test)
-- [ ] OTL-7: Export sends JSON by HTTP POST without implicit proxies or redirects (Verify: test)
+- [ ] OTL-7: Export sends JSON by HTTP POST without implicit proxies or redirects; validates bounded receiver responses and exercises real loopback HTTP with a synthetic probe (Verify: test)
 - [ ] OTL-8: A real Collector accepts the emitted spans and a native Claude and Codex invocation can be observed independently (Verify: manual — run both runtimes against a test Collector and record the actual result)
 
 ## Non-Goals

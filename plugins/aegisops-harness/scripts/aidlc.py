@@ -116,8 +116,7 @@ def main(argv=None):
         except Exception as err:  # never a traceback
             code, payload, lines = 2, {'error': f'internal error: {err.__class__.__name__}: {err}'}, \
                 [f'aidlc: internal error: {err.__class__.__name__}: {err}']
-        if span is not None:
-            span.result(code)
+        telemetry.record_result(span, code)
     if args.json:
         print(json.dumps({'command': args.command, 'exit': code, **payload}, indent=2, default=list, ensure_ascii=False))
     else:
