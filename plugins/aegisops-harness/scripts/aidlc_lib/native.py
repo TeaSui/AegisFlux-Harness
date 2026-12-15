@@ -6,22 +6,28 @@ import os
 from aidlc_lib import telemetry as ot
 
 
+_USAGE = {
+    'claude': {'cache_read_input_tokens': 'read', 'cache_creation_input_tokens': 'write'},
+    'codex': {'cached_input_tokens': 'read', 'cache_write_input_tokens': 'write',
+              'reasoning_output_tokens': 'reasoning'},
+}
+_USAGE_NAMES = {'read': 'cache_read.input_tokens', 'write': 'cache_write.input_tokens',
+                'reasoning': 'reasoning.output_tokens'}
+
+
 def _tokens(runtime, usage):
     if not isinstance(usage, dict):
         return None
-    claude = runtime == 'claude'
-    counts = {
-        'input': usage.get('input_tokens'),
-        'output': usage.get('output_tokens'),
-        'read': usage.get('cache_read_input_tokens' if claude else 'cached_input_tokens', 0),
-        'write': usage.get('cache_creation_input_tokens', 0) if claude else 0,
-        'reasoning': usage.get('reasoning_output_tokens', 0) if not claude else 0,
-    }
+    fields = _USAGE[runtime]
+    if any(field in usage and field not in fields for group in _USAGE.values() for field in group):
+        return None
+    counts = dict(input=usage.get('input_tokens'), output=usage.get('output_tokens'), read=0, write=0, reasoning=0)
+    counts.update({key: usage.get(field, 0) for field, key in fields.items()})
     if not all(type(n) is int and 0 <= n <= 10**12 for n in counts.values()):
         return None
-    # Claude reports uncached input. Codex includes cache hits in input.
-    if not claude:
-        counts['input'] -= counts['read']
+    # Claude reports uncached input. Codex input includes both cache categories.
+    if runtime == 'codex':
+        counts['input'] -= counts['read'] + counts['write']
     if counts['input'] < 0 or counts['reasoning'] > counts['output']:
         return None
     return counts
@@ -51,19 +57,17 @@ def _account(runtime, event, attrs):
     if counts:
         values = {'input_tokens': counts['input'] + counts['read'] + counts['write'],
                   'output_tokens': counts['output']}
-        for field, name, key in [('cached_input_tokens', 'cache_read.input_tokens', 'read'),
-                                 ('cache_read_input_tokens', 'cache_read.input_tokens', 'read'),
-                                 ('cache_creation_input_tokens', 'cache_write.input_tokens', 'write'),
-                                 ('reasoning_output_tokens', 'reasoning.output_tokens', 'reasoning')]:
+        for field, key in _USAGE[runtime].items():
             if field in usage:
-                values[name] = counts[key]
+                values[_USAGE_NAMES[key]] = counts[key]
         attrs.extend(ot._attribute('gen_ai.usage.' + name, n) for name, n in values.items())
     cost = event.get('total_cost_usd') if runtime == 'claude' else None
     source = 'runtime'
-    if cost is None:
+    if (type(cost) not in (int, Decimal) or not 0 <= cost <= 10**12
+            or (cost != 0 and float(cost) == 0)):
         cost = _estimate(counts)
         source = 'rate_card'
-    if type(cost) in (int, float) and 0 <= cost <= 10**12:
+    if cost is not None:
         attrs.append({'key': 'aegisops.cost.usd', 'value': {'doubleValue': float(cost)}})
         attrs.append(ot._attribute('aegisops.cost.source', source))
 
@@ -83,20 +87,24 @@ class Turn:
         if not isinstance(key, str) or not 0 < len(key) <= 256:
             return
         if category:
-            if key not in self.tools and len(self.tools) < ot._MAX_SPANS - 1:
+            if key in self.tools:
+                self.tools[key] = None
+            elif len(self.tools) < ot._MAX_SPANS - 1:
                 self.tools[key] = ot._Span(self.trace, self.root.id, 'aegisops.tool',
                                            {'aegisops.tool.category': category})
         elif key in self.tools:
             span = self.tools[key]
-            if 'status' not in span.data:
-                span.end()
-                if type(success) is bool:
-                    span.data['status'] = {'code': 1 if success else 2}
+            if span is None or 'status' in span.data:
+                self.tools[key] = None
+                return
+            span.end()
+            if type(success) is bool:
+                span.data['status'] = {'code': 1 if success else 2}
 
     def claude(self, event):
         kind = event.get('type')
         if kind == 'result':
-            self.finish(event, event.get('is_error') is False)
+            self.finish(event, event.get('is_error') is False and event.get('subtype', 'success') == 'success')
         elif kind in ('assistant', 'user'):
             for block in event.get('message', {}).get('content', []):
                 if not isinstance(block, dict):
@@ -123,6 +131,8 @@ class Turn:
         elif category and kind == 'item.completed':
             key = item.get('id')
             if self.item_types.get(key) != item['type']:
+                if key in self.tools:
+                    self.tools[key] = None
                 return
             code = item.get('exit_code')
             if category == 'shell':
@@ -176,12 +186,12 @@ def _observe(runtime, stream):
         remaining -= len(line)
         if len(line) > 262144 or remaining < 0:
             return
-        turn.accept(json.loads(line.decode('utf-8'), object_pairs_hook=ot._unique_fields,
+        turn.accept(json.loads(line.decode('utf-8'), parse_float=Decimal, object_pairs_hook=ot._unique_fields,
                                parse_constant=ot._invalid_constant))
     else:
         return
-    if turn.finished:
-        tools = [span.data for span in turn.tools.values() if 'status' in span.data]
+    if turn.finished and ot._endpoint() == endpoint:
+        tools = [span.data for span in turn.tools.values() if span is not None and 'status' in span.data]
         ot._export(endpoint, ot._payload(turn.root, tools))
 
 

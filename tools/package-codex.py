@@ -14,7 +14,7 @@ PLUGIN = 'plugins/aegisops-harness'
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
-    target = parser.parse_args().destination
+    target = parser.parse_args().destination.absolute()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     data = subprocess.check_output(['git', 'archive', '--format=zip', revision,
                                     '.agents/plugins/marketplace.json', PLUGIN], cwd=ROOT)

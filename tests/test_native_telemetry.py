@@ -174,3 +174,121 @@ class NativeTests(unittest.TestCase):
                       {'type':'item.completed','item':invalid}, {'type':'turn.completed'}]
             self.assertFalse(any(span['name']=='aegisops.tool' and span['status']['code']==1
                                  for span in self.capture('codex',events)))
+
+    def test_nat_1_relative_destination(self):
+        with tempfile.TemporaryDirectory() as home:
+            result = subprocess.run([sys.executable, str(ROOT / 'tools/package-codex.py'), 'catalog'],
+                                    cwd=home, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((Path(home) / 'catalog/.agents/plugins/marketplace.json').is_file())
+
+    def test_nat_2_repeated_ids_and_terminal_errors(self):
+        start = dict(type='system', subtype='init')
+        end = dict(type='result', is_error=False, subtype='success')
+        tool = dict(type='tool_use', id='private', name='Read')
+        done = dict(type='tool_result', tool_use_id='private', is_error=False)
+        first = dict(type='assistant', message={'content': [tool, dict(tool, name='Bash')]})
+        last = dict(type='user', message={'content': [done]})
+        spans = self.capture('claude', [start, first, last, end])
+        self.assertEqual([s['name'] for s in spans], ['aegisops.agent'])
+        for terminal in (dict(end, subtype='error_max_turns'), dict(end, is_error=True), dict(end, subtype='private')):
+            with self.subTest(subtype=terminal['subtype']):
+                self.assertEqual(self.capture('claude', [start, terminal])[0]['status']['code'], 2)
+        item = dict(type='command_execution', id='private')
+        opened = dict(type='item.started', item=item)
+        closed = dict(type='item.completed', item=dict(item, exit_code=0))
+        for events in ([opened, opened, closed], [opened, closed, opened, closed], [opened, closed, closed]):
+            spans = self.capture('codex', [dict(type='turn.started'), *events, dict(type='turn.completed')])
+            self.assertEqual([s['name'] for s in spans], ['aegisops.agent'])
+
+    def test_nat_3_reject_foreign_counts(self):
+        for runtime, extra in [('codex', dict(cache_read_input_tokens=-1, cache_creation_input_tokens=True)),
+                               ('claude', dict(cached_input_tokens=1, reasoning_output_tokens=1)),
+                               ('codex', dict(cache_write_input_tokens=False))]:
+            with self.subTest(runtime=runtime, fields=extra):
+                attrs = self.usage(runtime, dict(input_tokens=5, output_tokens=2, **extra),
+                                   AEGISOPS_USD_PER_MILLION='{"input":1,"output":1,"write":2}')
+                self.assertEqual(attrs, {'aegisops.runtime': runtime})
+
+    def test_nat_4_invalid_runtime_cost(self):
+        rates = dict(AEGISOPS_USD_PER_MILLION='{"input":1,"output":2}')
+        start = dict(type='system', subtype='init')
+        for raw in (b'-1e-400', b'1e-400', b'-2', b'true', b'1e400', b'"private"'):
+            end = (b'{"type":"result","is_error":false,"usage":{"input_tokens":3,"output_tokens":1},'
+                   b'"total_cost_usd":' + raw + b'}')
+            with self.subTest(value=raw):
+                root, = self.capture('claude', [start, end], **rates)
+                attrs = {a['key']: next(iter(a['value'].values())) for a in root['attributes']}
+                self.assertEqual(attrs.get('aegisops.cost.usd'), 0.000005)
+                self.assertEqual(attrs['aegisops.cost.source'], 'rate_card')
+
+    def test_nat_5_revoke_during_observation(self):
+        from aidlc_lib import native
+
+        class Revoked(io.BytesIO):
+            def readline(self, size):
+                line = super().readline(size)
+                if b'turn.completed' in line:
+                    os.environ.pop('AEGISOPS_TELEMETRY')
+                return line
+
+        stream = Revoked(b'{"type":"turn.started"}\n{"type":"turn.completed"}\n')
+        with mock.patch.dict(os.environ, {'AEGISOPS_TELEMETRY': '1',
+                'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT': 'http://127.0.0.1:4318/v1/traces'}, clear=True), \
+                mock.patch.object(telemetry, '_export') as send:
+            native.observe('codex', stream)
+            send.assert_not_called()
+            self.assertEqual(stream.read(), b'')
+
+    def test_nat_5_overlapping_streams(self):
+        import concurrent.futures
+        import contextlib
+        import threading
+        from aidlc_lib import native
+        barrier = threading.Barrier(2)
+
+        class Stream(io.BytesIO):
+            def readline(self, size):
+                line = super().readline(size)
+                if b'item.started' in line:
+                    barrier.wait(4)
+                return line
+
+        def run(n):
+            item = dict(type='command_execution', id='private', exit_code=n)
+            events = [dict(type='thread.started', thread_id='private-%d' % n),
+                      dict(type='turn.started'), dict(type='item.started', item=item),
+                      dict(type='item.completed', item=item),
+                      dict(type='turn.completed', usage=dict(input_tokens=20+n, output_tokens=2))]
+            native.observe('codex', Stream(b''.join(json.dumps(e).encode()+b'\n' for e in events)))
+
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {'AEGISOPS_TELEMETRY': '1',
+                'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT': 'http://127.0.0.1:4318/v1/traces'}, clear=True), \
+                mock.patch.object(telemetry, '_export') as send, \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
+                concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(run, range(2)))
+        self.assertEqual(output.getvalue(), '')
+        self.assertEqual(send.call_count, 2)
+        traces = set()
+        outcomes = {}
+        for call in send.call_args_list:
+            payload = call.args[1]
+            self.assertNotIn('private', json.dumps(payload))
+            agent, tool = payload['resourceSpans'][0]['scopeSpans'][0]['spans']
+            traces.add(agent['traceId'])
+            self.assertEqual(tool['traceId'], agent['traceId'])
+            self.assertEqual(tool['parentSpanId'], agent['spanId'])
+            attrs = {a['key']: a['value'] for a in agent['attributes']}
+            outcomes[attrs['gen_ai.usage.input_tokens']['intValue']] = tool['status']['code']
+        self.assertEqual(len(traces), 2)
+        self.assertEqual(outcomes, {'20': 1, '21': 2})
+
+    def test_nat_3_codex_cache_writes(self):
+        counters = dict(input_tokens=100, output_tokens=5, cached_input_tokens=40, cache_write_input_tokens=10)
+        attrs = self.usage('codex', counters, AEGISOPS_USD_PER_MILLION='{"input":1,"output":2,"read":0.5,"write":3}')
+        self.assertEqual(attrs['gen_ai.usage.cache_write.input_tokens'], '10')
+        self.assertEqual(attrs['gen_ai.usage.input_tokens'], '100')
+        self.assertEqual(attrs['aegisops.cost.usd'], 0.00011)
+        self.assertNotIn('gen_ai.usage.input_tokens', self.usage('codex', dict(counters, cache_write_input_tokens=61)))
