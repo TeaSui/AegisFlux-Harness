@@ -42,6 +42,7 @@ from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
 from aidlc_lib.commands import *  # noqa: F401,F403
+from aidlc_lib import telemetry
 
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
@@ -107,13 +108,16 @@ def main(argv=None):
         args = build_parser().parse_args(argv)
     except SystemExit as exit_:  # argparse already printed the usage error (or --help)
         return exit_.code if isinstance(exit_.code, int) else 2
-    try:
-        code, payload, lines = args.func(args)
-    except UsageError as err:
-        code, payload, lines = 2, {'error': str(err)}, [f'aidlc: {err}']
-    except Exception as err:  # never a traceback
-        code, payload, lines = 2, {'error': f'internal error: {err.__class__.__name__}: {err}'}, \
-            [f'aidlc: internal error: {err.__class__.__name__}: {err}']
+    with telemetry.command(args.command) as span:
+        try:
+            code, payload, lines = args.func(args)
+        except UsageError as err:
+            code, payload, lines = 2, {'error': str(err)}, [f'aidlc: {err}']
+        except Exception as err:  # never a traceback
+            code, payload, lines = 2, {'error': f'internal error: {err.__class__.__name__}: {err}'}, \
+                [f'aidlc: internal error: {err.__class__.__name__}: {err}']
+        if span is not None:
+            span.result(code)
     if args.json:
         print(json.dumps({'command': args.command, 'exit': code, **payload}, indent=2, default=list, ensure_ascii=False))
     else:

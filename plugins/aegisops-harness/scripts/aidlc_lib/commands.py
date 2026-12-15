@@ -5,6 +5,7 @@ from aidlc_lib.graph import *  # noqa: F401,F403
 from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
+from aidlc_lib import telemetry
 
 
 def quoted(text):
@@ -204,6 +205,7 @@ def _junit_results(pattern, started, spec, repo, folder=None, layers=None):
     return junit, findings
 
 
+@telemetry.verification_tier
 def _run_tier(spec, config, tier, timeout):
     """Run one tier's command once in the config's folder: (findings, code, tail, junit or None). `tier` is the config
     itself for the fast tier, its `slow` block for the slow one ({cmd, junit}); nothing is written."""
