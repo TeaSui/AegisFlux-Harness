@@ -27,7 +27,7 @@ class EvaluationTests(unittest.TestCase):
     def test_evp_1_outcomes(self):
         for code in (0, 1):
             self.assertEqual(self.e.score(outcome(code)), 1-code)
-        for bad in (dict(outcome(1), command_exit=124), dict(outcome(1), slow_exit=124),
+        for bad in (dict(outcome(1), command_exit=124), dict(outcome(0), passes=False, exit=1, slow_exit=124),
                     dict(outcome(0), slow_exit=False),dict(outcome(0),slow_exit=None),
                     dict(outcome(0),slow_command='private'), {}, dict(outcome(0), command='status'), dict(outcome(0), exit=True), outcome(2),
                     dict(outcome(0), command_exit=1), dict(outcome(0), passes=False),
@@ -149,6 +149,9 @@ class EvaluationTests(unittest.TestCase):
                     level='ERROR',startTime=WHEN,
                     metadata={'attributes.aegisops.command':'verify','attributes.aegisops.exit_code':1})
         child = dict(root, name='aegisops.verify.pinned', parentObservationId='e'*16, id='b'*16)
+        child['metadata'] = {'attributes.aegisops.exit_code': 1, 'attributes.aegisops.junit.cases': 1,
+                             'attributes.aegisops.junit.passed': 0, 'attributes.aegisops.junit.failed': 1,
+                             'attributes.aegisops.junit.unreadable': False}
         record = {'trace':TRACE,'outcome':outcome(1)}
         with mock.patch.object(self.e.Langfuse,'stored',return_value=True), \
                 mock.patch.object(p,'request') as get:
@@ -157,6 +160,10 @@ class EvaluationTests(unittest.TestCase):
                 get.return_value=200,{'data':[root]+children}
                 with self.assertRaises(ValueError):
                     self.e.publish(p,record)
+            for identifier in [None, root['id'], 'bad', '0'*16]:
+                get.return_value = 200, {'data': [root, dict(child, id=identifier)]}
+                with self.subTest(identifier=identifier), self.assertRaises(ValueError):
+                    self.e.publish(p, record)
             get.return_value=200,{'data':[root,child]}
             self.assertEqual(self.e.publish(p,record),'verified')
 
@@ -193,6 +200,10 @@ class EvaluationTests(unittest.TestCase):
                     metadata={'attributes.aegisops.command': 'verify', 'attributes.aegisops.exit_code': 0})
         child = dict(root, name='aegisops.verify.pinned', parentObservationId=root['id'], id='b'*16)
 
+        child['metadata'] = {'attributes.aegisops.exit_code': 0, 'attributes.aegisops.junit.cases': 1,
+                             'attributes.aegisops.junit.passed': 1, 'attributes.aegisops.junit.failed': 0,
+                             'attributes.aegisops.junit.unreadable': False}
+
         def reply(method, path, headers, body):
             if method == 'POST':
                 return status, payload, []
@@ -223,6 +234,8 @@ class EvaluationTests(unittest.TestCase):
         from otel_providers import Provider, sanitize
         from provider_fixture import endpoint
         child = '17147898-8288-48be-ae5b-bfe96f761eb4'
+        stored = dict(id='4539b2ec-96f6-5bae-b3ec-180cb21f401c', run_id=RUN, session_id=PROJECT,
+                      key='aegisops.verify.passed', score=0)
         feedback = {}
         score_path = '/api/v1/feedback/4539b2ec-96f6-5bae-b3ec-180cb21f401c'
         metadata = {'aegisops_trace_id': TRACE, 'aegisops_exit_code': 1}
@@ -231,9 +244,13 @@ class EvaluationTests(unittest.TestCase):
         tier = dict(name='aegisops.verify.pinned', id=child, session_id=PROJECT, parent_run_id=RUN,
                     extra={'metadata': metadata})
 
+        tier['extra'] = {'metadata': dict(metadata, aegisops_junit_cases=1, aegisops_junit_failed=1,
+                                         aegisops_junit_passed=0, aegisops_junit_unreadable=False)}
+        resolved = dict(id=PROJECT, name='trial')
+
         def reply(method, path, headers, body):
             if path == '/api/v1/sessions?name=trial&limit=2':
-                return 200, [dict(id=PROJECT, name='trial')], []
+                return 200, [resolved], []
             if path == '/otel/v1/traces':
                 return 200, {}, []
             if path == '/api/v1/runs/' + RUN:
@@ -244,7 +261,7 @@ class EvaluationTests(unittest.TestCase):
                 feedback.update(body)
                 return 200, feedback, []
             if path == score_path and feedback:
-                return 200, feedback, []
+                return 200, stored, []
             return 404, {}, []
 
         with endpoint(reply) as (url, hits):
@@ -265,12 +282,26 @@ class EvaluationTests(unittest.TestCase):
                 {'key': 'langsmith.metadata.aegisops_trace_id', 'value': {'stringValue': TRACE}},
                 {'key': 'langsmith.metadata.aegisops_exit_code', 'value': {'intValue': '1'}}])
             record = {'trace': TRACE, 'outcome': outcome(1)}
+            for replacement in [dict(name='foreign'), dict(id=RUN)]:
+                fresh = Provider('langsmith', url, 'trial', 'synthetic-secret')
+                with mock.patch.dict(resolved, replacement), self.assertRaises(ValueError):
+                    self.e.publish(fresh, record, RUN, PROJECT)
+                self.assertFalse(any(hit[1] == '/api/v1/feedback' for hit in hits))
             for field, value in [('session_id', RUN), ('parent_run_id', PROJECT), ('id', RUN)]:
                 with mock.patch.dict(tier, {field: value}), self.assertRaises(ValueError):
                     self.e.publish(provider, record, RUN, PROJECT)
                 self.assertFalse(feedback)
             for _ in range(2):
                 self.assertEqual(self.e.publish(provider, record, RUN, PROJECT), 'verified')
+            for field, value in [('session_id', None), ('session_id', RUN), ('id', RUN),
+                                 ('run_id', PROJECT), ('key', 'other'), ('score', 1), ('score', False)]:
+                with mock.patch.dict(stored):
+                    if value is None:
+                        del stored[field]
+                    else:
+                        stored[field] = value
+                    with self.subTest(field=field), self.assertRaises(ValueError):
+                        self.e.publish(provider, record, RUN, PROJECT)
             self.assertEqual([hit[1] for hit in hits if hit[0] == 'POST'],
                              ['/otel/v1/traces', '/api/v1/feedback'])
             self.assertEqual(feedback, dict(id='4539b2ec-96f6-5bae-b3ec-180cb21f401c', score=0,
@@ -280,3 +311,38 @@ class EvaluationTests(unittest.TestCase):
             for _, _, headers, _ in hits:
                 self.assertEqual(headers['x-api-key'], 'synthetic-secret')
                 self.assertNotIn('Authorization', headers)
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_1_missing_tier_report(self):
+        from otel_providers import Provider
+        p = Provider('langfuse', 'http://127.0.0.1:5000', 'trial', 'key', 'public')
+        root = dict(name='aegisops.aidlc.verify', projectId='trial', traceId=TRACE, id='e'*16,
+                    level='ERROR', startTime=WHEN,
+                    metadata={'attributes.aegisops.command': 'verify', 'attributes.aegisops.exit_code': 1})
+        fast_meta = {'attributes.aegisops.exit_code': 0, 'attributes.aegisops.junit.cases': 1,
+                     'attributes.aegisops.junit.passed': 1, 'attributes.aegisops.junit.failed': 0,
+                     'attributes.aegisops.junit.unreadable': False}
+        fast = dict(root, name='aegisops.verify.pinned', id='b'*16, level='DEFAULT',
+                    parentObservationId=root['id'], metadata=fast_meta)
+        slow = dict(fast, name='aegisops.verify.slow', id='c'*16, level='ERROR',
+                    metadata={'attributes.aegisops.exit_code': 1})
+        data = dict(outcome(0), exit=1, passes=False, slow_exit=1)
+        with mock.patch.object(p, 'request', return_value=(200, {'data': [root, fast, slow]})), \
+                mock.patch.object(self.e.Langfuse, 'stored', return_value=True) as get:
+            def publish():
+                return self.e.publish(p, dict(trace=TRACE, outcome=data))
+
+            with self.assertRaises(ValueError):
+                publish()
+            get.assert_not_called()
+            slow['metadata'].update({'attributes.aegisops.junit.cases': 1, 'attributes.aegisops.junit.passed': 0,
+                                     'attributes.aegisops.junit.failed': 1, 'attributes.aegisops.junit.unreadable': False})
+            with self.assertRaises(ValueError):
+                publish()
+            data['junit'].update(cases=2, failed=1)
+            with mock.patch.dict(slow, id=fast['id']), self.assertRaises(ValueError):
+                publish()
+            with mock.patch.dict(slow['metadata'], {'attributes.aegisops.junit.unreadable': True}), \
+                    self.assertRaises(ValueError):
+                publish()
+            self.assertEqual(publish(), 'verified')

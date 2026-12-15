@@ -128,6 +128,40 @@ def _invalid_constant(_):
     raise ValueError('non-finite JSON constant')
 
 
+def _chunked_body(stream, limit):
+    """Read a single-use HTTP response strictly. http.client tolerates EOF in trailers."""
+    body = bytearray()
+    framing = 65536
+
+    def line():
+        nonlocal framing
+        raw = stream.readline(min(4096, framing))
+        framing -= len(raw)
+        if not raw.endswith(b'\r\n'):
+            raise ValueError('incomplete HTTP chunk framing')
+        return raw[:-2]
+
+    while True:
+        head = line()
+        size = head.split(b';', 1)[0]
+        if not re.fullmatch(b'[0-9a-fA-F]{1,16}', size):
+            raise ValueError('invalid HTTP chunk')
+        length = int(size, 16)
+        if length == 0:
+            while True:
+                trailer = line()
+                if not trailer:
+                    return bytes(body)
+                if b':' not in trailer or trailer.split(b':', 1)[0].lower() in (b'content-length', b'transfer-encoding'):
+                    raise ValueError('invalid HTTP trailer')
+        if length > limit - len(body):
+            raise ValueError('invalid HTTP body length')
+        part = stream.read(length)
+        if len(part) != length or stream.read(2) != b'\r\n':
+            raise ValueError('incomplete HTTP chunk')
+        body.extend(part)
+
+
 def read_body(response, limit):
     """Check explicit framing, including short reads that read(n) accepts at EOF."""
     headers = [(key.lower(), value) for key, value in response.getheaders()]
@@ -138,6 +172,8 @@ def read_body(response, limit):
     if lengths and (len(lengths) != 1 or not re.fullmatch('[0-9]{1,10}', lengths[0])
                     or int(lengths[0]) > limit):
         raise ValueError('invalid HTTP body length')
+    if encodings:
+        return _chunked_body(response.fp, limit)
     body = response.read(limit + 1)
     if len(body) > limit or (lengths and len(body) != int(lengths[0])):
         raise ValueError('invalid HTTP body')

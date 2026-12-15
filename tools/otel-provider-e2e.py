@@ -97,6 +97,11 @@ def synthetic(binary):
             require(root['name'] == 'aegisops.aidlc.ci')
             require(all(s['parentSpanId'] == root['spanId'] for s in (fast, slow)))
             require(all(FIXTURE['attributes'](s)['session.id'] == env['AEGISOPS_SESSION_ID'] for s in spans))
+            if target.name == 'langsmith':
+                for tier in (fast, slow):
+                    attrs = FIXTURE['attributes'](tier)
+                    for key in ('cases', 'passed', 'failed', 'unreadable'):
+                        require(attrs['langsmith.metadata.aegisops_junit_' + key] == attrs['aegisops.junit.' + key])
         first.reject = False
         events = [{'type': 'turn.started'}, {'type': 'turn.completed',
                   'usage': {'input_tokens': 42, 'output_tokens': 3}, 'text': FIXTURE['MARKER']}]

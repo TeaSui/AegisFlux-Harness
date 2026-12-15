@@ -17,7 +17,6 @@ import tempfile
 import threading
 import time
 import urllib.parse
-import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/aegisops-harness/scripts'))
 from aidlc_lib.telemetry import read_body
@@ -104,6 +103,14 @@ def _bounded(name, call, timeout):
     return result[0]
 
 
+def _uuid(value):
+    # uuid.UUID can include the untrusted input in its ValueError.
+    require(isinstance(value, str) and re.fullmatch(
+        r'[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', value)
+        and value != '00000000-0000-0000-0000-000000000000')
+    return value
+
+
 class Provider:
     def __init__(self, name, origin, project, key, public=None):
         require(name in ORIGINS)
@@ -167,12 +174,10 @@ class Provider:
                 status, rows = self.request('/api/v1/sessions?name=' + self.project + '&limit=2')
                 require(status == 200 and isinstance(rows, list) and len(rows) == 1
                         and rows[0]['name'] == self.project)
-                identity = rows[0]['id']
-                require(isinstance(identity, str) and str(uuid.UUID(identity)) == identity)
-                self._project_id = identity
+                self._project_id = _uuid(rows[0]['id'])
         return self._project_id
 
-    def lookup(self, trace, run=None, project_id=None, *, tiers=None):
+    def lookup(self, trace, run=None, project_id=None, *, tiers=None, junit=None):
         _identifier(trace, 32)
         if self.name == 'langfuse':
             status, response = self.request('/api/public/v2/observations?fields=core,basic,metadata'
@@ -191,13 +196,14 @@ class Provider:
                 parent = _identifier(row.get('id'), 16)
                 children = [c for c in response['data'] if c.get('parentObservationId') == parent]
                 require(len(children) == len(tiers))
+                ids = {_identifier(child.get('id'), 16) for child in children}
+                require(parent not in ids and len(ids) == len(children))
                 for child in children:
                     require(child.get('traceId') == trace and child.get('projectId') == self.project)
-                _match_tiers(tiers, [(c['name'], c['metadata'].get('attributes.aegisops.exit_code'))
-                                     for c in children])
+                _match_tiers(tiers, junit, [(c['name'], c['metadata']) for c in children], 'attributes.aegisops.')
         else:
             for value in (run, project_id):
-                require(isinstance(value, str) and str(uuid.UUID(value)) == value)
+                _uuid(value)
             require(self.confirm_project() == project_id)
             status, row = self.request('/api/v1/runs/' + run)
             require(status == 200 and row['id'] == run and row['session_id'] == project_id
@@ -210,15 +216,15 @@ class Provider:
                 ids = row.get('direct_child_run_ids')
                 require(isinstance(ids, list) and len(ids) == len(tiers) <= 2)
                 children = []
+                require(len({_uuid(child) for child in ids}) == len(ids) and run not in ids)
                 for child in ids:
-                    require(isinstance(child, str) and str(uuid.UUID(child)) == child)
                     status, item = self.request('/api/v1/runs/' + child)
                     require(status == 200 and item['id'] == child and item['parent_run_id'] == run
                             and item['session_id'] == project_id)
                     fields = item['extra']['metadata']
                     require(fields.get('aegisops_trace_id') == trace)
-                    children.append((item['name'], fields.get('aegisops_exit_code')))
-                _match_tiers(tiers, children)
+                    children.append((item['name'], fields))
+                _match_tiers(tiers, junit, children, 'aegisops_')
         require(type(code) is int and code in (0, 1))
         require(isinstance(when, str) and len(when) < 48)
         try:
@@ -238,8 +244,8 @@ class Provider:
                         attrs.append({'key': 'langsmith.metadata.aegisops_trace_id',
                                       'value': {'stringValue': span['traceId']}})
                         for item in list(attrs):
-                            if item['key'] == 'aegisops.exit_code':
-                                attrs.append({'key': 'langsmith.metadata.aegisops_exit_code',
+                            if item['key'] == 'aegisops.exit_code' or item['key'].startswith('aegisops.junit.'):
+                                attrs.append({'key': 'langsmith.metadata.' + item['key'].replace('.', '_'),
                                               'value': item['value']})
         status, response = self.request(TRACE_PATH[self.name], payload, trace=True)
         require(status == 200)
@@ -247,9 +253,22 @@ class Provider:
         require(isinstance(partial, dict) and str(partial.get('rejectedSpans', 0)) == '0')
 
 
-def _match_tiers(expected, observed):
-    require(len(observed) == len(expected) and all(type(code) is int for _, code in observed)
-            and dict(observed) == expected)
+def _match_tiers(expected, junit, children, prefix):
+    # A merged summary can still contain fast-tier totals when a slow report was missing.
+    require(len(children) == len(expected) and isinstance(junit, dict))
+    totals = dict(cases=0, passed=0, failed=0)
+    observed = {}
+    report = prefix + ('junit.' if prefix.endswith('.') else 'junit_')
+    for name, fields in children:
+        code = fields.get(prefix + 'exit_code')
+        require(type(code) is int and fields.get(report + 'unreadable') is False)
+        observed[name] = code
+        counts = {k: fields.get(report + k) for k in totals}
+        require(all(type(n) is int and n >= 0 for n in counts.values()))
+        require(0 < counts['passed'] + counts['failed'] <= counts['cases'])
+        for key in totals:
+            totals[key] += counts[key]
+    require(observed == expected and all(junit.get(k) == v for k, v in totals.items()))
 
 
 COMMANDS = ('status', 'check', 'advance', 'next', 'verify', 'ci', 'config', 'approve', 'init', 'rules')

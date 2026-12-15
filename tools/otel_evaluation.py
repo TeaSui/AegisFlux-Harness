@@ -115,7 +115,7 @@ def publish(provider, record, run=None, project_id=None):
     tiers = {'aegisops.verify.pinned': outcome['command_exit']}
     if outcome.get('slow_exit') is not None:
         tiers['aegisops.verify.slow'] = outcome['slow_exit']
-    code, when = provider.lookup(trace, run, project_id, tiers=tiers)
+    code, when = provider.lookup(trace, run, project_id, tiers=tiers, junit=outcome['junit'])
     require(code == 1 - value)
     subject = run if provider.name == 'langsmith' else trace
     project = project_id if provider.name == 'langsmith' else provider.project

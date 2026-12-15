@@ -31,7 +31,6 @@ def adapt(text):
     text = text.replace('Bash timeout', 'command timeout')
     text = text.replace('with the Skill tool', 'using the named Codex skill')
     text = text.replace('(Skill tool)', '(Codex skill)')
-    text = text.replace('TaskCreate', 'tasks.md')
     text = text.replace('AskUserQuestion call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`',
                         'one round of up to 4 questions, one per concern, putting the recommended option first and labeling it `(Recommended)`')
     text = text.replace('Then make Codex load it: if there is no AGENTS.md, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.',
@@ -62,8 +61,6 @@ def adapt(text):
     text = text.replace('Then dispatch `$code-reviewer` once on the diff (checklist item acceptance = the bug and its regression test)',
                         'Then run `codex-review.py <slug> --base <default-branch-ref> --round 1` in a fresh `read-only` sandbox (checklist item acceptance = the bug and its regression test)')
     text = text.replace('dispatch `$code-reviewer`', 'run `codex-review.py` in a fresh `read-only` sandbox')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s read-only sandbox and fails closed if Codex or its verdict is missing.')
     text = text.replace('re-dispatch once', 'run the isolated readiness review once more')
     text = text.replace('Dispatch one `$code-reviewer`',
                         'Run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
@@ -73,9 +70,6 @@ def adapt(text):
     text = text.replace('`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`',
                         '`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`; set '
                         '`AEGISOPS_HARNESS_PLUGIN_ROOT` to this plugin checkout during Codex installation')
-    # Later adaptations below can introduce this source wording again; keep only current CLI flags.
-    text = text.replace('codex exec --sandbox read-only --ask-for-approval never',
-                        'codex exec --sandbox read-only --ephemeral')
     text = text.replace('run one isolated read-only reviewer with `codex exec --sandbox read-only --ephemeral`',
                         'run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1`')
     return text

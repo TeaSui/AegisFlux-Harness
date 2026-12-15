@@ -164,10 +164,12 @@ class ProviderTests(unittest.TestCase):
         project = 'de1dfeca-1655-49e7-91a0-966a42c49f1e'
         row = dict(name='aegisops.aidlc.verify',session_id=project,id=run,start_time='2026-12-15T04:38:55Z',
                    extra={'metadata':{'aegisops_trace_id':'a'*32,'aegisops_exit_code':1}})
-        with mock.patch.object(p,'request',return_value=(200,row)):
-            with self.assertRaises(ValueError):
-                p.lookup('a'*32,run,project)
-
+        for identity, name in [(project, 'other'), (run, 'expected')]:
+            replies = [(200, [dict(name=name, id=identity)]), (200, row)]
+            with mock.patch.object(p, 'request', side_effect=replies) as get:
+                with self.assertRaises(ValueError):
+                    p.lookup('a'*32, run, project)
+                get.assert_called_once_with('/api/v1/sessions?name=expected&limit=2')
 
     def test_tpr_3_destination_capacity_is_independent(self):
         import threading
@@ -278,3 +280,50 @@ class ProviderTests(unittest.TestCase):
                 self.fail('unverified destination enabled')
         start.assert_not_called()
         other.export.assert_not_called()
+
+    def test_tpr_3_complete_framing(self):
+        from provider_fixture import endpoint
+        data = b'{"data":[{"id":"trial"}]}'
+        chunk = b'%x\r\n' % len(data) + data + b'\r\n0'
+
+        def reply(*args):
+            return 200, chunk + suffix, [('Transfer-Encoding', 'chunked')]
+
+        with endpoint(reply) as (url, hits):
+            p = self.p.Provider('langfuse', url, 'trial', 'key', 'public')
+            for suffix in [b'', b'\r', b'\r\n', b'\r\n\r', b'\r\nX-Test: value\r\n']:
+                with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                    p.request('/api/public/projects')
+            suffix = b'\r\n\r\n'
+            self.assertEqual(p.confirm_project(), 'trial')
+
+        def sized(*args):
+            return 200, b'{}' + b' ' * (size - 2), [('Content-Length', str(size))]
+
+        with endpoint(sized) as (url, hits):
+            p = self.p.Provider('langfuse', url, 'trial', 'key', 'public')
+            size = 524288
+            self.assertEqual(p.request('/check'), (200, {}))
+            size += 1
+            with self.assertRaises(ValueError):
+                p.request('/check')
+
+    def test_tpr_3_sanitize_untrusted_uuid(self):
+        from unittest import mock
+        import traceback
+        marker = 'private_value'.ljust(32, 'x')
+        p = self.p.Provider('langsmith', 'http://127.0.0.1:5000', 'trial', 'key')
+        project = 'de1dfeca-1655-49e7-91a0-966a42c49f1e'
+        run = '526850c1-ea34-4d61-b49e-a005b46229b4'
+        root = dict(id=run, session_id=project, name='aegisops.aidlc.verify',
+                    extra={'metadata': {'aegisops_trace_id': 'a'*32, 'aegisops_exit_code': 0}},
+                    start_time='2026-12-15T04:38:55Z', direct_child_run_ids=[marker])
+        for identity in [marker, project]:
+            replies = [(200, [dict(id=identity, name='trial')]), (200, root)]
+            with mock.patch.object(p, 'request', side_effect=replies):
+                try:
+                    p.lookup('a'*32, run, project, tiers={'aegisops.verify.pinned': 0})
+                except ValueError:
+                    self.assertNotIn(marker, traceback.format_exc())
+                else:
+                    self.fail('invalid UUID accepted')
