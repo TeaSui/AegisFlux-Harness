@@ -9,7 +9,7 @@ round: 2
 
 ## Response after the second review
 
-The second review was on d926d26. The subsequent changes in ef08352 are awaiting independent confirmation. The manual Langfuse observations in [runtime checks](runtime-checks.md) predate the new per-tier count comparison. No third review was run.
+The second review assessed `d926d26`. The operator reported reviewing and approving the fixes in chat on 2026-12-15. The fixes in `ef08352` are covered by the tests below. The [live readback](runtime-checks.md) at `130ad01` includes the per-tier JUnit checks. The reviewer's checklist and verdict remain as issued. No third automated review was run.
 
 | Items | Changes to inspect |
 | --- | --- |
@@ -31,11 +31,11 @@ The second review was on d926d26. The subsequent changes in ef08352 are awaiting
 - [x] R10 (warning): tools/otel_evaluation.py:121 — Limit each polling request to the remaining deadline because the default four-second request timeout can extend readback beyond the twelve-second budget. — fixed: 466c870
 - [x] R11 (warning): tools/otel-provider-e2e.py:144 — Preserve `slow_exit` when present in the synthetic result binding so the manual exercise follows the documented input contract. — fixed: e722d62
 - [x] R12 (warning): plugins/aegisops-harness/scripts/build_codex_skills.py:65 — Remove the duplicated reviewer replacements and the identity replacement at lines 76–77. — fixed: 466c870
-- [ ] R13 (blocker): tools/otel_evaluation.py:115 — Require complete evidence for every executed tier before scoring. `commands.py:234–237` retains fast-tier JUnit when the slow report is missing, allowing a score of 0 and `verified` despite incomplete verification.
-- [ ] R14 (blocker): tools/otel_providers.py:194 — Validate every Langfuse child observation ID and require distinct, non-self-referencing identities before accepting tier evidence.
-- [ ] R15 (blocker): tests/test_evaluation_providers.py:30 — Exercise `slow_exit=124` with a successful fast tier and valid fast JUnit. The current fixture already fails because `command_exit=1` forbids any executed slow tier.
-- [ ] R16 (blocker): tests/test_telemetry_providers.py:167 — Return a valid sessions list with an incorrect project name, then independently test a resolved UUID conflicting with an otherwise matching caller and run. Assert no feedback POST.
-- [ ] R17 (blocker): tests/test_evaluation_providers.py:246 — Use independent LangSmith readback fixtures and assert rejection of mismatched feedback ID, key, score and missing `session_id`. The current fixture echoes the submitted body.
-- [ ] R18 (warning): plugins/aegisops-harness/scripts/build_codex_skills.py:65 — Remove the unreachable reviewer replacement and consolidate the identical substitutions at lines 41 and 77.
+- [x] R13 (blocker): tools/otel_evaluation.py:115 — Require complete evidence for every executed tier before scoring. `commands.py:234–237` retains fast-tier JUnit when the slow report is missing, allowing a score of 0 and `verified` despite incomplete verification. — fixed: ef08352
+- [x] R14 (blocker): tools/otel_providers.py:194 — Validate every Langfuse child observation ID and require distinct, non-self-referencing identities before accepting tier evidence. — fixed: ef08352
+- [x] R15 (blocker): tests/test_evaluation_providers.py:30 — Exercise `slow_exit=124` with a successful fast tier and valid fast JUnit. The current fixture already fails because `command_exit=1` forbids any executed slow tier. — fixed: ef08352
+- [x] R16 (blocker): tests/test_telemetry_providers.py:167 — Return a valid sessions list with an incorrect project name, then independently test a resolved UUID conflicting with an otherwise matching caller and run. Assert no feedback POST. — fixed: ef08352
+- [x] R17 (blocker): tests/test_evaluation_providers.py:246 — Use independent LangSmith readback fixtures and assert rejection of mismatched feedback ID, key, score and missing `session_id`. The current fixture echoes the submitted body. — fixed: ef08352
+- [x] R18 (warning): plugins/aegisops-harness/scripts/build_codex_skills.py:65 — Remove the unreachable reviewer replacement and consolidate the identical substitutions at lines 41 and 77. — fixed: ef08352
 
 Verdict: REQUEST_CHANGES

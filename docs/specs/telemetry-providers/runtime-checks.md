@@ -16,3 +16,9 @@ After the operator inspected the results and authorized teardown on 2026-12-15, 
 A second disposable instance using the same Langfuse web image (digest `sha256:20a501766b7b0d06e4f6f00482a6481f27d292889749918f8e504ca0041842ed`) exercised project preflight and tier matching with the changes committed in `e722d62`. Both verification roots in [score readback](../evaluation-providers/runtime-checks.md) matched project `pr35`. After readback the project had no remaining containers, volumes, networks, credentials file or listening socket. This run preceded session grouping.
 
 The offline exercise with the changes in `466c870` checked Collector Contrib 0.167.0, held all four Langfuse sender slots and observed a sixth probe at the isolated LangSmith receiver while Langfuse remained at five. With opt-in removed, the next CLI invocation left both counts unchanged.
+
+## Session readback at `130ad01`
+
+Ran `tools/otel-provider-e2e.py` against checksum-verified Collector Contrib 0.167.0 and disposable Langfuse 4.98.0 on loopback. Both offline routes passed, including credential separation, redirects, sender saturation, per-tier LangSmith metadata and opt-out. The Langfuse v2 observations query filtered by synthetic session `b9ee7bf792f8ca5f6ffb0f0758fc9633` returned both verification roots in project `pr35`. All returned observations matched that session and project. The two trace IDs matched the [score readback](../evaluation-providers/runtime-checks.md). LangSmith remained offline.
+
+After readback, Compose teardown removed the isolated containers, volumes and networks. The test listener was closed. The disposable credentials file and the six image references fetched for the test were removed.

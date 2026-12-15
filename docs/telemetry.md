@@ -100,6 +100,15 @@ With the local trace environment above, send a **copy** of a fresh JSONL stream 
 ( codex exec --json '$aidlc' | tee >(python3 tools/otel-native.py codex); exit "${PIPESTATUS[0]}" )
 ```
 
+For a plugin check, verify that the agent, tool and CLI status spans all reach the receiver. The agent shell may omit settings inherited by the outer process. In a disposable repository, choose a fresh sampled parent and give the skill the same four settings on its status invocation. For example, the invocation below uses a synthetic parent and a loopback endpoint. Replace the IDs for every independent run. Never put credentials or private service URLs in the prompt. Running the command by hand tests only the CLI.
+
+```bash
+env AEGISOPS_TELEMETRY=1 AEGISOPS_RUNTIME=claude \
+  AEGISOPS_TRACEPARENT=00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1111111111111111-01 \
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces \
+  python3 "$CLAUDE_PLUGIN_ROOT/scripts/aidlc.py" status
+```
+
 The observer consumes one fresh, single-turn stream. Do not resume a session or combine runs. It records an agent span and matched tool intervals using event arrival times. This measures observed wall time, including scheduling delays. It cannot measure the provider's internal inference time. The shared CLI and observer can use the same sampled parent. The observer discards mixed or incomplete turns, malformed JSON, records over 256 KiB, streams over 16 MiB or 4096 records, and tool pairs beyond 127. It drains the stream even when disabled.
 
 Final usage is counted once. Input includes cache reads and writes, reasoning is included in output. Claude's reported USD estimate takes priority. For a known single pricing tier, optionally set `AEGISOPS_USD_PER_MILLION` to an operator-supplied JSON object with numeric USD rates for `input` (uncached), `output`, `read` and `write`. Input and output rates are required, as is a rate for each nonzero cache category. No bundled prices or live lookup. Estimates are labeled by source. Missing usage or rates leave an unknown cost absent. Omit the rate card when different prices apply within a turn.

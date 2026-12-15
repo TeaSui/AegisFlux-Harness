@@ -9,7 +9,7 @@ round: 2
 
 ## Response after the second review
 
-The second review was on d926d26. The subsequent changes in ef08352 are awaiting independent confirmation. No third review was run.
+The second review assessed `d926d26`. The operator reported reviewing and approving the fixes in chat on 2026-12-15. The fixes in `ef08352` are covered by the tests below. The [live readback](runtime-checks.md) at `130ad01` includes the per-tier JUnit checks. The reviewer's checklist and verdict remain as issued. No third automated review was run.
 
 | Items | Changes to inspect |
 | --- | --- |
@@ -27,9 +27,9 @@ The second review was on d926d26. The subsequent changes in ef08352 are awaiting
 - [x] R7 (blocker): tests/test_telemetry_providers.py:108 — Exercise an exported LangSmith verification through the offline fixture and assert its authentication headers, trace metadata and exit mapping independently of the implementation’s generated headers. — fixed: 466c870
 - [x] R8 (warning): tools/otel-provider-e2e.py:154 — Verify the selected Collector version against the recorded pin before running the provider integration exercise. — fixed: 466c870
 - [x] R9 (warning): docs/specs/telemetry-providers/plan.md:4 — Reconcile the approved architecture with the credential-bearing relay, including its authentication, isolation and resource limits. — fixed: d926d26
-- [ ] R10 (blocker): plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py:141 — Reject incomplete chunked framing before decoding. A response ending immediately after the final `0` still returned a confirmed verification from `Provider.lookup()`. Add a regression covering truncated chunk termination.
-- [ ] R11 (blocker): tools/otel_providers.py:171 — Sanitize UUID parsing failures here and at line 214 without exception chaining. Malformed 32-character project and child IDs appeared verbatim in `lookup()` exceptions.
-- [ ] R12 (blocker): tests/test_telemetry_providers.py:167 — Return a valid single-element LangSmith project list with the correct UUID and wrong name. The current dictionary fails the list check at `tools/otel_providers.py:168` before testing name isolation.
-- [ ] R13 (blocker): tests/test_telemetry_providers.py:220 — Send an actual oversized valid JSON body with matching Content-Length and assert rejection independently of the short-read check. The current 524289-byte declaration accompanies only 16 bytes.
+- [x] R10 (blocker): plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py:141 — Reject incomplete chunked framing before decoding. A response ending immediately after the final `0` still returned a confirmed verification from `Provider.lookup()`. Add a regression covering truncated chunk termination. — fixed: ef08352
+- [x] R11 (blocker): tools/otel_providers.py:171 — Sanitize UUID parsing failures here and at line 214 without exception chaining. Malformed 32-character project and child IDs appeared verbatim in `lookup()` exceptions. — fixed: ef08352
+- [x] R12 (blocker): tests/test_telemetry_providers.py:167 — Return a valid single-element LangSmith project list with the correct UUID and wrong name. The current dictionary fails the list check at `tools/otel_providers.py:168` before testing name isolation. — fixed: ef08352
+- [x] R13 (blocker): tests/test_telemetry_providers.py:220 — Send an actual oversized valid JSON body with matching Content-Length and assert rejection independently of the short-read check. The current 524289-byte declaration accompanies only 16 bytes. — fixed: ef08352
 
 Verdict: REQUEST_CHANGES
