@@ -17,7 +17,7 @@ description: "Stage 6: after the merge, five answers in learn.md and the spec am
    - `Next:` what scope exceeds this cycle, as the next spec's slug?
 
    A defect that escaped becomes a regression test (`$fix`), not a note. "Nothing" is an answer when it says why.
-3. **A yes to `Spec:` or `Plan:` amends `spec.md` or `plan.md`** (the implementation showed what they missed). Ask `Approve spec <slug> as amended?` (or `Approve plan …`), then `aidlc approve <f>` (`--plan` for the plan) records it again, with no stage change. The `spec-guard` hook lets this edit through at `integrated`.
+3. **A yes to `Spec:` or `Plan:` amends `spec.md` or `plan.md`** (the implementation showed what they missed). Wait for the user’s standalone `$approve <slug>` or `$approve <slug> --plan` for each amendment. Record it without changing the stage. The `spec-guard` hook lets this edit through at `integrated`.
 4. **Rules.** A lesson that should bind the next feature goes into `AGENTS.mdconventions.md` or `incidents.md` of the repository (`aidlc rules init` makes them), in the rule's shape: what to do, why, what instead. Ask first: the rules are the team's.
 5. **ADR** (the only stage that writes it; ask first, most features need none).
    - Only for a decision that is hard to reverse, surprising to a new reader, a real trade-off with a reason worth keeping (the plan's `adr.md` draft, or one the commit messages show). Write `docs/adr/NNNN-<slug>.md` at the owning scope (Context, Decision, Alternatives, Consequences), link it from `spec.md`, never edit it afterwards (a new ADR supersedes it). A smaller decision stays in its task's commit message.

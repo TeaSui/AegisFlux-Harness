@@ -6,7 +6,7 @@ argument-hint: "<spec slug> [--plan]"
 
 # Approve
 
-The user typed this command: that is their approval of what `$ARGUMENTS` names, as it is now. Nothing else approves except the user's own answer `Approve ...` to the approval question of the spec or plan stop (`Approve spec|plan <slug> as written?`): not an "ok" in chat, not your reading of the conversation. The hook refuses `aidlc approve` to the model otherwise; `--delegated` only when the request handed the decisions over.
+Require the user’s standalone plain-text `$approve <slug>` or `$approve <slug> --plan` prompt. A question response cannot create a Codex hook intent. If unavailable, the operator can run the approval command directly in their own terminal.
 
 1. No slug, or one `aidlc status` does not know → list the specs at `proposed` (spec) or `specified` (`--plan`), or `integrated` (an amendment in `learn`), and stop.
 2. `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py" approve <slug> [--plan]` now, before other commands: `hooks/integrate-gate.py` lets it through because the user's command is the latest in the session.

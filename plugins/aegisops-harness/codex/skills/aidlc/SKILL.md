@@ -26,7 +26,7 @@ Invoke each stage's skill using the named Codex skill, follow it to its end, the
 
 ## Stops (the only ones)
 
-1. **Two stops: the spec and the plan.** Each is the questions and approval stop of that stage's skill (`specify` steps 3 and 5, `plan` step 5); this skill adds nothing. After the plan approval carry straight on to `integrate`: no other question and no stop between the two. Input that hands the decisions over ("do not ask", "end to end") records `aidlc approve ... --delegated` instead; say first in the report that nobody read it.
+1. **Two stops: the spec and the plan.** Each is the questions and approval stop of that stage's skill (`specify` steps 3 and 5, `plan` step 5); this skill adds nothing. After the plan approval carry straight on to `integrate`: no other question and no stop between the two. Wait for the user’s standalone `$approve <slug>` and `$approve <slug> --plan` prompts at the respective stops.
 2. **A missing contract:** `specify` step 1 asks in rounds until its source and fields are known. Stop BLOCKED until supplied; never assume an endpoint or field.
 3. **Stop-and-ask:** the cases of the `stop-and-ask` rule, with the diff.
 4. **Merge and deploy** need the user's words ("merge", "release", "deploy"). Otherwise stop with the PR open and `integrated`; once merged, `$aidlc <slug>` runs `learn`.

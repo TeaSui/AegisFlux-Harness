@@ -228,6 +228,18 @@ class CodexApprovalTest(unittest.TestCase):
         self.assertFalse(path.exists())
 
 
+    def test_cab_4_compatibility(self):
+        self.assertEqual(self.attempt('git status --short').returncode, 0)
+        self.assertEqual(self.attempt(self.command.replace('approve refunds', 'status')).returncode, 0)
+        skills = PLUGIN / 'codex' / 'skills'
+        for name in ('approve', 'plan', 'specify', 'learn', 'aidlc'):
+            text = (skills / name / 'SKILL.md').read_text()
+            self.assertIn('$approve', text)
+            self.assertNotIn('--delegated', text)
+            self.assertNotIn('their `Approve` answer', text)
+        self.assertIn('standalone', (skills / 'approve' / 'SKILL.md').read_text())
+
+
 class CodexInstallationTest(unittest.TestCase):
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:

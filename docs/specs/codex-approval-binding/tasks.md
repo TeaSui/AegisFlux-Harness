@@ -24,7 +24,7 @@ Files: plugins/aegisops-harness/hooks/codex-approval.py, tests/test_codex_adapte
 ## T4: Document supported approval paths
 Blocked by: T3
 Covers: CAB-4
-- [ ] test_cab_4_compatibility confirms non-approval behavior and generated instructions
+- [x] test_cab_4_compatibility confirms non-approval behavior and generated instructions
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py
 Files: plugins/aegisops-harness/scripts/build_codex_skills.py, plugins/aegisops-harness/codex/skills/**, tests/test_codex_adapter.py
 
