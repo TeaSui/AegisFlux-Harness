@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """One-use explicit user approval intent for Codex's shared AIDLC approve guard."""
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -41,13 +40,6 @@ def record(event, data_dir):
     return 0, ''
 
 
-def approval_calls(command):
-    spec = importlib.util.spec_from_file_location('aegisops_integrate_gate', HERE / 'integrate-gate.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.approve_calls(command)
-
-
 def normalized_call(arguments):
     slug, plan, skip = '', False, False
     for word in arguments:
@@ -68,10 +60,7 @@ def normalized_call(arguments):
     return {'slug': slug, 'plan': plan} if slug and not skip else None
 
 
-def consume(event, data_dir):
-    calls = approval_calls(str((event.get('tool_input') or {}).get('command', '')))
-    if not calls:
-        return 0, ''
+def consume(event, data_dir, calls):
     if len(calls) != 1:
         return 2, 'approve-guard: one explicit user invocation can approve one spec or plan at a time'
     session = event.get('session_id')
@@ -105,10 +94,8 @@ def main():
         data_dir = os.environ.get('PLUGIN_DATA')
         if event_name == 'UserPromptSubmit':
             code, message = record(event, data_dir)
-        elif event_name == 'PreToolUse' and event.get('tool_name') == 'Bash':
-            code, message = consume(event, data_dir)
         else:
-            return 0
+            return 2
     except (json.JSONDecodeError, OSError, TypeError, ValueError, ImportError) as error:
         code, message = 2, f'approve-guard: {type(error).__name__}; refusing approval'
     if message:

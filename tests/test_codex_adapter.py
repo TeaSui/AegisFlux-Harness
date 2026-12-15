@@ -127,6 +127,46 @@ class CodexHookTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class CodexApprovalTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name).resolve()
+        self.git_init(self.repo)
+        self.data = self.repo / 'private-data'
+        self.env = dict(os.environ, PLUGIN_DATA=str(self.data), AEGISOPS_CODEX_APPROVAL_VERIFIED='1')
+        self.base = {'cwd': str(self.repo), 'session_id': 'test-session'}
+        self.command = f'python3 "{PLUGIN}/scripts/aidlc.py" approve refunds'
+        self.approval = load('approval', PLUGIN / 'hooks' / 'codex-approval.py')
+
+    def git_init(self, path):
+        subprocess.run(['git', 'init', '-q', str(path)], check=True)
+        subprocess.run(['git', 'config', 'user.name', 'Synthetic Operator'], cwd=path, check=True)
+
+    def prompt(self, text='$approve refunds', **fields):
+        event = dict(self.base, hook_event_name='UserPromptSubmit', prompt=text)
+        event.update(fields)
+        return self.approval.record(event, self.data)
+
+    def attempt(self, command=None, hook=HOOK, **fields):
+        event = dict(self.base, hook_event_name='PreToolUse', tool_name='Bash',
+                     tool_input={'command': command or self.command})
+        event.update(fields)
+        return subprocess.run([sys.executable, str(hook)], cwd=self.repo, input=json.dumps(event),
+                              text=True, capture_output=True, env=self.env, timeout=20)
+
+    def test_cab_1_events(self):
+        for name in (None, 'Other', 'UserPromptSubmit'):
+            with self.subTest(name=name):
+                self.assertEqual(self.attempt(hook_event_name=name).returncode, 2)
+        self.assertEqual(self.attempt(hook=PLUGIN / 'hooks' / 'integrate-gate.py').returncode, 2)
+        self.assertEqual(self.attempt(tool_input={'command': None}).returncode, 2)
+        for suffix in ('', ' --plan'):
+            self.assertEqual(self.prompt('$approve refunds' + suffix)[0], 0)
+            self.assertEqual(self.attempt(self.command + suffix).returncode, 0)
+            self.assertEqual(self.attempt(self.command + suffix).returncode, 2)
+
+
 class CodexInstallationTest(unittest.TestCase):
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:

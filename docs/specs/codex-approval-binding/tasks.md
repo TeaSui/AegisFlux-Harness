@@ -1,8 +1,8 @@
 ## T1: Require positive intent in the Codex gate
 Blocked by: none
 Covers: CAB-1
-- [ ] Only valid events with a consumed intent pass the approval guard
-- [ ] Inherited environment flags grant no approval
+- [x] Only valid events with a consumed intent pass the approval guard
+- [x] Inherited environment flags grant no approval
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cab_1
 Files: plugins/aegisops-harness/hooks/{codex-pre-tool-use,integrate-gate}.py, tests/test_codex_adapter.py
 
