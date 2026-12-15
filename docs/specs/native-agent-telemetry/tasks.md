@@ -28,4 +28,4 @@ Blocked by: T3
 Covers: NAT-6
 Test: python3 tools/otel-smoke.py
 Files: docs/specs/otel-harness-tracing/runtime-checks.md, docs/telemetry.md
-- [ ] Record real trusted runs with matching agent and tool observations. No synthetic substitutions.
+- [x] Record real trusted runs with matching agent and tool observations. No synthetic substitutions.

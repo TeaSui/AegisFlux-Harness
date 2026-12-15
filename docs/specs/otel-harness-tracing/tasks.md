@@ -35,29 +35,29 @@ Blocked by: T3
 Covers: OTL-8
 Test: python3 tools/otel-smoke.py
 Files: docs/telemetry.md, docs/specs/otel-harness-tracing/runtime-checks.md
-- [ ] A trusted Claude Code plugin invokes status with observed hooks and a matching decoded span.
-- [ ] An installed, trusted Codex adapter selects the skill with observed hooks and a different matching span.
-- [ ] Record versions, revision, sanitized observations and any verification limits. Keep native payloads private.
+- [x] A trusted Claude Code plugin invokes status with observed hooks and a matching decoded span.
+- [x] An installed, trusted Codex adapter selects the skill with observed hooks and a different matching span.
+- [x] Record versions, revision, sanitized observations and any verification limits. Keep native payloads private.
 
 ## T6: Optional session correlation
 Blocked by: T3
 Covers: OTL-10
 Test: python3 -m unittest discover -s tests -p 'test*telemetry.py' -k session
 Files: plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py, tests/test_telemetry.py, tests/test_native_telemetry.py
-- [ ] Valid session IDs propagate to each span across independent traces. Invalid IDs are omitted.
-- [ ] Native observer sessions never supply the exported ID.
+- [x] Valid session IDs propagate to each span across independent traces. Invalid IDs are omitted.
+- [x] Native observer sessions never supply the exported ID.
 
 ## T7: Provider relay validation
 Blocked by: T6
 Covers: OTL-10
 Test: python3 -m unittest discover -s tests -p test_telemetry_providers.py -k session
 Files: tools/otel_providers.py, tests/test_telemetry_providers.py
-- [ ] The relay preserves validated session metadata and rejects invalid values.
+- [x] The relay preserves validated session metadata and rejects invalid values.
 
 ## T8: Local Langfuse session readback
 Blocked by: T7
 Covers: OTL-10
 Test: python3 tools/otel-provider-e2e.py --collector otelcol-contrib --live-langfuse "$(mktemp -d)/bindings"
 Files: tools/otel-provider-e2e.py, docs/telemetry.md, docs/specs/otel-harness-tracing/runtime-checks.md
-- [ ] The real Collector reaches both offline routes.
-- [ ] Confirm two distinct synthetic trace IDs under one session in disposable local Langfuse. Record the result before teardown.
+- [x] The real Collector reaches both offline routes.
+- [x] Confirm two distinct synthetic trace IDs under one session in disposable local Langfuse. Record the result before teardown.

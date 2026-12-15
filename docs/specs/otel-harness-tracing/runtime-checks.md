@@ -8,7 +8,7 @@ At `013d0283e54c2f87539bac85c16d4eb29d16c149`, Collector Contrib 0.167.0 passed 
 
 - Claude Code 2.1.332 loaded the checkout at `8f0440ea` with the AIDLC skill visible in the init event. A fresh empty repository and loopback Collector produced zero matching status spans. The initial run timed out at 100 seconds. A second run recorded nine API retries with authentication_failed and timed out at 135 seconds.
 - Codex 0.177.1 installed the local marketplace alongside the earlier plugin. App-server discovery on the package at `060662a` returned the portable AIDLC skill path and no adapter hooks. A clean installation from a temporary compatibility package without the portable manifest resolved the generated skill and three **untrusted** hooks. Discovery alone does not verify execution.
-- The installed compatibility bundle from `4009234` resolves the enabled `codex/skills/aidlc/SKILL.md` under the separate local marketplace. App-server discovery reported untrusted for UserPromptSubmit and both PreToolUse entries (Bash and apply_patch). Trust was left to the operator. The trusted Codex invocation remains open.
+- The installed compatibility bundle from `4009234` resolves the enabled `codex/skills/aidlc/SKILL.md` under the separate local marketplace. App-server discovery reported untrusted for UserPromptSubmit and both PreToolUse entries (Bash and apply_patch). Trust was left to the operator. The subsequent trusted check is recorded below.
 
 ## Standalone observer and branch CI
 
@@ -35,3 +35,21 @@ The terminal usage event reported 4 uncached input, 18,683 cache read and 19,003
 ## Session correlation at `130ad01`
 
 Four tests passed with `python3 -m unittest discover -s tests -p 'test*telemetry*.py' -k session`. The real Collector exercise and [local Langfuse readback](../telemetry-providers/runtime-checks.md) confirmed both synthetic traces under one session. The real Claude test above did not export a session identifier.
+
+## Trusted Codex checks on 2026-12-15
+
+Tested Codex CLI 0.177.4 on macOS arm64 in a new temporary Git repository. App-server discovery showed all three handlers from `aegisops-harness@aegisops-harness-local` enabled and trusted. The installed compatibility bundle was built at `4009234`. The installed hooks and generated skill matched the checkout. As specified in the generated skill, `AEGISOPS_HARNESS_PLUGIN_ROOT` pointed to the plugin checkout, so the status call used the updated engine at `57afe4c`. No trust records were edited.
+
+### Installed skill and command trace
+
+The app server selected the enabled local `codex/skills/aidlc/SKILL.md` by its discovered path in an ephemeral read-only thread. The turn supplied the same loopback command settings as the Claude test, with runtime codex and a fresh parent. It allowed network access for the Collector. Both local `hook/completed` notifications identified the adapter's `codex-hooks.json` source. UserPromptSubmit completed in 48 ms and PreToolUse for Bash in 159 ms. The third handler matches apply_patch and did not apply to this read-only operation. A separate SessionStart handler outside this adapter failed. The turn completed, with one status command and exit 0.
+
+Collector Contrib 0.167.0 decoded trace `cd375b3c69b87aa9277c30e3d73f1bea` with the supplied parent. Its one successful `aegisops.aidlc.status` span lasted 25,567,958 ns. The exact attributes were command status, runtime codex and exit code 0. The trace differs from the Claude trace. A separate synthetic smoke probe was accepted and the Collector decoded one probe span.
+
+### Native event observer
+
+A separate fresh `codex exec --ephemeral --json --sandbox read-only` turn requested the same local skill for an empty-repository status call. The stdout event stream was copied in memory to `tools/otel-native.py codex`. Codex and the observer both exited 0. The stream included three error items, one mentioning a hook. The status command completed successfully. No error content or raw native stream was retained.
+
+Collector trace `74134267d555114be315e774149aad2b` contained a successful agent and one successful shell child. The terminal usage and agent attributes agreed on 37,391 input tokens including 29,623 cached, 125 output tokens and 0 reasoning tokens. No price was supplied and cost was absent. The observed agent span was 9,190,330,417 ns against a separately timed 9,190,352,458 ns between turn events. The 19,083 ns shell interval measures buffered event arrival. The CLI stream alone cannot establish hook execution. The app-server run above provides that evidence independently.
+
+An earlier read-only turn on trace `aa6ace744b54a6704a76e3382120d00a` produced two shell observations, first an error without a successful command exit and then a successful status call. The observer preserved both outcomes. Neither observer run supplied the separate app-server status span.
