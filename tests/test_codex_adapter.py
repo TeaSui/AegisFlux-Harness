@@ -23,6 +23,16 @@ def load(name, path):
 
 
 class ManifestTest(unittest.TestCase):
+    def test_cai_5_generation(self):
+        skills = {path.parent.name: path.read_text() for path in (PLUGIN / 'codex' / 'skills').glob('*/SKILL.md')}
+        for text in skills.values():
+            self.assertNotIn('AGENTS.mdconventions', text)
+            self.assertNotIn('@AGENTS.md', text)
+        self.assertIn('repository-owned', skills['learn'])
+        self.assertIn('loads `AGENTS.md` automatically', skills['upgrade-service-docs'])
+        self.assertIn('--mode fix --bug', skills['verify'].split('## 2. Without a spec')[1])
+
+
     def test_codex_manifest_packs_generated_skills_and_codex_hooks(self):
         manifest = json.loads((PLUGIN / 'plugin.json').read_text())
         compatibility = json.loads((PLUGIN / '.codex-plugin' / 'plugin.json').read_text())

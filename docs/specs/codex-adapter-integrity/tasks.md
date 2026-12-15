@@ -30,6 +30,6 @@ Files: plugins/aegisops-harness/scripts/aidlc_lib/commands.py, tests/test_codex_
 ## T5: Generate correct Codex paths
 Blocked by: T3
 Covers: CAI-5
-- [ ] test_cai_5_generation checks paths, self-import avoidance and fix review usage
+- [x] test_cai_5_generation checks paths, self-import avoidance and fix review usage
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cai_5
 Files: plugins/aegisops-harness/scripts/build_codex_skills.py, plugins/aegisops-harness/codex/skills/**, tests/test_codex_adapter.py

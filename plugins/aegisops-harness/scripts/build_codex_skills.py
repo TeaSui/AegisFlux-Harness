@@ -90,6 +90,15 @@ def adapt(text):
     text = re.sub(r'Ask `Approve spec <slug> as amended\?`.*?with no stage change\.',
                   'Wait for the user’s standalone `$approve <slug>` or `$approve <slug> --plan` for each '
                   'amendment. Record it without changing the stage.', text)
+    text = text.replace('`AGENTS.mdconventions.md` or `incidents.md` of the repository (`aidlc rules init` makes them)',
+                        'a repository-owned section of `AGENTS.md` outside the managed block')
+    text = text.replace('If `AGENTS.md` lacks `@AGENTS.md`, add that one line and say so.',
+                        'Codex loads `AGENTS.md` automatically. Preserve the managed block.')
+    text = text.replace('`AGENTS.md` written, and whether `AGENTS.md` was created or got its `@AGENTS.md` line.',
+                        'Report the path of the updated `AGENTS.md`.')
+    text = text.replace('Then run `codex-review.py <slug> --base <default-branch-ref> --round 1`',
+                        'Then run `codex-review.py <slug> --mode fix --bug "<short non-sensitive description>" '
+                        '--base <default-branch-ref> --round 1`')
     return text
 
 
