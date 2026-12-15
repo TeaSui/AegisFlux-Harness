@@ -38,3 +38,11 @@ Files: docs/telemetry.md, docs/specs/otel-harness-tracing/runtime-checks.md
 - [ ] A trusted Claude Code plugin invokes status with observed hooks and a matching decoded span.
 - [ ] An installed, trusted Codex adapter selects the skill with observed hooks and a different matching span.
 - [ ] Record versions, revision, sanitized observations and any verification limits. Keep native payloads private.
+
+## T6: Optional session correlation
+Blocked by: T3
+Covers: OTL-10
+Test: python3 -m unittest discover -s tests -p test_telemetry.py -k otl_10
+Files: plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py, tests/test_telemetry.py, tests/test_native_telemetry.py, tools/otel_providers.py, tests/test_telemetry_providers.py, tools/otel-provider-e2e.py, docs/telemetry.md
+- [ ] Verify valid session propagation and invalid-input omission, native observer privacy, and provider relay preservation.
+- [ ] Run the synthetic Collector provider test and read back the two synthetic traces from one disposable local Langfuse session; record actual evidence before claiming completion.

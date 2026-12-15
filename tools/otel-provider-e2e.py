@@ -2,6 +2,7 @@
 """Exercise Collector egress using fresh synthetic data and loopback servers only."""
 import argparse
 import contextlib
+from datetime import datetime, timedelta, timezone
 import http.server
 import json
 import os
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 
 from otel_providers import Provider, collector, decode, require
 
@@ -78,6 +80,7 @@ def synthetic(binary):
         FIXTURE['probe'](env, repo, 0)
         await_hits(first, second, 3)
         env['AEGISOPS_TRACEPARENT'] = '00-' + secrets.token_hex(16) + '-1111111111111111-01'
+        env['AEGISOPS_SESSION_ID'] = secrets.token_hex(16)
         FIXTURE['cli'](FIXTURE['make_fixture'](repo, env), env, 0)
         await_hits(first, second, 4)
         for server, target, path, forbidden in (
@@ -92,6 +95,7 @@ def synthetic(binary):
             root, fast, slow = spans
             require(root['name'] == 'aegisops.aidlc.ci')
             require(all(s['parentSpanId'] == root['spanId'] for s in (fast, slow)))
+            require(all(FIXTURE['attributes'](s)['session.id'] == env['AEGISOPS_SESSION_ID'] for s in spans))
         first.reject = False
         events = [{'type': 'turn.started'}, {'type': 'turn.completed',
                   'usage': {'input_tokens': 42, 'output_tokens': 3}, 'text': FIXTURE['MARKER']}]
@@ -105,6 +109,7 @@ def synthetic(binary):
             agent, = data['resourceSpans'][0]['scopeSpans'][0]['spans']
             require(agent['name'] == 'aegisops.agent')
             require(FIXTURE['attributes'](agent)['gen_ai.usage.input_tokens'] == 42)
+            require(FIXTURE['attributes'](agent)['session.id'] == env['AEGISOPS_SESSION_ID'])
         print('Both synthetic routes confirmed, including redirect refusal and credential isolation')
 
 
@@ -137,11 +142,15 @@ def live(binary, output):
         fixture.write_text(fixture.read_text().replace(FIXTURE['MARKER'], 'test_tri_1_synthetic'))
         for args in (['git', 'add', '.'], ['git', 'commit', '-qm', 'synthetic trial']):
             require(run(args, env, repo).returncode == 0)
+        session = secrets.token_hex(16)
+        trace_ids = set()
+        started = datetime.now(timezone.utc) - timedelta(minutes=1)
         for expected in (0, 1):
             trace = secrets.token_hex(16)
+            trace_ids.add(trace)
             env.update(AEGISOPS_TELEMETRY='1', AEGISOPS_TRACEPARENT=f'00-{trace}-1111111111111111-01',
                        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f'http://127.0.0.1:{port}/v1/traces',
-                       OTEL_E2E_FAIL=str(expected))
+                       OTEL_E2E_FAIL=str(expected), AEGISOPS_SESSION_ID=session)
             result = run(cli + ['verify', 'trial', '--json'], env, repo)
             require(result.returncode == expected)
             for attempt in range(15):
@@ -159,6 +168,25 @@ def live(binary, output):
                 safe['slow_exit'] = outcome['slow_exit']
             (output / f'run{code}.json').write_text(json.dumps({'trace': trace, 'outcome': safe}))
             print('Confirmed synthetic Langfuse verification', trace, 'exit', code)
+        # Read the actual session back: both distinct traces must be discoverable
+        # under the same session, with every returned observation in this project.
+        query = urllib.parse.urlencode({'fields': 'core,basic', 'limit': 100, 'sessionId': session,
+                                       'fromStartTime': started.isoformat(),
+                                       'toStartTime': (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat()})
+        for attempt in range(15):
+            try:
+                status, response = target.request('/api/public/v2/observations?' + query)
+                require(status == 200 and not response.get('meta', {}).get('cursor'))
+                rows = response['data']
+                require({row['traceId'] for row in rows} == trace_ids)
+                require(all(row.get('sessionId') == session and row['projectId'] == target.project for row in rows))
+                require({row['traceId'] for row in rows if row.get('name') == 'aegisops.aidlc.verify'} == trace_ids)
+                break
+            except ValueError:
+                if attempt == 14:
+                    raise
+                time.sleep(1)
+        print('Confirmed two synthetic Langfuse traces in one session', session)
 
 
 def main():

@@ -53,6 +53,16 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.p.sanitize(data)
 
+    def test_tpr_1_session_id_allowlist(self):
+        session = 'a' * 32
+        item = {'key': 'session.id', 'value': {'stringValue': session}}
+        self.assertEqual(self.p._fields([item]), [item])
+        for value in ('private', '0' * 32, 'A' * 32, 'a' * 31, 'a' * 33, 123):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.p._fields([{'key': 'session.id', 'value': {'stringValue': value}}])
+        with self.assertRaises(ValueError):
+            self.p._fields([item, item])
+
     def test_tpr_1_restricted_transport(self):
         import http.server
         import threading

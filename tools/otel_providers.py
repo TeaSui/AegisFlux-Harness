@@ -264,6 +264,8 @@ def _fields(items):
         if key in ENUMS:
             require(value.get('stringValue') in ENUMS[key])
             result[key] = {'stringValue': value['stringValue']}
+        elif key == 'session.id':
+            result[key] = {'stringValue': _identifier(value.get('stringValue'), 32)}
         elif key in COUNTS:
             n = str(value['intValue'])
             require(re.fullmatch(r'-?[0-9]{1,16}', n) and (key == 'aegisops.exit_code' or int(n) >= 0))

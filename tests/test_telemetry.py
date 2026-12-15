@@ -115,6 +115,50 @@ class TelemetryTests(unittest.TestCase):
                                                 'aegisops.junit.unreadable': False})
             self.assertNotIn('private', json.dumps(export.call_args.args[1]))
 
+    def test_otl_10_session_groups_independent_traces_and_all_spans(self):
+        session = 'a' * 32
+        config = {}
+
+        @telemetry.verification_tier
+        def tier(spec, config, chosen, timeout):
+            return [], 0, '', {}
+
+        traces = []
+        with mock.patch.dict(os.environ, dict(ENV, AEGISOPS_SESSION_ID=session), clear=True), \
+                mock.patch.object(telemetry, '_export') as export:
+            for _ in range(2):
+                with telemetry.command('verify') as root:
+                    # A changed environment must not split an in-flight trace.
+                    with mock.patch.dict(os.environ, {'AEGISOPS_SESSION_ID': 'b' * 32}):
+                        tier(None, config, config, 10)
+                    root.result(0)
+                traces.append(spans(export))
+        self.assertNotEqual(traces[0][0]['traceId'], traces[1][0]['traceId'])
+        for root, child in traces:
+            self.assertEqual(root['traceId'], child['traceId'])
+            self.assertEqual(child['parentSpanId'], root['spanId'])
+            for span in (root, child):
+                self.assertEqual(attrs(span)['session.id'], session)
+                self.assertEqual(sum(a['key'] == 'session.id' for a in span['attributes']), 1)
+
+    def test_otl_10_missing_or_invalid_session_is_omitted(self):
+        for session in (None, '', 'private session', '0' * 32, 'A' * 32,
+                        'a' * 31, 'a' * 33, 'a' * 32 + '\n'):
+            env = dict(ENV)
+            if session is not None:
+                env['AEGISOPS_SESSION_ID'] = session
+            with self.subTest(session=session), mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(telemetry, '_export') as export:
+                with telemetry.command('status') as root:
+                    root.result(0)
+                self.assertNotIn('session.id', attrs(spans(export)[0]))
+        with mock.patch.dict(os.environ, dict(ENV, AEGISOPS_SESSION_ID='a' * 32,
+                                             AEGISOPS_TELEMETRY='0'), clear=True), \
+                mock.patch.object(telemetry, '_export') as export:
+            with telemetry.command('status') as root:
+                self.assertIsNone(root)
+            export.assert_not_called()
+
     def test_otl_3_cli_output_and_exit_unchanged(self):
         for code in (0, 1, 2):
             def execute(args):
