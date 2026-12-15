@@ -88,6 +88,32 @@ class TelemetryTests(unittest.TestCase):
         self.assertGreaterEqual(int(root['endTimeUnixNano']), int(root['startTimeUnixNano']))
         self.assertNotIn('private', json.dumps(export.call_args.args[1]))
 
+    def test_otl_2_tier_allowlist_preserves_private_results_locally(self):
+        result = ([('OK', 'private finding')], 0, 'private output',
+                  {'cases': 2, 'passed': 2, 'failed': 0, 'unreadable': False,
+                   'req_pass': {'private requirement'}, 'private field': 42})
+
+        @telemetry.verification_tier
+        def run(spec, config, tier, timeout):
+            return result
+
+        env = dict(ENV, AEGISOPS_RUNTIME='private runtime')
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(telemetry, '_export') as export:
+            config = {}
+            with telemetry.command('ci') as root:
+                for tier in (config, {}):
+                    self.assertIs(run(None, config, tier, 10), result)
+                root.result(0)
+            root, fast, slow = spans(export)
+            self.assertEqual(attrs(root), {'aegisops.runtime': 'unknown', 'aegisops.command': 'ci',
+                                           'aegisops.exit_code': '0'})
+            for child, label in ((fast, 'pinned'), (slow, 'slow')):
+                self.assertEqual(attrs(child), {'aegisops.verification.tier': label,
+                                                'aegisops.exit_code': '0', 'aegisops.junit.cases': '2',
+                                                'aegisops.junit.passed': '2', 'aegisops.junit.failed': '0',
+                                                'aegisops.junit.unreadable': False})
+            self.assertNotIn('private', json.dumps(export.call_args.args[1]))
+
     def test_otl_3_cli_output_and_exit_unchanged(self):
         for code in (0, 1, 2):
             def execute(args):
@@ -376,3 +402,18 @@ class LoopbackReceiverTests(unittest.TestCase):
         root = self.received[0][2]['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
         self.assertEqual(root['traceId'], result['trace_id'])
         self.assertEqual(root['name'], 'aegisops.telemetry.probe')
+
+    def test_otl_3_missing_spec_error_matches_disabled_cli(self):
+        script = ROOT / 'plugins' / 'aegisops-harness' / 'scripts' / 'aidlc.py'
+        with tempfile.TemporaryDirectory() as repo:
+            env = dict(os.environ, OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=self.endpoint)
+            env.pop('AEGISOPS_TRACEPARENT', None)
+            for options in ([], ['--json']):
+                cmd = [sys.executable, str(script), 'check', 'private-missing', '--repo', repo] + options
+                baseline, traced = [subprocess.run(cmd, env=dict(env, AEGISOPS_TELEMETRY=flag),
+                                                   capture_output=True, timeout=20) for flag in ('0', '1')]
+                self.assertEqual(baseline.returncode, 2)
+                self.assertEqual((traced.returncode, traced.stdout, traced.stderr),
+                                 (baseline.returncode, baseline.stdout, baseline.stderr))
+        self.assertEqual(len(self.received), 2)
+        self.assertNotIn('private-missing', json.dumps(self.received))

@@ -21,7 +21,7 @@ Blocked by: T2
 Covers: OTL-2, OTL-3, OTL-6
 Test: python3 -m unittest discover -s tests -p test_telemetry.py -k otl_2 -k otl_3 -k otl_6
 Files: plugins/aegisops-harness/scripts/aidlc.py, plugins/aegisops-harness/scripts/aidlc_lib/commands.py, tests/test_telemetry.py
-- [ ] Regressions compare wire metadata with the allowlist. Both tier results, span cap and CLI behavior match the uninstrumented path.
+- [x] Regressions compare wire metadata with the allowlist. Both tier results, span cap and CLI behavior match the uninstrumented path.
 
 ## T4: Real Collector transport
 Blocked by: T3
