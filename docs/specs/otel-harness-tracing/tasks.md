@@ -42,7 +42,22 @@ Files: docs/telemetry.md, docs/specs/otel-harness-tracing/runtime-checks.md
 ## T6: Optional session correlation
 Blocked by: T3
 Covers: OTL-10
-Test: python3 -m unittest discover -s tests -p test_telemetry.py -k otl_10
-Files: plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py, tests/test_telemetry.py, tests/test_native_telemetry.py, tools/otel_providers.py, tests/test_telemetry_providers.py, tools/otel-provider-e2e.py, docs/telemetry.md
-- [ ] Verify valid session propagation and invalid-input omission, native observer privacy, and provider relay preservation.
-- [ ] Run the synthetic Collector provider test and read back the two synthetic traces from one disposable local Langfuse session; record actual evidence before claiming completion.
+Test: python3 -m unittest discover -s tests -p 'test*telemetry.py' -k session
+Files: plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py, tests/test_telemetry.py, tests/test_native_telemetry.py
+- [ ] Valid session IDs propagate to each span across independent traces. Invalid IDs are omitted.
+- [ ] Native observer sessions never supply the exported ID.
+
+## T7: Provider relay validation
+Blocked by: T6
+Covers: OTL-10
+Test: python3 -m unittest discover -s tests -p test_telemetry_providers.py -k session
+Files: tools/otel_providers.py, tests/test_telemetry_providers.py
+- [ ] The relay preserves validated session metadata and rejects invalid values.
+
+## T8: Local Langfuse session readback
+Blocked by: T7
+Covers: OTL-10
+Test: python3 tools/otel-provider-e2e.py --collector otelcol-contrib --live-langfuse "$(mktemp -d)/bindings"
+Files: tools/otel-provider-e2e.py, docs/telemetry.md, docs/specs/otel-harness-tracing/runtime-checks.md
+- [ ] The real Collector reaches both offline routes.
+- [ ] Confirm two distinct synthetic trace IDs under one session in disposable local Langfuse. Record the result before teardown.
