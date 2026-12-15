@@ -19,5 +19,5 @@ Blocked by: T2
 Covers: TPR-2, TPR-4
 Test: python3 tools/otel-provider-e2e.py --collector otelcol-contrib
 Files: tools/otel-provider-e2e.py, docs/telemetry.md, docs/specs/telemetry-providers/runtime-checks.md
-- [ ] Check the two routes and failure isolation on synthetic receivers.
+- [x] Check the two routes and failure isolation on synthetic receivers.
 - [ ] Read back a synthetic operation in disposable Langfuse. Remove test resources after the evaluation check.

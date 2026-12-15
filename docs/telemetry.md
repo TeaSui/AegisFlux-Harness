@@ -87,3 +87,28 @@ Default off. Export requires explicit opt-in and a valid destination. No source 
 Protocol reference: https://opentelemetry.io/docs/specs/otlp/ ; https://opentelemetry.io/docs/specs/otel/protocol/exporter/ .
 
 Verification: `python3 -m unittest discover -s tests -p 'test_telemetry.py'` includes actual subprocess/loopback HTTP tests (not a Collector); run the full pinned suite and a real Collector smoke test before release.
+
+## Route a dedicated Collector
+
+In an isolated operator process set `AEGISOPS_TELEMETRY=1` plus settings for **only** the selected projects. Use a secret manager. Do not source provider keys into the shell running the agent or verification commands.
+
+| Provider | Operator process settings |
+| --- | --- |
+| [Langfuse](https://langfuse.com/integrations/native/opentelemetry) | `LANGFUSE_ENDPOINT` (cloud origin or local test origin), `LANGFUSE_PROJECT` (project ID), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
+| [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) | `LANGSMITH_ENDPOINT` (API origin), `LANGSMITH_PROJECT` (name), `LANGSMITH_API_KEY` (scoped to that workspace) |
+
+Use a supported HTTPS origin from [the transport](../tools/otel_providers.py), with no path or trailing slash. The only HTTP option is `http://127.0.0.1:PORT` for disposable fixtures with disposable keys. Never use production credentials on a test receiver.
+
+```bash
+python3 tools/otel-providers.py --collector /absolute/path/to/otelcol-contrib langfuse
+```
+
+Add `langsmith` to select both. The Collector listens on 127.0.0.1 port 4318 by default. It uses independent bounded exporter queues with no retries. Its environment contains a temporary relay credential and no provider keys. The local relay reconstructs a restricted span schema, attaches only the destination's credentials and refuses redirects. Keep this receiver on a trusted single-user host. Another local process can inject synthetic spans. Queue acceptance does not prove storage. Stop the process with Ctrl-C and unset the opt-in in the client to roll back.
+
+For a fresh trace containing exactly one verification, confirm the stored result with `python3 tools/otel-providers.py --check-trace TRACE_ID langfuse`. For LangSmith also supply `--run RUN_UUID --project-id PROJECT_UUID`. Check the provider's actual UUIDs. The mapped trace ID and gate exit must agree with the selected run. LangSmith is covered offline only.
+
+```bash
+python3 tools/otel-provider-e2e.py --collector /absolute/path/to/otelcol-contrib
+```
+
+This starts private test receivers and exercises routing without project credentials. To include a disposable **local** Langfuse v4 test, run it in the operator process with `--live-langfuse "$scratch/verification"` pointing to a new directory. It runs an isolated synthetic fixture in a clean environment and emits two local result files for the score test. The endpoint must be literal loopback.

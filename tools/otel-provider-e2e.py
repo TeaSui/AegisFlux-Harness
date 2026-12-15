@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Exercise Collector egress using fresh synthetic data and loopback servers only."""
+import argparse
+import contextlib
+import http.server
+import json
+import os
+from pathlib import Path
+import runpy
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+from otel_providers import Provider, collector, decode, require
+
+FIXTURE = runpy.run_path(str(Path(__file__).with_name('otel-collector-e2e.py')))
+
+
+class Receiver(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        data = decode(self.rfile.read(int(self.headers['Content-Length'])))
+        self.server.hits.append((self.path, self.headers, data))
+        self.send_response(307 if self.server.reject else 200)
+        self.send_header('Location', '/redirected')
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(b'{}')
+
+
+@contextlib.contextmanager
+def receiver(name):
+    with http.server.HTTPServer(('127.0.0.1', 0), Receiver) as server:
+        server.hits = []
+        server.reject = False
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            origin = f'http://127.0.0.1:{server.server_port}'
+            yield server, Provider(name, origin, 'trial', secrets.token_hex(16), 'test')
+        finally:
+            server.shutdown()
+            thread.join(2)
+
+
+def synthetic(binary):
+    port = FIXTURE['local_port']()
+    with receiver('langfuse') as (first, lf), receiver('langsmith') as (second, ls), \
+            tempfile.TemporaryDirectory() as directory, collector(binary, [lf, ls], port):
+        repo = Path(directory)
+        env = FIXTURE['fixture_environment'](repo)
+        env.update(AEGISOPS_TELEMETRY='1', OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f'http://127.0.0.1:{port}/v1/traces')
+        FIXTURE['probe'](env, repo, 0)
+        await_hits(first, second, 1)
+        second.reject = True
+        FIXTURE['probe'](env, repo, 0)
+        await_hits(first, second, 2)
+        first.reject, second.reject = True, False
+        FIXTURE['probe'](env, repo, 0)
+        await_hits(first, second, 3)
+        env['AEGISOPS_TRACEPARENT'] = '00-' + secrets.token_hex(16) + '-1111111111111111-01'
+        FIXTURE['cli'](FIXTURE['make_fixture'](repo, env), env, 0)
+        await_hits(first, second, 4)
+        for server, target, path, forbidden in (
+                (first, lf, '/api/public/otel/v1/traces', 'x-api-key'),
+                (second, ls, '/otel/v1/traces', 'Authorization')):
+            require(len(server.hits) == 4)
+            for actual, headers, body in server.hits:
+                require(actual == path and forbidden not in headers and 'X-AegisOps-Route' not in headers)
+                require(all(headers.get(k) == v for k, v in target.headers.items()))
+                require(FIXTURE['MARKER'] not in json.dumps(body))
+            spans = server.hits[-1][2]['resourceSpans'][0]['scopeSpans'][0]['spans']
+            root, fast, slow = spans
+            require(root['name'] == 'aegisops.aidlc.ci')
+            require(all(s['parentSpanId'] == root['spanId'] for s in (fast, slow)))
+        first.reject = False
+        events = [{'type': 'turn.started'}, {'type': 'turn.completed',
+                  'usage': {'input_tokens': 42, 'output_tokens': 3}, 'text': FIXTURE['MARKER']}]
+        subprocess.run([sys.executable, str(Path(__file__).resolve().with_name('otel-native.py')), 'codex'],
+                       input=''.join(json.dumps(e) + '\n' for e in events), text=True,
+                       env=env, cwd=repo, timeout=10, check=True)
+        await_hits(first, second, 5)
+        for server in (first, second):
+            data = server.hits[-1][2]
+            require(FIXTURE['MARKER'] not in json.dumps(data))
+            agent, = data['resourceSpans'][0]['scopeSpans'][0]['spans']
+            require(agent['name'] == 'aegisops.agent')
+            require(FIXTURE['attributes'](agent)['gen_ai.usage.input_tokens'] == 42)
+        print('Both synthetic routes confirmed, including redirect refusal and credential isolation')
+
+
+def await_hits(first, second, count):
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        if len(first.hits) >= count and len(second.hits) >= count:
+            return
+        time.sleep(0.05)
+    raise RuntimeError('missing Collector delivery')
+
+
+def live(binary, output):
+    target = Provider.configured('langfuse')
+    require(target.origin.startswith('http://127.0.0.1:'))
+    output.mkdir(mode=0o700)
+    port = FIXTURE['local_port']()
+    with tempfile.TemporaryDirectory() as directory, collector(binary, [target], port):
+        work = Path(directory)
+        env = FIXTURE['fixture_environment'](work)
+        repo = FIXTURE['make_fixture'](work, env)
+        cli = [sys.executable, FIXTURE['CLI']]
+        run = FIXTURE['run']
+        require(run(cli + ['init', 'trial', '--key', 'TRI'], env, repo).returncode == 0)
+        (repo / 'docs/specs/trial/spec.md').write_text(
+            '# SPEC: Trial\n\n## Goal\nSynthetic check\n\n## Context\nIsolated fixture\n\n'
+            '## Constraints\nNo private data\n\n## Acceptance Criteria\n'
+            '- [ ] TRI-1: Synthetic contract (Verify: test)\n\n## Non-Goals\nProduction\n')
+        fixture = repo / 'fixture.py'
+        fixture.write_text(fixture.read_text().replace(FIXTURE['MARKER'], 'test_tri_1_synthetic'))
+        for args in (['git', 'add', '.'], ['git', 'commit', '-qm', 'synthetic trial']):
+            require(run(args, env, repo).returncode == 0)
+        for expected in (0, 1):
+            trace = secrets.token_hex(16)
+            env.update(AEGISOPS_TELEMETRY='1', AEGISOPS_TRACEPARENT=f'00-{trace}-1111111111111111-01',
+                       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f'http://127.0.0.1:{port}/v1/traces',
+                       OTEL_E2E_FAIL=str(expected))
+            result = run(cli + ['verify', 'trial', '--json'], env, repo)
+            require(result.returncode == expected)
+            for attempt in range(15):
+                try:
+                    code, _ = target.lookup(trace)
+                    break
+                except ValueError:
+                    if attempt == 14:
+                        raise
+                    time.sleep(1)
+            require(code == expected)
+            outcome = decode(result.stdout.encode())
+            safe = {k: outcome[k] for k in ('command', 'passes', 'exit', 'command_exit', 'junit')}
+            (output / f'run{code}.json').write_text(json.dumps({'trace': trace, 'outcome': safe}))
+            print('Confirmed synthetic Langfuse verification', trace, 'exit', code)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--collector', default='otelcol-contrib')
+    parser.add_argument('--live-langfuse', type=Path, help='new directory for local test result bindings')
+    args = parser.parse_args()
+    binary = shutil.which(args.collector)
+    require(binary)
+    synthetic(os.path.abspath(binary))
+    if args.live_langfuse:
+        live(os.path.abspath(binary), args.live_langfuse)
+
+
+if __name__ == '__main__':
+    main()
