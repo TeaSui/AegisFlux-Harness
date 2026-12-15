@@ -10,3 +10,5 @@ With `--live-langfuse` on the isolated loopback stack, Langfuse 4.98.0 returned 
 | `9b12cb21413821389ebfa49adc870232` | aegisops.aidlc.verify | 1 |
 
 LangSmith received no live traffic. Operator authorization covers offline contract checks only.
+
+The operator requested keeping the disposable project available for inspection after readback on 2026-12-15. Teardown remains pending.

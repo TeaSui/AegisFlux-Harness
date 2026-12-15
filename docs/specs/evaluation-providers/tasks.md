@@ -26,4 +26,4 @@ Blocked by: T3
 Covers: EVP-4
 Test: python3 tools/otel-evaluate.py --help
 Files: docs/telemetry.md, docs/specs/evaluation-providers/runtime-checks.md
-- [ ] Read back synthetic pass and failure scores in local Langfuse. Verify replay. Keep LangSmith offline.
+- [x] Read back synthetic pass and failure scores in local Langfuse. Verify replay. Keep LangSmith offline.

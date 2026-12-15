@@ -112,3 +112,16 @@ python3 tools/otel-provider-e2e.py --collector /absolute/path/to/otelcol-contrib
 ```
 
 This starts private test receivers and exercises routing without project credentials. To include a disposable **local** Langfuse v4 test, run it in the operator process with `--live-langfuse "$scratch/verification"` pointing to a new directory. It runs an isolated synthetic fixture in a clean environment and emits two local result files for the score test. The endpoint must be literal loopback.
+
+## Publish an evaluation
+
+The optional diagnostic consumes a bounded record on stdin. Use the provider-specific operator environment above. It checks a stored verification against the caller's structured result before publishing. The result is local input, not an attestation. Use a fresh 32-character lowercase hexadecimal trace ID for each sampled invocation. Keep the exact trace with its original `verify --json` result in the same trusted pipeline. Do not reuse a parent trace containing another verification.
+
+```bash
+python3 tools/otel-evaluate.py langfuse < "$scratch/verification/run0.json"
+python3 tools/otel-evaluate.py langfuse < "$scratch/verification/run1.json"
+```
+
+The envelope contains `trace` and `outcome`. The outcome needs the original command, exit, passes, command_exit and JUnit summary including cases, passed, failed and unreadable. Include slow_exit when configured. Do not save or forward output_tail, findings or private test names. The client publishes a fixed numeric `aegisops.verify.passed` value with the stored subject and deterministic score ID. For an authorized LangSmith project use `langsmith --run RUN_UUID --project-id PROJECT_UUID` with the corresponding trace. Live LangSmith behavior is unverified.
+
+Only `verified` exits 0. Disabled or incomplete input is skipped. A queued response is provisional. A rejected or unconfirmed request may require investigation. Check storage before any manual replay. The client polls reads, never automatically retries a write, and never changes the verification exit. The ID is stable across invocations, while the local concurrency guard covers only the current process. See [Langfuse scores](https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk) and [LangSmith feedback](https://docs.langchain.com/langsmith/attach-user-feedback).
