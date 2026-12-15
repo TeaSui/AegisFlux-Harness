@@ -115,7 +115,7 @@ class Provider:
                    os.environ.get('LANGFUSE_PUBLIC_KEY'))
 
 
-    def request(self, path, body=None, *, timeout=4, trace=False):
+    def request(self, path, body=None, *, timeout=4, trace=False, allow_missing=False):
         """Fixed-origin transport. No redirects, implicit proxies or response logging."""
         target = urllib.parse.urlsplit(self.origin)
         require(path.startswith('/') and not path.startswith('//'))
@@ -130,6 +130,8 @@ class Provider:
             try:
                 conn.request('GET' if encoded is None else 'POST', path, encoded, headers)
                 with conn.getresponse() as response:
+                    if allow_missing and body is None and response.status == 404:
+                        return 404, {}
                     require(response.status in (200, 201, 202, 207))
                     raw = response.read(524289)
                     require(len(raw) <= 524288)

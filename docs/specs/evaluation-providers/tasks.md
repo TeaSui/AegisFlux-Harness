@@ -12,7 +12,7 @@ Blocked by: T1
 Covers: EVP-2, EVP-5
 Test: python3 -m unittest discover -s tests -p test_evaluation_providers.py -k evp_2 -k evp_5
 Files: tools/otel_evaluation.py, tools/otel-evaluate.py, tests/test_evaluation_providers.py
-- [ ] Verify both wire contracts against fixtures. Reject unrelated projects or runs.
+- [x] Verify both wire contracts against fixtures. Reject unrelated projects or runs.
 
 ## T3: Handle uncertain writes
 Blocked by: T2

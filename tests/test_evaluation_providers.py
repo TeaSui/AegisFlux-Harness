@@ -35,3 +35,58 @@ class EvaluationTests(unittest.TestCase):
             target = mock.Mock()
             self.assertEqual(self.e.publish(target, {'trace': TRACE, 'outcome': outcome(0)}),'skipped')
             self.assertEqual(target.mock_calls, [])
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_2_contracts(self):
+        from otel_providers import Provider
+        p = Provider('langfuse', 'http://127.0.0.1:5000', 'trial', 'secret', 'public')
+        stored = []
+        self.assertTrue(hasattr(self.e,'Langfuse'))
+
+        def request(path, body=None, **options):
+            if body is None:
+                self.assertTrue(path.startswith('/api/public/v3/scores?'))
+                self.assertIn('fields=subject', path)
+                return 200, {'data': stored}
+            self.assertEqual(path, '/api/public/scores')
+            [item] = body
+            self.assertEqual(item, dict(id=item['id'], traceId=TRACE, name='aegisops.verify.passed',
+                                        timestamp=WHEN, dataType='NUMERIC', value=1))
+            stored.append(dict(item, projectId='trial',subject={'kind':'trace','id':TRACE}))
+            return 202, {'message':'Accepted'}
+
+        record = {'trace':TRACE,'outcome':outcome(0)}
+        with mock.patch.object(p,'request',side_effect=request), mock.patch.object(p,'lookup',return_value=(0,WHEN)):
+            self.assertEqual(self.e.publish(p,record),'verified')
+            self.assertEqual(self.e.publish(p,record),'verified')
+            self.assertEqual(len(stored),1)
+            for k,v in [('projectId','other'),('value',False),('name','other'),('id','other'),
+                        ('subject',{'kind':'trace','id':'e'*32})]:
+                with mock.patch.dict(stored[0],{k:v}), self.assertRaises(ValueError):
+                    self.e.publish(p,record)
+            with self.assertRaises(ValueError):
+                self.e.publish(p,dict(record,outcome=outcome(1)))
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_5_langsmith(self):
+        from otel_providers import Provider
+        self.assertTrue(hasattr(self.e,'LangSmith'))
+        p = Provider('langsmith','http://127.0.0.1:5000','trial','secret')
+        feedback = {}
+
+        def request(path, body=None, **options):
+            if body is None:
+                self.assertTrue(path.startswith('/api/v1/feedback/'))
+                return (200,feedback) if feedback else (404,{})
+            self.assertEqual(path,'/api/v1/feedback')
+            self.assertEqual(body,dict(id=body['id'],run_id=RUN,key='aegisops.verify.passed',
+                                       score=0,extend_trace_retention=False))
+            feedback.update(body)
+            return 200,feedback
+
+        with mock.patch.object(p,'request',side_effect=request), mock.patch.object(p,'lookup',return_value=(1,WHEN)):
+            record = {'trace':TRACE,'outcome':outcome(1)}
+            self.assertEqual(self.e.publish(p,record,RUN,PROJECT),'verified')
+            feedback['run_id']=PROJECT
+            with self.assertRaises(ValueError):
+                self.e.publish(p,record,RUN,PROJECT)
