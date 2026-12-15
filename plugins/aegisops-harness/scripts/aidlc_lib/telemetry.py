@@ -42,6 +42,10 @@ def _endpoint():
             return None
         if parsed.netloc.startswith('['):
             ipaddress.IPv6Address(parsed.hostname)
+        elif all(re.fullmatch(r'(?:[0-9]+|0x[0-9a-f]+)', label)
+                 for label in parsed.hostname.rstrip('.').split('.')):
+            if str(ipaddress.IPv4Address(parsed.hostname)) != parsed.hostname:
+                return None
         return url
     except ValueError:
         return None
@@ -117,6 +121,22 @@ def _invalid_constant(_):
     raise ValueError('non-finite JSON constant')
 
 
+def read_body(response, limit):
+    """Check explicit framing, including short reads that read(n) accepts at EOF."""
+    headers = [(key.lower(), value) for key, value in response.getheaders()]
+    lengths = [v for k, v in headers if k == 'content-length']
+    encodings = [v.lower() for k, v in headers if k == 'transfer-encoding']
+    if encodings and (lengths or encodings != ['chunked']):
+        raise ValueError('ambiguous HTTP framing')
+    if lengths and (len(lengths) != 1 or not re.fullmatch('[0-9]{1,10}', lengths[0])
+                    or int(lengths[0]) > limit):
+        raise ValueError('invalid HTTP body length')
+    body = response.read(limit + 1)
+    if len(body) > limit or (lengths and len(body) != int(lengths[0])):
+        raise ValueError('invalid HTTP body')
+    return body
+
+
 def _send(endpoint, payload):
     # No implicit proxy, redirect, authentication or environment headers.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -125,9 +145,7 @@ def _send(endpoint, payload):
     with opener.open(request, timeout=_TIMEOUT) as response:
         if response.status != 200 or response.headers.get_content_type() != 'application/json':
             raise ValueError('unexpected OTLP response')
-        body = response.read(_MAX_RESPONSE + 1)
-    if len(body) > _MAX_RESPONSE:
-        raise ValueError('oversized OTLP response')
+        body = read_body(response, _MAX_RESPONSE)
     result = json.loads(body.decode('utf-8'), object_pairs_hook=_unique_fields,
                         parse_constant=_invalid_constant)
     if not isinstance(result, dict):

@@ -75,6 +75,7 @@ class Turn:
         self.parent = parent
         self.root = None
         self.tools = {}
+        self.item_types = {}
         self.finished = False
         self.session = None
 
@@ -115,11 +116,20 @@ class Turn:
         category = {'command_execution': 'shell', 'mcp_tool_call': 'other',
                     'file_change': 'edit', 'collab_tool_call': 'agent'}.get(item.get('type'))
         if category and kind == 'item.started':
-            self.tool(item.get('id'), category)
+            key = item.get('id')
+            self.tool(key, category)
+            if key in self.tools:
+                self.item_types.setdefault(key, item['type'])
         elif category and kind == 'item.completed':
+            key = item.get('id')
+            if self.item_types.get(key) != item['type']:
+                return
             code = item.get('exit_code')
-            ok = code == 0 if type(code) is int else item.get('status') == 'completed'
-            self.tool(item.get('id'), success=ok)
+            if category == 'shell':
+                ok = type(code) is int and code == 0 and item.get('status', 'completed') == 'completed'
+            else:
+                ok = item.get('status') == 'completed' and not item.get('error')
+            self.tool(key, success=ok)
 
     def accept(self, event):
         kind = event.get('type')
@@ -128,7 +138,8 @@ class Turn:
             if not isinstance(session, str) or not 0 < len(session) <= 256 or self.session not in (None, session):
                 raise ValueError('invalid session')
             self.session = session
-        if self.root and kind == 'thread.started' or self.finished and kind in ('turn.completed', 'turn.failed', 'result'):
+        if (self.root and kind == 'thread.started') or (
+                self.finished and kind in ('turn.completed', 'turn.failed', 'result')):
             raise ValueError('mixed events')
         start = (kind == 'system' and event.get('subtype') == 'init' if self.runtime == 'claude'
                  else kind == 'turn.started')

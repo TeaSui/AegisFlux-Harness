@@ -7,15 +7,20 @@ import http.client
 import http.server
 import json
 import os
+from pathlib import Path
 import re
 import secrets
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import urllib.parse
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/aegisops-harness/scripts'))
+from aidlc_lib.telemetry import read_body
 
 ORIGINS = {
     'langfuse': ('https://cloud.langfuse.com', 'https://us.cloud.langfuse.com',
@@ -63,10 +68,11 @@ def decode(data):
     return json.loads(data.decode('utf-8'), object_pairs_hook=_unique, parse_constant=invalid)
 
 
-_PENDING = threading.BoundedSemaphore(8)
+_PENDING = {name: threading.BoundedSemaphore(4) for name in ORIGINS}
 
 
-def _bounded(call, timeout):
+def _bounded(name, call, timeout):
+    slots = _PENDING[name]
     # A socket timeout alone cannot bound a slow response or a stalled DNS lookup.
     result = []
 
@@ -76,14 +82,14 @@ def _bounded(call, timeout):
         except Exception:
             pass
         finally:
-            _PENDING.release()
+            slots.release()
 
-    require(0 < timeout <= 6 and _PENDING.acquire(blocking=False))
+    require(0 < timeout <= 6 and slots.acquire(blocking=False))
     thread = threading.Thread(target=run, daemon=True)
     try:
         thread.start()
     except RuntimeError:
-        _PENDING.release()
+        slots.release()
         raise
     thread.join(timeout)
     require(not thread.is_alive() and result)
@@ -99,6 +105,7 @@ class Provider:
         require(re.fullmatch(r'[a-zA-Z0-9_.-]{1,128}', project))
         require(re.fullmatch(r'[!-~]{1,512}', key))
         self.name, self.origin, self.project = name, origin, project
+        self._project_id = None
         if name == 'langfuse':
             require(public and re.fullmatch(r'[a-zA-Z0-9_-]{1,256}', public))
             basic = base64.b64encode((public + ':' + key).encode()).decode()
@@ -133,14 +140,29 @@ class Provider:
                     if allow_missing and body is None and response.status == 404:
                         return 404, {}
                     require(response.status in (200, 201, 202, 207))
-                    raw = response.read(524289)
-                    require(len(raw) <= 524288)
+                    raw = read_body(response, 524288)
                     data = decode(raw)
-                    require(isinstance(data, dict))
+                    require(isinstance(data, dict) or (path.startswith('/api/v1/sessions?') and isinstance(data, list)))
                     return response.status, data
             finally:
                 conn.close()
-        return _bounded(send, timeout)
+        return _bounded(self.name, send, timeout)
+
+    def confirm_project(self):
+        """Bind the credentials before forwarding any spans. Fail closed on ambiguity."""
+        if self._project_id is None:
+            if self.name == 'langfuse':
+                status, response = self.request('/api/public/projects')
+                require(status == 200 and [row['id'] for row in response['data']] == [self.project])
+                self._project_id = self.project
+            else:
+                status, rows = self.request('/api/v1/sessions?name=' + self.project + '&limit=2')
+                require(status == 200 and isinstance(rows, list) and len(rows) == 1
+                        and rows[0]['name'] == self.project)
+                identity = rows[0]['id']
+                require(isinstance(identity, str) and str(uuid.UUID(identity)) == identity)
+                self._project_id = identity
+        return self._project_id
 
     def lookup(self, trace, run=None, project_id=None):
         _identifier(trace, 32)
@@ -160,6 +182,7 @@ class Provider:
         else:
             for value in (run, project_id):
                 require(isinstance(value, str) and str(uuid.UUID(value)) == value)
+            require(self.confirm_project() == project_id)
             status, row = self.request('/api/v1/runs/' + run)
             require(status == 200 and row['id'] == run and row['session_id'] == project_id
                     and row['name'] == 'aegisops.aidlc.verify')
@@ -168,11 +191,16 @@ class Provider:
             code = meta.get('aegisops_exit_code')
             when = row['start_time']
         require(type(code) is int and code in (0, 1))
-        require(isinstance(when, str) and len(when) < 48 and
-                datetime.fromisoformat(when.replace('Z', '+00:00')).tzinfo is not None)
+        require(isinstance(when, str) and len(when) < 48)
+        try:
+            timestamp = datetime.fromisoformat(when.replace('Z', '+00:00'))
+        except ValueError:
+            raise ValueError('invalid operation timestamp') from None
+        require(timestamp.tzinfo is not None)
         return code, when
 
     def export(self, payload):
+        self.confirm_project()
         if self.name == 'langsmith':
             for group in payload.get('resourceSpans', []):
                 for scope in group['scopeSpans']:
@@ -308,6 +336,8 @@ class Forward(http.server.BaseHTTPRequestHandler):
 def collector(binary, providers, port):
     """Run a dedicated loopback Collector without provider secrets in its environment."""
     require(providers and len(providers) == len({p.name for p in providers}))
+    for provider in providers:
+        provider.confirm_project()
     with Relay(('127.0.0.1', 0), Forward) as relay, tempfile.TemporaryDirectory() as home:
         relay.targets = {'/' + p.name: p for p in providers}
         relay.token = secrets.token_hex(32)

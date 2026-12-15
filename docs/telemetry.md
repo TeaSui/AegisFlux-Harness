@@ -97,7 +97,7 @@ In an isolated operator process set `AEGISOPS_TELEMETRY=1` plus settings for **o
 | [Langfuse](https://langfuse.com/integrations/native/opentelemetry) | `LANGFUSE_ENDPOINT` (cloud origin or local test origin), `LANGFUSE_PROJECT` (project ID), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
 | [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) | `LANGSMITH_ENDPOINT` (API origin), `LANGSMITH_PROJECT` (name), `LANGSMITH_API_KEY` (scoped to that workspace) |
 
-Use a supported HTTPS origin from [the transport](../tools/otel_providers.py), with no path or trailing slash. The only HTTP option is `http://127.0.0.1:PORT` for disposable fixtures with disposable keys. Never use production credentials on a test receiver.
+The relay checks the Langfuse project associated with the scoped key and resolves an existing LangSmith project by exact name before starting. The LangSmith readback also requires that project UUID. Use a supported HTTPS origin from [the transport](../tools/otel_providers.py), with no path or trailing slash. The only HTTP option is `http://127.0.0.1:PORT` for disposable fixtures with disposable keys. Never use production credentials on a test receiver.
 
 ```bash
 python3 tools/otel-providers.py --collector /absolute/path/to/otelcol-contrib langfuse

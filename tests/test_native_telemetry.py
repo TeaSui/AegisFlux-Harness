@@ -138,3 +138,12 @@ class NativeTests(unittest.TestCase):
             self.assertNotIn(key, self.usage('codex', usage, AEGISOPS_USD_PER_MILLION=invalid))
         for value in (-1, True, '0.1'):
             self.assertNotIn(key, self.usage('claude', claude, cost=value))
+
+    def test_nat_2_mismatched_completion(self):
+        tool = {'type': 'command_execution', 'id': 'private'}
+        for invalid in (dict(tool,type='file_change',status='completed'),
+                        dict(tool,status='failed',exit_code=0), dict(tool,exit_code=False,status='completed')):
+            events = [{'type':'turn.started'}, {'type':'item.started','item':tool},
+                      {'type':'item.completed','item':invalid}, {'type':'turn.completed'}]
+            self.assertFalse(any(span['name']=='aegisops.tool' and span['status']['code']==1
+                                 for span in self.capture('codex',events)))

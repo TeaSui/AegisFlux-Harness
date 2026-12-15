@@ -101,7 +101,8 @@ def publish(provider, record, run=None, project_id=None):
     code, when = provider.lookup(trace, run, project_id)
     require(code == 1 - value)
     subject = run if provider.name == 'langsmith' else trace
-    identity = '/'.join((provider.name, provider.project, subject, KEY))
+    project = project_id if provider.name == 'langsmith' else provider.project
+    identity = '/'.join((provider.name, project, subject, KEY))
     identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, identity))
     adapter = ADAPTERS[provider.name]
     item = Evaluation(subject, identifier, when, value)

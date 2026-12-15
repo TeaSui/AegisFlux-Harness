@@ -34,7 +34,8 @@ def attrs(span):
 
 class TelemetryTests(unittest.TestCase):
     def test_otl_1_ambiguous_urls_never_start_a_trace(self):
-        for url in ('http://localhost:/v1/traces', 'http://localhost:0/v1/traces',
+        for url in ('http://127.1/v1/traces', 'http://0177.0.0.1/v1/traces', 'http://0x7f000001/traces',
+                    'http://localhost:/v1/traces', 'http://localhost:0/v1/traces',
                     'http://%6cocalhost/v1/traces', 'https://[::1]suffix/traces',
                     'https://example.org\\host/traces', 'https://host/traces?',
                     'https://host/traces#', 'https://host/\x7f'):
@@ -284,6 +285,23 @@ class TelemetryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'original error'):
                 with telemetry.command('verify'):
                     tier(None, config, config, 1)
+
+
+    def test_otl_7_incomplete_http_body_never_confirms_acceptance(self):
+        import http.client
+        for headers in (b'Content-Length: 12', b'Content-Length: 70000',
+                        b'Content-Length: 2\r\nContent-Length: 5'):
+            with mock.patch.dict(os.environ, ENV, clear=True), \
+                    mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
+                sock = mock.Mock()
+                sock.makefile.return_value = io.BytesIO(
+                    b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n' + headers + b'\r\n\r\n{}')
+                raw = http.client.HTTPResponse(sock)
+                raw.begin()
+                self.addCleanup(raw.close)
+                build.return_value.open.return_value.__enter__.return_value = raw
+                with self.assertRaises(ValueError):
+                    telemetry.probe()
 
     def test_otl_7_receiver_response_contract(self):
         cases = [

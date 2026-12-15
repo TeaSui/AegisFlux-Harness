@@ -24,6 +24,19 @@ class Receiver(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_GET(self):
+        if self.path == '/api/public/projects':
+            payload = {'data': [{'id': 'trial'}]}
+        elif self.path == '/api/v1/sessions?name=trial&limit=2':
+            payload = [{'name': 'trial', 'id': 'de1dfeca-1655-49e7-91a0-966a42c49f1e'}]
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode())
+
     def do_POST(self):
         data = decode(self.rfile.read(int(self.headers['Content-Length'])))
         self.server.hits.append((self.path, self.headers, data))
@@ -159,4 +172,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception:
+        sys.exit('Provider integration check failed. No readback confirmed for the complete run.')

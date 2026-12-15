@@ -59,6 +59,19 @@ class ProviderTests(unittest.TestCase):
         hits = []
 
         class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == '/api/public/projects':
+                    payload = {'data': [{'id': 'trial'}]}
+                elif self.path == '/api/v1/sessions?name=trial&limit=2':
+                    payload = [{'name': 'trial', 'id': 'de1dfeca-1655-49e7-91a0-966a42c49f1e'}]
+                else:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode())
+
             def do_POST(self):
                 hits.append((self.path, self.headers))
                 self.rfile.read(int(self.headers['Content-Length']))
@@ -73,7 +86,7 @@ class ProviderTests(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 for name in ('langfuse','langsmith'):
-                    p = self.p.Provider(name, 'http://127.0.0.1:%s' % server.server_port, 'project','secret','public')
+                    p = self.p.Provider(name, 'http://127.0.0.1:%s' % server.server_port, 'trial','secret','public')
                     self.assertTrue(hasattr(p,'export'))
                     with self.assertRaises(ValueError):
                         p.export({})
@@ -82,7 +95,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual([h[0] for h in hits], ['/api/public/otel/v1/traces', '/otel/v1/traces'])
         self.assertNotIn('x-api-key', hits[0][1])
         self.assertNotIn('Authorization', hits[1][1])
-        self.assertEqual(hits[1][1]['Langsmith-Project'], 'project')
+        self.assertEqual(hits[1][1]['Langsmith-Project'], 'trial')
 
     def test_tpr_3_readback(self):
         from unittest import mock
@@ -103,7 +116,7 @@ class ProviderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.lookup('private?query')
         with self.assertRaises(ValueError):
-            self.p._bounded(lambda: __import__('time').sleep(0.2),0.01)
+            self.p._bounded('langfuse', lambda: __import__('time').sleep(0.2),0.01)
 
     def test_tpr_5_langsmith(self):
         from unittest import mock
@@ -113,9 +126,74 @@ class ProviderTests(unittest.TestCase):
         row = dict(name='aegisops.aidlc.verify',session_id=project,id=run,start_time='2026-12-15T04:38:55Z',
                    extra={'metadata':{'aegisops_trace_id':'a'*32,'aegisops_exit_code':1}})
         self.assertTrue(hasattr(p,'lookup'))
-        with mock.patch.object(p,'request',return_value=(200,row)) as get:
+        def read(path):
+            if path == '/api/v1/sessions?name=trial&limit=2':
+                return 200,[dict(name='trial',id=project)]
+            return 200,row
+
+        with mock.patch.object(p,'request',side_effect=read) as get:
             self.assertEqual(p.lookup('a'*32,run,project),(1,row['start_time']))
             self.assertEqual(get.call_args.args[0],'/api/v1/runs/'+run)
             for args in [('b'*32,run,project), ('a'*32,project,project),('a'*32,run,run)]:
                 with self.assertRaises(ValueError):
                     p.lookup(*args)
+
+    def test_tpr_1_project_before_export(self):
+        from unittest import mock
+        for name in ('langsmith', 'langfuse'):
+            p = self.p.Provider(name, 'http://127.0.0.1:5000','expected','test','public')
+            with mock.patch.object(p, 'request', return_value=(200, {'data': [{'id': 'other'}]})) as call:
+                with self.assertRaises(ValueError):
+                    p.export({})
+                self.assertFalse(any(len(c.args) > 1 for c in call.call_args_list))
+
+    def test_tpr_3_wrong_project_name(self):
+        from unittest import mock
+        p = self.p.Provider('langsmith','http://127.0.0.1:5000','expected','test')
+        run = '526850c1-ea34-4d61-b49e-a7bbfdbf33c0'
+        project = 'de1dfeca-1655-49e7-91a0-966a42c49f1e'
+        row = dict(name='aegisops.aidlc.verify',session_id=project,id=run,start_time='2026-12-15T04:38:55Z',
+                   extra={'metadata':{'aegisops_trace_id':'a'*32,'aegisops_exit_code':1}})
+        with mock.patch.object(p,'request',return_value=(200,row)):
+            with self.assertRaises(ValueError):
+                p.lookup('a'*32,run,project)
+
+
+    def test_tpr_3_destination_capacity_is_independent(self):
+        import threading
+        from unittest import mock
+        first = self.p.Provider('langfuse', 'http://127.0.0.1:5000','test','key','public')
+        second = self.p.Provider('langsmith','http://127.0.0.1:5001','trial','key')
+        blocked = threading.Event()
+        ready = mock.MagicMock()
+        ready.status = 200
+        ready.read.return_value = b'{}'
+        ready.getheaders.return_value = []
+        slow = mock.MagicMock()
+        slow.request.side_effect = lambda *a: blocked.wait(3)
+        healthy = mock.MagicMock()
+        healthy.getresponse.return_value.__enter__.return_value = ready
+        with mock.patch.object(self.p.http.client, 'HTTPConnection',
+                               side_effect=lambda host, port, timeout: slow if port == 5000 else healthy):
+            try:
+                for i in range(8):
+                    with self.assertRaises(ValueError):
+                        first.request('/test', timeout=0.02)
+                try:
+                    other = second.request('/test')
+                except ValueError:
+                    self.fail('a failed destination used all the healthy provider slots')
+                self.assertEqual(other,(200,{}))
+            finally:
+                blocked.set()
+
+    def test_tpr_3_sanitized_timestamp_failure(self):
+        from unittest import mock
+        row = {'traceId':'a'*32,'projectId':'trial','name':'aegisops.aidlc.verify','level':'DEFAULT',
+               'startTime':'private-sentinel',
+               'metadata':{'attributes.aegisops.command':'verify','attributes.aegisops.exit_code':0}}
+        p = self.p.Provider('langfuse','http://127.0.0.1:5000','trial','key','public')
+        with mock.patch.object(p,'request',return_value=(200,{'data':[row]})):
+            with self.assertRaises(ValueError) as failure:
+                p.lookup('a'*32)
+            self.assertNotIn('private-sentinel',str(failure.exception))
