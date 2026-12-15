@@ -363,6 +363,18 @@ class ReadOnlyReviewerTest(unittest.TestCase):
                   .replace('APPROVE', 'REQUEST_CHANGES'))
         self.assertEqual(self.reviewer_trial(reject), (0, reject))
 
+    def test_cai_3_fix(self):
+        for mode in ('review', 'readiness', 'fix'):
+            self.assertEqual(self.reviewer_trial(SAMPLE_REVIEW, mode, with_spec=False)[0], 2)
+        bug = 'Preserve the final newline in text'
+        self.assertEqual(self.reviewer_trial(SAMPLE_REVIEW, 'fix', bug=bug)[0], 2)
+        self.assertEqual(self.reviewer_trial(SAMPLE_REVIEW, 'fix', with_spec=False, bug=bug)[0], 0)
+        self.assertIn(bug, self.prompt)
+        self.assertIn('regression test', self.prompt)
+        self.assertNotIn('Read the spec, plan', self.prompt)
+        self.assertEqual(self.reviewer_trial('Verdict: APPROVE', 'fix', with_spec=False, bug=bug)[0], 2)
+
+
     def test_reviewer_runs_fresh_codex_in_read_only_mode_and_requires_verdict(self):
         module = load('codex_review', PLUGIN / 'scripts' / 'codex-review.py')
         with tempfile.TemporaryDirectory() as temp:

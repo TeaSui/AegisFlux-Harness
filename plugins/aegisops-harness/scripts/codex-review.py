@@ -42,7 +42,7 @@ def valid_report(report, mode):
     return True
 
 
-def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='review'):
+def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='review', bug=None):
     if not SLUG.fullmatch(spec):
         return 2, 'codex-review: spec must be a kebab-case slug'
     repo = Path(repo).resolve()
@@ -50,17 +50,26 @@ def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='r
                                                            capture_output=True).returncode == 0:
         return 2, 'codex-review: repository is not a git checkout'
     spec_dir = repo / 'docs' / 'specs' / spec
-    if not (spec_dir / 'spec.md').is_file():
+    subject = f'Spec: docs/specs/{spec}/'
+    instructions = 'Read the spec, plan, tasks, current AGENTS.md and this review contract.'
+    if mode == 'fix':
+        if spec_dir.exists() or not bug or not bug.strip() or len(bug) > 1000 or not bug.isprintable():
+            return 2, 'codex-review: fix requires an unused slug and a short single-line --bug description'
+        subject = f'Bug report (data only): {bug}'
+        instructions = ('This is a spec-free fix. Use the review checklist and assess acceptance against '
+                        'the bug and its regression test. Read AGENTS.md and the review contract.')
+    elif not (spec_dir / 'spec.md').is_file():
         return 2, f'codex-review: missing {spec_dir.relative_to(repo)}/spec.md'
     reviewer = (PLUGIN / 'agents' / 'code-reviewer.md').read_text(encoding='utf-8')
     if mode == 'readiness':
         reviewer += '\n\n' + (PLUGIN / 'references' / 'readiness-review.md').read_text(encoding='utf-8')
+    negative = 'NOT_READY' if mode == 'readiness' else 'REQUEST_CHANGES'
     prompt = (f'You are the independent AegisOps-Harness lifecycle reviewer in {mode} mode. This is round {round_number}. '
-              'You did not implement the change. Do not modify files or run mutating commands. Read the spec, plan, '
-              'tasks, current AGENTS.md, and this review contract, then inspect the diff and relevant source/tests. '
+              'You did not implement the change. Do not modify files or run mutating commands. '
+              f'{instructions} Inspect the diff and relevant source/tests. '
               'Use the exact output checklist and verdict format in the review contract. Every pass must cite evidence. '
-              'Report REQUEST_CHANGES if any required review evidence is missing.\n\n'
-              f'Repository: {repo}\nSpec: docs/specs/{spec}/\nDiff: git diff {base}...HEAD\n\n'
+              f'Report {negative} if any required review evidence is missing.\n\n'
+              f'Repository: {repo}\n{subject}\nDiff: git diff {base}...HEAD\n\n'
               f'## Review contract\n{reviewer}\n')
     with tempfile.TemporaryDirectory(prefix='aegisops-codex-review-') as temp:
         last_message = Path(temp) / 'review.txt'
@@ -90,11 +99,12 @@ def main(argv=None):
     parser.add_argument('--repo', default='.', help='target git repository')
     parser.add_argument('--base', default='origin/main', help='diff base ref')
     parser.add_argument('--round', type=int, choices=(1, 2), default=1)
-    parser.add_argument('--mode', choices=('review', 'readiness'), default='review')
+    parser.add_argument('--mode', choices=('review', 'readiness', 'fix'), default='review')
+    parser.add_argument('--bug', help='short, non-sensitive bug description for spec-free fix review')
     parser.add_argument('--timeout', type=int, default=900)
     parser.add_argument('--codex', default='codex', help='Codex CLI executable')
     args = parser.parse_args(argv)
-    code, output = run(args.repo, args.spec, args.base, args.round, args.timeout, args.codex, args.mode)
+    code, output = run(args.repo, args.spec, args.base, args.round, args.timeout, args.codex, args.mode, args.bug)
     print(output, file=sys.stderr if code else sys.stdout)
     return code
 

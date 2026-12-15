@@ -16,7 +16,7 @@ Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_codex_adapte
 ## T3: Require explicit fix review
 Blocked by: T2
 Covers: CAI-3
-- [ ] test_cai_3_fix confirms the bug prompt and rejects ordinary reviews missing a spec
+- [x] test_cai_3_fix confirms the bug prompt and rejects ordinary reviews missing a spec
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cai_3
 Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_codex_adapter.py
 
