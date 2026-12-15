@@ -4,14 +4,16 @@ Codex packages 12 runtime-adapted skill entry points and Codex hook wiring. Skil
 
 ## Install the local plugin
 
-From this repository, register its repo-scoped marketplace:
+Build the Codex marketplace from a committed revision into a new directory. Use the native bundle even if the portable marketplace is already installed. Codex 0.177.1 resolves the portable manifest's default skill directory before the compatibility adapter. The bundle keeps the adapter manifest, generated skills, hooks and shared engine together. The source checkout and Claude package remain unchanged.
 
 ```sh
-codex plugin marketplace add .
-codex plugin marketplace list
+catalog="$HOME/.local/share/aegisops-harness/$(git rev-parse HEAD)"
+python3 tools/package-codex.py "$catalog"
+codex plugin marketplace add "$catalog"
+codex plugin add aegisops-harness@aegisops-harness-local
 ```
 
-Then restart the Codex desktop app, open the **Plugins Directory**, select the repository marketplace, and install **AegisOps-Harness**. The repository marketplace is `.agents/plugins/marketplace.json`; it points to `plugins/aegisops-harness/`. To refresh the marketplace source after an update, run `codex plugin marketplace upgrade`, then restart the app. The CLI registers and refreshes marketplace sources; plugin installation and runtime testing happen in the desktop app.
+Restart Codex, inspect the local installation and review the three hooks in `/hooks`. Verify the skill source ends in `codex/skills/aidlc/SKILL.md`. A different package with the same skill name can shadow it. To update, rebuild at the new revision and replace only the local marketplace installation. Recheck hook trust after every change.
 
 The skill shell commands need the installed engine path. Set `AEGISOPS_HARNESS_PLUGIN_ROOT` to the absolute path of the `plugins/aegisops-harness` directory in your shell environment. For a checkout at `/work/aegisops-harness`, for example:
 

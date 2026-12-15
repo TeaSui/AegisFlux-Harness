@@ -5,7 +5,7 @@ Blocked by: none
 Covers: NAT-1
 Test: python3 -m unittest discover -s tests -p test_native_telemetry.py -k nat_1
 Files: tools/package-codex.py, tests/test_native_telemetry.py, CODEX.md
-- [ ] Install the bundle in a clean test profile. Discover the generated skills plus three adapter hooks.
+- [x] Install the bundle in a clean test profile. Discover the generated skills plus three adapter hooks.
 
 ## T2: Observe native events
 Blocked by: T1
