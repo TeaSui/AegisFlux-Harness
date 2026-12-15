@@ -12,3 +12,7 @@ With `--live-langfuse` on the isolated loopback stack, Langfuse 4.98.0 returned 
 LangSmith received no live traffic. Operator authorization covers offline contract checks only.
 
 After the operator inspected the results and authorized teardown on 2026-12-15, the dedicated Compose project was removed with its volumes. Docker reported zero remaining containers, volumes and networks for the project. The loopback listener was closed and temporary login and credential files were removed.
+
+A second disposable instance using the same Langfuse web image (digest `sha256:20a501766b7b0d06e4f6f00482a6481f27d292889749918f8e504ca0041842ed`) exercised project preflight and tier matching with the changes committed in `e722d62`. Both verification roots in [score readback](../evaluation-providers/runtime-checks.md) matched project `pr35`. After readback the project had no remaining containers, volumes, networks, credentials file or listening socket. This run preceded session grouping.
+
+The offline exercise with the changes in `466c870` checked Collector Contrib 0.167.0, held all four Langfuse sender slots and observed a sixth probe at the isolated LangSmith receiver while Langfuse remained at five. With opt-in removed, the next CLI invocation left both counts unchanged.

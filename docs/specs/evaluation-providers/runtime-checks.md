@@ -8,3 +8,10 @@ At `ed738f0`, ran the [local provider E2E](../../telemetry.md#route-a-dedicated-
 | `a52a89f6d593ad995e240253a94ce18b` | 1 | 0 | `9b1b47a1-85c0-5a4d-9e84-bdecfc966975` |
 
 The first two traces in the [provider check](../telemetry-providers/runtime-checks.md) also had one score each after replay, four total. No LangSmith API calls were made. Provider-side readings cannot establish a lifecycle approval or replace the pinned suite.
+
+The project and child-tier checks committed in `e722d62` were also exercised on a fresh stack. With the synthetic fast and slow results preserved, two submissions followed by two replays all returned `verified`. GET of v3 scores with subject fields returned HTTP 200 and two rows in project `pr35` before teardown.
+
+| Trace subject | Value | Score ID | Stored UTC timestamp |
+| --- | --- | --- | --- |
+| `901715ad4cdfb2d7ee4ae3b9111f51be` | 1 | `4b93a9a5-2890-5bd0-8fd1-35717953f451` | 2026-12-15T04:52:01.048Z |
+| `70c9ca079c293ae84ab01dc3a7269fdc` | 0 | `383a8527-55af-5fbb-892f-4e4afd33514d` | 2026-12-15T04:52:03.568Z |
