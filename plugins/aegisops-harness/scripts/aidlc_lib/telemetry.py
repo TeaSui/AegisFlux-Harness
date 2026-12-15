@@ -119,6 +119,8 @@ def _send(endpoint, payload):
     if partial is not None:
         if not isinstance(partial, dict):
             raise ValueError('invalid OTLP partial success')
+        if not isinstance(partial.get('errorMessage', ''), str):
+            raise ValueError('invalid OTLP warning message')
         rejected = partial.get('rejectedSpans', '0')
         if type(rejected) not in (int, str) or int(rejected) != 0:
             raise ValueError('OTLP receiver rejected spans')
@@ -160,7 +162,11 @@ def probe():
     root.result(0)
     root.end()
     response = _send(endpoint, _payload(root, []))
-    return {'trace_id': root.data['traceId'], 'partial_success': response.get('partialSuccess') is not None}
+    # An initialized but empty partialSuccess (zero rejected spans and no
+    # warning) is equivalent to full success in OTLP. _send rejects nonzero
+    # rejectedSpans; preserve only the presence of a real warning, never its text.
+    partial = response.get('partialSuccess') or {}
+    return {'trace_id': root.data['traceId'], 'partial_success': bool(partial.get('errorMessage'))}
 
 
 def record_result(span, code):

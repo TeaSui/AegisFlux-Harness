@@ -42,7 +42,7 @@ With the Collector running and the same environment variables set:
 python3 tools/otel-smoke.py
 ```
 
-The diagnostic sends one synthetic span (no repository or user data) and reports a trace ID plus whether the receiver returned partial success. Exit 0 means an HTTP 200 JSON response with no rejected spans; exit 1 means no confirmed acceptance. A partial-success warning with zero rejected spans is reported separately. This is receiver acceptance only, not proof of downstream persistence. To verify the live CLI, run the status command above and inspect its span in the Collector or trace backend. A real Claude/Codex runtime test still requires installing and trusting the plugin in both runtimes.
+The diagnostic sends one synthetic span (no repository or user data) and reports a trace ID plus whether the receiver returned partial success. Exit 0 means an HTTP 200 JSON response with no rejected spans; exit 1 means no confirmed acceptance. A partial-success warning with zero rejected spans is reported separately; an empty partialSuccess message with zero rejected spans and no warning is full success. This is receiver acceptance only, not proof of downstream persistence. To verify the live CLI, run the status command above and inspect its span in the Collector or trace backend. A real Claude/Codex runtime test still requires installing and trusting the plugin in both runtimes.
 
 Normal telemetry ignores receiver/transport failures, validates the bounded response without logging its text, and never changes a gate exit. The explicit diagnostic is separate and intentionally reports failure.
 

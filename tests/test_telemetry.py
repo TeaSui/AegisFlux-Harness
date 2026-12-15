@@ -164,6 +164,9 @@ class TelemetryTests(unittest.TestCase):
     def test_otl_7_receiver_response_contract(self):
         cases = [
             (200, 'application/json', b'{}', True),
+            (200, 'application/json', b'{"partialSuccess":{}}', True),
+            (200, 'application/json', b'{"partialSuccess":{"rejectedSpans":"0","errorMessage":""}}', True),
+            (200, 'application/json', b'{"partialSuccess":{"errorMessage":42}}', False),
             (200, 'application/json', b'{"partialSuccess":{"rejectedSpans":"0","errorMessage":"warning"}}', True),
             (200, 'application/json', b'{"partialSuccess":{"rejectedSpans":"1"}}', False),
             (200, 'application/json', b'[]', False),
@@ -183,6 +186,23 @@ class TelemetryTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         telemetry._send(ENV['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'], {})
+
+    def test_otl_7_probe_distinguishes_empty_partial_success_from_warning(self):
+        for body, expected in [
+            ({}, False),
+            ({'partialSuccess': {}}, False),
+            ({'partialSuccess': {'rejectedSpans': '0', 'errorMessage': ''}}, False),
+            ({'partialSuccess': {'rejectedSpans': '0', 'errorMessage': 'private warning'}}, True),
+        ]:
+            with self.subTest(body=body), mock.patch.dict(os.environ, ENV, clear=True), \
+                    mock.patch.object(telemetry.urllib.request, 'build_opener') as build:
+                response = build.return_value.open.return_value.__enter__.return_value
+                response.status = 200
+                response.headers.get_content_type.return_value = 'application/json'
+                response.read.return_value = json.dumps(body).encode('utf-8')
+                result = telemetry.probe()
+                self.assertIs(result['partial_success'], expected)
+                self.assertNotIn('private warning', json.dumps(result))
 
 
 class LoopbackReceiverTests(unittest.TestCase):
