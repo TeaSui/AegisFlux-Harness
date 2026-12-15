@@ -159,3 +159,124 @@ class EvaluationTests(unittest.TestCase):
                     self.e.publish(p,record)
             get.return_value=200,{'data':[root,child]}
             self.assertEqual(self.e.publish(p,record),'verified')
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_3_deadline(self):
+        from otel_providers import Provider
+        p = Provider('langfuse', 'http://127.0.0.1:5000', 'trial', 'secret', 'public')
+        clock, writes, waits = [0], [], []
+
+        def request(path, body=None, *, timeout=4):
+            if body:
+                writes.append(path)
+                return 202, {'message': 'Accepted'}
+            if writes:
+                waits.append(timeout)
+                clock[0] += timeout
+            return 200, {'data': []}
+
+        with mock.patch.object(p, 'lookup', return_value=(0, WHEN)), \
+                mock.patch.object(p, 'request', side_effect=request), \
+                mock.patch.object(self.e.time, 'monotonic', side_effect=lambda: clock[0]), \
+                mock.patch.object(self.e.time, 'sleep', side_effect=lambda n: clock.__setitem__(0, clock[0] + n)):
+            self.assertEqual(self.e.publish(p, {'trace': TRACE, 'outcome': outcome(0)}), 'queued')
+        self.assertEqual(writes, ['/api/public/scores'])
+        self.assertEqual(clock[0], 12)
+        self.assertEqual(waits, [4, 4, 3.25])
+
+    def test_evp_3_cli_auth_and_redaction(self):
+        import json
+        import subprocess
+        from provider_fixture import endpoint
+        root = dict(name='aegisops.aidlc.verify', projectId='trial', traceId=TRACE, id='e'*16,
+                    level='DEFAULT', startTime=WHEN,
+                    metadata={'attributes.aegisops.command': 'verify', 'attributes.aegisops.exit_code': 0})
+        child = dict(root, name='aegisops.verify.pinned', parentObservationId=root['id'], id='b'*16)
+
+        def reply(method, path, headers, body):
+            if method == 'POST':
+                return status, payload, []
+            return 200, {'data': [root, child] if 'observations?' in path else []}, []
+
+        data = json.dumps({'trace': TRACE, 'outcome': outcome(0)})
+        cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / 'tools/otel-evaluate.py'), 'langfuse']
+        with endpoint(reply) as (url, hits):
+            env = dict(LANGFUSE_ENDPOINT=url, LANGFUSE_PROJECT='trial', LANGFUSE_PUBLIC_KEY='public',
+                       LANGFUSE_SECRET_KEY='private-key')
+            for status, payload, expected in [(401, b'private', 'rejected'), (403, b'private', 'rejected'),
+                                              (202, {'message': 'private'}, 'unconfirmed'),
+                                              (202, b'{private', 'unconfirmed'),
+                                              (207, {'accepted': 1, 'rejected': 1}, 'unconfirmed'),
+                                              (0, {}, 'skipped')]:
+                with self.subTest(status=status):
+                    hits.clear()
+                    env['AEGISOPS_TELEMETRY'] = '1' if status else '0'
+                    result = subprocess.run(cmd, input=data, env=env, timeout=10, text=True, capture_output=True)
+                    self.assertEqual([r[1] for r in hits if r[0] == 'POST'],
+                                     ['/api/public/scores'] if status else [])
+                    self.assertEqual((result.returncode, result.stdout.strip(), result.stderr), (1, expected, ''))
+                    if not status:
+                        self.assertEqual(hits, [])
+
+    @mock.patch.dict(os.environ, AEGISOPS_TELEMETRY='1')
+    def test_evp_5_langsmith_tpr_5_export_to_feedback(self):
+        from otel_providers import Provider, sanitize
+        from provider_fixture import endpoint
+        child = '17147898-8288-48be-ae5b-bfe96f761eb4'
+        feedback = {}
+        score_path = '/api/v1/feedback/4539b2ec-96f6-5bae-b3ec-180cb21f401c'
+        metadata = {'aegisops_trace_id': TRACE, 'aegisops_exit_code': 1}
+        root = dict(name='aegisops.aidlc.verify', id=RUN, session_id=PROJECT, start_time=WHEN,
+                    direct_child_run_ids=[child], extra={'metadata': metadata})
+        tier = dict(name='aegisops.verify.pinned', id=child, session_id=PROJECT, parent_run_id=RUN,
+                    extra={'metadata': metadata})
+
+        def reply(method, path, headers, body):
+            if path == '/api/v1/sessions?name=trial&limit=2':
+                return 200, [dict(id=PROJECT, name='trial')], []
+            if path == '/otel/v1/traces':
+                return 200, {}, []
+            if path == '/api/v1/runs/' + RUN:
+                return 200, root, []
+            if path == '/api/v1/runs/' + child:
+                return 200, tier, []
+            if method == 'POST' and path == '/api/v1/feedback':
+                feedback.update(body)
+                return 200, feedback, []
+            if path == score_path and feedback:
+                return 200, feedback, []
+            return 404, {}, []
+
+        with endpoint(reply) as (url, hits):
+            provider = Provider('langsmith', url, 'trial', 'synthetic-secret')
+            raw = dict(traceId=TRACE, spanId='d'*16, name='aegisops.aidlc.verify',
+                       startTimeUnixNano='11', endTimeUnixNano='20', status={'code': 2},
+                       attributes=[{'key': 'aegisops.exit_code', 'value': {'intValue': '1'}}])
+            scope = {'scope': {'name': 'aegisops.harness'}, 'spans': [raw]}
+            service = {'key': 'service.name', 'value': {'stringValue': 'aegisops-harness'}}
+            provider.export(sanitize({'resourceSpans': [{'resource': {'attributes': [service]},
+                                                         'scopeSpans': [scope]}]}))
+            method, path, headers, body = hits[1]
+            self.assertEqual((method, path), ('POST', '/otel/v1/traces'))
+            self.assertEqual(headers['Langsmith-Project'], 'trial')
+            [span] = body['resourceSpans'][0]['scopeSpans'][0]['spans']
+            self.assertEqual(span['attributes'], [
+                {'key': 'aegisops.exit_code', 'value': {'intValue': '1'}},
+                {'key': 'langsmith.metadata.aegisops_trace_id', 'value': {'stringValue': TRACE}},
+                {'key': 'langsmith.metadata.aegisops_exit_code', 'value': {'intValue': '1'}}])
+            record = {'trace': TRACE, 'outcome': outcome(1)}
+            for field, value in [('session_id', RUN), ('parent_run_id', PROJECT), ('id', RUN)]:
+                with mock.patch.dict(tier, {field: value}), self.assertRaises(ValueError):
+                    self.e.publish(provider, record, RUN, PROJECT)
+                self.assertFalse(feedback)
+            for _ in range(2):
+                self.assertEqual(self.e.publish(provider, record, RUN, PROJECT), 'verified')
+            self.assertEqual([hit[1] for hit in hits if hit[0] == 'POST'],
+                             ['/otel/v1/traces', '/api/v1/feedback'])
+            self.assertEqual(feedback, dict(id='4539b2ec-96f6-5bae-b3ec-180cb21f401c', score=0,
+                                            run_id=RUN, session_id=PROJECT, key='aegisops.verify.passed',
+                                            extend_trace_retention=False))
+            self.assertEqual(hits[-1][1], score_path)
+            for _, _, headers, _ in hits:
+                self.assertEqual(headers['x-api-key'], 'synthetic-secret')
+                self.assertNotIn('Authorization', headers)

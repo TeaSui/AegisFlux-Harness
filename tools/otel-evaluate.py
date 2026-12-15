@@ -5,7 +5,7 @@ import os
 import sys
 
 from otel_evaluation import ADAPTERS, publish
-from otel_providers import Provider, decode, require
+from otel_providers import Provider, Rejected, decode, require
 
 
 def main():
@@ -21,6 +21,8 @@ def main():
         data = sys.stdin.buffer.read(524289)
         require(len(data) <= 524288)
         result = publish(Provider.configured(args.provider), decode(data), args.run, args.project_id)
+    except Rejected:
+        result = 'rejected'
     except Exception:
         result = 'unconfirmed'
     print(result)

@@ -207,3 +207,74 @@ class ProviderTests(unittest.TestCase):
             with self.assertRaises(ValueError) as failure:
                 p.lookup('a'*32)
             self.assertNotIn('private-sentinel',str(failure.exception))
+
+    def test_tpr_3_transport_limits_and_rollback(self):
+        import os
+        import subprocess
+        import time
+        from provider_fixture import endpoint
+
+        def reply(method, path, headers, body):
+            if pause:
+                time.sleep(0.3)
+            return status, b'{"private":true}', [('Content-Length', str(length))]
+
+        with endpoint(reply) as (url, hits):
+            p = self.p.Provider('langfuse', url, 'trial', 'private-key', 'public')
+            for status, length, pause in [(401, 16, False), (403, 16, False), (200, 20, False),
+                                          (200, 524289, False), (200, 16, True)]:
+                with self.subTest(status=status, length=length, pause=pause):
+                    start = time.monotonic()
+                    with self.assertRaises(ValueError) as failure:
+                        p.request('/check', timeout=0.05 if pause else 1)
+                    self.assertLess(time.monotonic() - start, 0.25 if pause else 1.5)
+                    self.assertNotIn('private', str(failure.exception))
+            self.assertEqual(len(hits), 5)
+            hits.clear()
+            env = dict(LANGFUSE_ENDPOINT=url, LANGFUSE_PROJECT='trial', LANGFUSE_SECRET_KEY='private',
+                       LANGFUSE_PUBLIC_KEY='public')
+            result = subprocess.run([sys.executable, str(ROOT / 'tools/otel-providers.py'), 'langfuse'],
+                                    env=env, timeout=5, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stderr.strip(), 'Provider configuration or Collector failed')
+            self.assertFalse(result.stdout or hits)
+            env.update(AEGISOPS_TELEMETRY='1', LANGSMITH_ENDPOINT=url, LANGSMITH_PROJECT='trial',
+                       LANGSMITH_API_KEY='private')
+            from unittest import mock
+            with mock.patch.dict(os.environ, env, clear=True):
+                selected = self.p.Provider.configured('langsmith')
+                self.assertEqual(selected.name, 'langsmith')
+                del os.environ['AEGISOPS_TELEMETRY']
+                with self.assertRaises(ValueError):
+                    self.p.Provider.configured('langsmith')
+            self.assertFalse(hits)
+        with self.assertRaisesRegex(ValueError, 'invalid provider configuration or data'):
+            p.request('/check', timeout=0.2)
+
+    def test_tpr_2_collector_pin(self):
+        import runpy
+        import subprocess
+        from unittest import mock
+        module = runpy.run_path(str(ROOT / 'tools/otel-provider-e2e.py'))
+        with mock.patch.object(subprocess, 'run') as run, \
+                mock.patch.object(sys, 'argv', ['test', '--collector', sys.executable]), \
+                mock.patch.dict(module['main'].__globals__, synthetic=mock.Mock()) as funcs:
+            run.return_value.stdout = 'otelcol-contrib version 0.166.0'
+            run.return_value.returncode = 0
+            with self.assertRaises(ValueError):
+                module['main']()
+            funcs['synthetic'].assert_not_called()
+            run.return_value.stdout = 'otelcol-contrib version 0.167.0\n'
+            module['main']()
+            funcs['synthetic'].assert_called_once()
+            self.assertNotIn('LANGFUSE_SECRET_KEY', run.call_args.kwargs['env'])
+
+    def test_tpr_2_project_preflight_fails_closed(self):
+        from unittest import mock
+        failed, other = mock.Mock(), mock.Mock()
+        failed.confirm_project.side_effect = TimeoutError()
+        with mock.patch.object(self.p.subprocess, 'Popen') as start, self.assertRaises(TimeoutError):
+            with self.p.collector('unused', [failed, other], 4318):
+                self.fail('unverified destination enabled')
+        start.assert_not_called()
+        other.export.assert_not_called()

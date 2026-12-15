@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass
 import uuid
 
-from otel_providers import require
+from otel_providers import Rejected, require
 
 KEY = 'aegisops.verify.passed'
 _LOCK = threading.Lock()
@@ -52,9 +52,9 @@ class Evaluation:
 
 class Langfuse:
     @staticmethod
-    def stored(provider, item):
+    def stored(provider, item, *, timeout=4):
         path = '/api/public/v3/scores?id=' + item.identifier + '&fields=subject'
-        status, response = provider.request(path)
+        status, response = provider.request(path, timeout=timeout)
         rows = response['data']
         require(status == 200 and isinstance(rows, list) and len(rows) <= 1)
         if not rows:
@@ -81,8 +81,9 @@ class Langfuse:
 
 class LangSmith:
     @staticmethod
-    def stored(provider, item):
-        status, row = provider.request('/api/v1/feedback/' + item.identifier, allow_missing=True)
+    def stored(provider, item, *, timeout=4):
+        status, row = provider.request('/api/v1/feedback/' + item.identifier, allow_missing=True,
+                                       timeout=timeout)
         if status == 404:
             return False
         require(status == 200 and row['id'] == item.identifier and row['run_id'] == item.subject
@@ -130,15 +131,22 @@ def publish(provider, record, run=None, project_id=None):
         if adapter.stored(provider, item):
             return 'verified'
         try:
-            if not adapter.create(provider, item):
+            try:
+                accepted = adapter.create(provider, item)
+            except Rejected:
+                return 'rejected'
+            if not accepted:
                 return 'rejected'
             # Poll reads only. A slow or interrupted POST might have committed.
             deadline = time.monotonic() + 12
             for delay in (0, 0.25, 0.5, 1, 2, 3, 4):
-                if time.monotonic() + delay > deadline:
+                if time.monotonic() + delay >= deadline:
                     break
                 time.sleep(delay)
-                if adapter.stored(provider, item):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                if adapter.stored(provider, item, timeout=min(4, remaining)):
                     return 'verified'
             return 'queued'
         except (ValueError, KeyError, TypeError, OSError):

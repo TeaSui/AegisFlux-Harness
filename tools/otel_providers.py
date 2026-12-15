@@ -30,6 +30,10 @@ ORIGINS = {
 TRACE_PATH = {'langfuse': '/api/public/otel/v1/traces', 'langsmith': '/otel/v1/traces'}
 
 
+class Rejected(ValueError):
+    """The server definitively refused the current request."""
+
+
 def require(condition):
     if not condition:
         raise ValueError('invalid provider configuration or data')
@@ -79,6 +83,8 @@ def _bounded(name, call, timeout):
     def run():
         try:
             result.append(call())
+        except Rejected:
+            result.append(Rejected)
         except Exception:
             pass
         finally:
@@ -93,8 +99,9 @@ def _bounded(name, call, timeout):
         raise
     thread.join(timeout)
     require(not thread.is_alive() and result)
+    if result[0] is Rejected:
+        raise Rejected('provider refused request')
     return result[0]
-
 
 
 class Provider:
@@ -121,7 +128,6 @@ class Provider:
                    os.environ['LANGFUSE_SECRET_KEY' if name == 'langfuse' else 'LANGSMITH_API_KEY'],
                    os.environ.get('LANGFUSE_PUBLIC_KEY'))
 
-
     def request(self, path, body=None, *, timeout=4, trace=False, allow_missing=False):
         """Fixed-origin transport. No redirects, implicit proxies or response logging."""
         target = urllib.parse.urlsplit(self.origin)
@@ -137,6 +143,8 @@ class Provider:
             try:
                 conn.request('GET' if encoded is None else 'POST', path, encoded, headers)
                 with conn.getresponse() as response:
+                    if response.status in (401, 403):
+                        raise Rejected()
                     if allow_missing and body is None and response.status == 404:
                         return 404, {}
                     require(response.status in (200, 201, 202, 207))
@@ -237,7 +245,6 @@ class Provider:
         require(status == 200)
         partial = response.get('partialSuccess', {})
         require(isinstance(partial, dict) and str(partial.get('rejectedSpans', 0)) == '0')
-
 
 
 def _match_tiers(expected, observed):

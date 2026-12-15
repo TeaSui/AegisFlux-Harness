@@ -17,7 +17,7 @@ import threading
 import time
 import urllib.parse
 
-from otel_providers import Provider, collector, decode, require
+from otel_providers import _PENDING, Provider, collector, decode, require
 
 FIXTURE = runpy.run_path(str(Path(__file__).with_name('otel-collector-e2e.py')))
 
@@ -81,7 +81,8 @@ def synthetic(binary):
         await_hits(first, second, 3)
         env['AEGISOPS_TRACEPARENT'] = '00-' + secrets.token_hex(16) + '-1111111111111111-01'
         env['AEGISOPS_SESSION_ID'] = secrets.token_hex(16)
-        FIXTURE['cli'](FIXTURE['make_fixture'](repo, env), env, 0)
+        fixture = FIXTURE['make_fixture'](repo, env)
+        FIXTURE['cli'](fixture, env, 0)
         await_hits(first, second, 4)
         for server, target, path, forbidden in (
                 (first, lf, '/api/public/otel/v1/traces', 'x-api-key'),
@@ -110,13 +111,26 @@ def synthetic(binary):
             require(agent['name'] == 'aegisops.agent')
             require(FIXTURE['attributes'](agent)['gen_ai.usage.input_tokens'] == 42)
             require(FIXTURE['attributes'](agent)['session.id'] == env['AEGISOPS_SESSION_ID'])
-        print('Both synthetic routes confirmed, including redirect refusal and credential isolation')
+        # Hold one destination's complete sender budget while the other accepts a new probe.
+        with contextlib.ExitStack() as saturated:
+            for _ in range(4):
+                require(_PENDING['langfuse'].acquire(timeout=1))
+                saturated.callback(_PENDING['langfuse'].release)
+            FIXTURE['probe'](env, repo, 0)
+            await_hits(first, second, 5, 6)
+            require(len(first.hits) == 5)
+        counts = len(first.hits), len(second.hits)
+        env.pop('AEGISOPS_TELEMETRY')
+        FIXTURE['cli'](fixture, env, 0)
+        time.sleep(0.3)
+        require(counts == (len(first.hits), len(second.hits)))
+        print('Both synthetic routes confirmed, including redirects, saturation, isolation and opt-out')
 
 
-def await_hits(first, second, count):
+def await_hits(first, second, count, second_count=None):
     end = time.monotonic() + 10
     while time.monotonic() < end:
-        if len(first.hits) >= count and len(second.hits) >= count:
+        if len(first.hits) >= count and len(second.hits) >= (second_count or count):
             return
         time.sleep(0.05)
     raise RuntimeError('missing Collector delivery')
@@ -196,6 +210,10 @@ def main():
     args = parser.parse_args()
     binary = shutil.which(args.collector)
     require(binary)
+    version = subprocess.run([os.path.abspath(binary), '--version'], timeout=5, env={'PATH': os.defpath},
+                             text=True, capture_output=True)
+    require(version.returncode == 0 and (version.stdout.strip() or version.stderr.strip())
+            == 'otelcol-contrib version 0.167.0')
     synthetic(os.path.abspath(binary))
     if args.live_langfuse:
         live(os.path.abspath(binary), args.live_langfuse)

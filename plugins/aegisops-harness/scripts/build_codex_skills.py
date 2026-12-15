@@ -64,17 +64,11 @@ def adapt(text):
     text = text.replace('dispatch `$code-reviewer`', 'run `codex-review.py` in a fresh `read-only` sandbox')
     text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
                         '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s read-only sandbox and fails closed if Codex or its verdict is missing.')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s `read-only` sandbox and fails closed if Codex or the verdict is missing.')
     text = text.replace('re-dispatch once', 'run the isolated readiness review once more')
     text = text.replace('Dispatch one `$code-reviewer`',
                         'Run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
     text = text.replace('dispatch one `$code-reviewer`',
                         'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('dispatch `$code-reviewer`',
-                        'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`',
-                        '`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`')
     # The engine root is an explicit install-time setting, never inferred from an unrelated cwd.
     text = text.replace('`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`',
                         '`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`; set '
