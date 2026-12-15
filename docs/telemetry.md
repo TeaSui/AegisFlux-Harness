@@ -44,7 +44,9 @@ python3 tools/otel-smoke.py
 
 The diagnostic sends one synthetic span (no repository or user data) and reports a trace ID plus whether the receiver returned partial success. Exit 0 means an HTTP 200 JSON response with no rejected spans; exit 1 means no confirmed acceptance. A partial-success warning with zero rejected spans is reported separately; an empty partialSuccess message with zero rejected spans and no warning is full success. This is receiver acceptance only, not proof of downstream persistence. To verify the live CLI, run the status command above and inspect its span in the Collector or trace backend. A real Claude/Codex runtime test still requires installing and trusting the plugin in both runtimes.
 
-Normal telemetry ignores receiver/transport failures, validates the bounded response without logging its text, and never changes a gate exit. The explicit diagnostic is separate and intentionally reports failure.
+Normal telemetry drops a failed export without changing the gate exit. The diagnostic fails on duplicate JSON keys, invalid UTF-8, malformed rejection counts, responses over 64 KiB or unconfirmed delivery. Neither path prints receiver text.
+
+Both paths wait up to 750 ms for a sender. A stalled DNS lookup or socket can outlive the wait. Each process permits four in-flight sends, including timed-out workers, and releases each slot only after the sender exits. At capacity normal commands drop the export immediately and the diagnostic reports failure.
 
 ## Automated Collector E2E (no Docker required)
 
@@ -69,7 +71,7 @@ Collector routing can send traces to an OTLP-compatible trace store and, after v
 
 ## Privacy and reliability
 
-Default off; no network call without explicit opt-in and a valid destination. No source code, prompts, user text, command strings, repository paths, approval identities, test names, findings, secrets or output tails are serialized. Export is best effort with a bounded 750 ms flush, no retry, no durable buffer and no stdout/stderr changes. A Collector outage must never make a failed gate pass or a passing gate fail. Telemetry is not audit or verification evidence. Configure access controls, TLS and retention on the Collector/backend; the destination and local environment remain operator-controlled. Do not enable in CI unless explicitly authorized. The emitter is not a security boundary against a compromised host.
+Default off. Export requires explicit opt-in and a valid destination. No source code, prompts, user text, command strings, repository paths, approval identities, test names, findings, secrets or output tails are serialized. Export is best effort with no retry, durable buffer or stdout/stderr changes. Telemetry cannot establish audit or verification evidence. Configure access controls, TLS and retention on the Collector and backend. Plain HTTP remains supported for compatibility and exposes spans to the network. Use it only for local trusted receivers. The operator controls the destination and local environment. Do not enable in CI unless explicitly authorized.
 
 Protocol reference: https://opentelemetry.io/docs/specs/otlp/ ; https://opentelemetry.io/docs/specs/otel/protocol/exporter/ .
 

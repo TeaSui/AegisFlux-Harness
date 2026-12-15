@@ -1,8 +1,10 @@
 """Privacy, wire shape, CLI and verification invariants for optional traces."""
 import contextlib
+import concurrent.futures
 import io
 import http.server
 import threading
+import time
 import subprocess
 import tempfile
 import json
@@ -107,6 +109,80 @@ class TelemetryTests(unittest.TestCase):
             self.assertEqual(aidlc.main(['status', '--json']), 1)
             self.assertEqual(json.loads(out.getvalue())['exit'], 1)
             send.assert_called_once()
+
+    def test_otl_4_probe_has_a_caller_deadline(self):
+        release = threading.Event()
+
+        def stall(endpoint, payload):
+            release.wait(2)
+            return {}
+
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(telemetry, '_TIMEOUT', 0.05), \
+                mock.patch.object(telemetry, '_send', side_effect=stall):
+            try:
+                start = time.monotonic()
+                with self.assertRaises(TimeoutError):
+                    telemetry.probe()
+                self.assertLess(time.monotonic() - start, 1)
+            finally:
+                release.set()
+
+    def test_otl_4_worker_limit_applies_after_timeout(self):
+        release = threading.Event()
+        workers = []
+
+        def stall(endpoint, payload):
+            workers.append(threading.current_thread())
+            release.wait(3)
+            return {}
+
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(telemetry, '_TIMEOUT', 0.03), \
+                mock.patch.object(telemetry, '_send', side_effect=stall):
+            try:
+                for _ in range(8):
+                    with telemetry.command('verify') as root:
+                        root.result(1)
+                self.assertGreater(len(workers), 0)
+                self.assertLessEqual(len(workers), 4)
+                with self.assertRaises(TimeoutError):
+                    telemetry.probe()
+                self.assertLessEqual(len(workers), 4)
+            finally:
+                release.set()
+                for worker in workers:
+                    worker.join(2)
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(telemetry, '_send', return_value={}):
+            self.assertFalse(telemetry.probe()['partial_success'])
+
+    def test_otl_4_concurrent_tiers_belong_to_their_own_commands(self):
+        barrier = threading.Barrier(2, timeout=5)
+
+        @telemetry.verification_tier
+        def tier(spec, config, chosen, timeout):
+            barrier.wait()
+            return [], 0, '', None
+
+        def invoke(command):
+            config = {}
+            with telemetry.command(command) as root:
+                tier(None, config, config, 10)
+                root.result(0)
+
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(telemetry, '_export') as export, \
+                concurrent.futures.ThreadPoolExecutor(2) as pool:
+            list(pool.map(invoke, ('ci', 'verify')))
+        self.assertEqual(export.call_count, 2)
+        ids = set()
+        for call in export.call_args_list:
+            root, child = call.args[1]['resourceSpans'][0]['scopeSpans'][0]['spans']
+            self.assertEqual(child['traceId'], root['traceId'])
+            self.assertEqual(child['parentSpanId'], root['spanId'])
+            ids.add(root['traceId'])
+        self.assertEqual(len(ids), 2)
 
     def test_otl_5_parent_context_and_sampling(self):
         trace_id, span_id = '1' * 32, '2' * 16

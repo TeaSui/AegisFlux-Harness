@@ -21,6 +21,7 @@ _CURRENT = contextvars.ContextVar('aegisops_trace', default=None)
 _TIMEOUT = 0.75
 _MAX_SPANS = 128
 _MAX_RESPONSE = 65536
+_SEND_SLOTS = threading.BoundedSemaphore(4)
 _COMMANDS = frozenset(('status', 'check', 'advance', 'next', 'verify', 'ci',
                        'config', 'approve', 'init', 'rules'))
 _TRACEPARENT = re.compile(r'00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})')
@@ -144,18 +145,34 @@ def _send(endpoint, payload):
 
 
 def _export(endpoint, payload):
-    """One bounded best-effort flush; no retries or output, even if DNS stalls."""
+    """Limit caller wait even for DNS resolution or a slowly trickling response."""
+    response = None
+    failure = None
+
     def send():
+        nonlocal response, failure
         try:
-            _send(endpoint, payload)
-        except Exception:
-            pass
+            response = _send(endpoint, payload)
+        except Exception as error:
+            failure = error
+        finally:
+            # A caller timeout does not cancel a blocked socket or resolver.
+            _SEND_SLOTS.release()
+
+    worker = threading.Thread(target=send, daemon=True)
+    if not _SEND_SLOTS.acquire(blocking=False):
+        raise TimeoutError('OTLP delivery capacity exhausted')
     try:
-        worker = threading.Thread(target=send, daemon=True)
         worker.start()
-        worker.join(_TIMEOUT)
     except Exception:
-        pass
+        _SEND_SLOTS.release()
+        raise
+    worker.join(_TIMEOUT)
+    if worker.is_alive():
+        raise TimeoutError('OTLP delivery timed out')
+    if failure is not None:
+        raise failure
+    return response
 
 
 def _payload(root, children):
@@ -177,7 +194,7 @@ def probe():
     root = _Span(_id(16), None, 'aegisops.telemetry.probe', {})
     root.result(0)
     root.end()
-    response = _send(endpoint, _payload(root, []))
+    response = _export(endpoint, _payload(root, []))
     # An initialized but empty partialSuccess (zero rejected spans and no
     # warning) is equivalent to full success in OTLP. _send rejects nonzero
     # rejectedSpans; preserve only the presence of a real warning, never its text.

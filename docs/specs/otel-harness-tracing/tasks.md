@@ -13,8 +13,8 @@ Blocked by: T1
 Covers: OTL-4, OTL-5
 Test: python3 -m unittest discover -s tests -p test_telemetry.py -k otl_4 -k otl_5
 Files: plugins/aegisops-harness/scripts/aidlc_lib/telemetry.py, tests/test_telemetry.py, docs/telemetry.md
-- [ ] A blocked sender cannot exhaust worker capacity or hold the caller past the wait budget. The probe reports failure.
-- [ ] Independent commands preserve separate parent contexts, sampling decisions and original outcomes under failure.
+- [x] A blocked sender cannot exhaust worker capacity or hold the caller past the wait budget. The probe reports failure.
+- [x] Independent commands preserve separate parent contexts, sampling decisions and original outcomes under failure.
 
 ## T3: CLI and tier compatibility
 Blocked by: T2
