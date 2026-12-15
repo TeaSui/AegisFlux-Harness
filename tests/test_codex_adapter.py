@@ -275,6 +275,32 @@ class CodexApprovalTest(unittest.TestCase):
 
 
 class CodexInstallationTest(unittest.TestCase):
+    def test_cai_4_rules(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            agents = repo / 'AGENTS.md'
+
+            def run(*args):
+                return subprocess.run([sys.executable, str(PLUGIN / 'scripts' / 'aidlc.py'), *args,
+                                       '--repo', temp], capture_output=True, text=True)
+
+            agents.write_bytes(b'\xffbad')
+            result = run('init', 'test-discovery', '--key', 'TDS')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((repo / 'docs/specs/test-discovery/spec.md').is_file())
+            self.assertEqual(agents.read_bytes(), b'\xffbad')
+            original = b'# Own text\r\n\r\nTrailing  \r\n \t'
+            agents.write_bytes(original)
+            self.assertEqual(run('rules', 'init', '--runtime', 'codex').returncode, 0)
+            generated = agents.read_bytes()
+            self.assertTrue(generated.startswith(original))
+            suffix = b'\r\n# Other\r\n\t'
+            agents.write_bytes(generated.replace(b'## AegisOps-Harness Codex workflow', b'## stale') + suffix)
+            self.assertEqual(run('rules', 'sync', '--runtime', 'codex').returncode, 0)
+            self.assertEqual(agents.read_bytes(), generated + suffix)
+
+
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)

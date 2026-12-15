@@ -23,7 +23,7 @@ Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_codex_adapte
 ## T4: Preserve repository instructions
 Blocked by: none
 Covers: CAI-4
-- [ ] test_cai_4_rules confirms byte preservation and graceful optional discovery
+- [x] test_cai_4_rules confirms byte preservation and graceful optional discovery
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_cai_4
 Files: plugins/aegisops-harness/scripts/aidlc_lib/commands.py, tests/test_codex_adapter.py
 
