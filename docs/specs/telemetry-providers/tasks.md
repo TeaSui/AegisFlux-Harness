@@ -5,7 +5,7 @@ Blocked by: none
 Covers: TPR-1
 Test: python3 -m unittest discover -s tests -p test_telemetry_providers.py -k tpr_1
 Files: tools/otel-providers.py, tools/otel_providers.py, tests/test_telemetry_providers.py
-- [ ] Validate provider selection, destinations and auth references. No credentials in configuration output.
+- [x] Validate provider selection, destinations and auth references. No credentials in configuration output.
 
 ## T2: Check stored operations
 Blocked by: T1
