@@ -1,8 +1,8 @@
 """Opt-in, best-effort OTLP/HTTP JSON traces for the shared CLI (Python 3.9+ stdlib).
 
 This is a small trace emitter, not a full OpenTelemetry SDK. It is never proof for
-a lifecycle gate. Only fixed operation names, enums, counts and exit codes are
-recorded; never command text, findings, paths, prompts, test names or credentials.
+a lifecycle gate. Only fixed operation names, enums, counts, exit codes and opaque correlation IDs
+are recorded; never command text, findings, paths, prompts, test names or credentials.
 """
 import contextlib
 import contextvars
@@ -61,6 +61,12 @@ def _parent():
     return _id(16), None, True
 
 
+def _session_id():
+    """Accept only an explicitly supplied, opaque, nonzero 128-bit session ID."""
+    value = os.environ.get('AEGISOPS_SESSION_ID', '')
+    return value if re.fullmatch(r'[0-9a-f]{32}', value) and int(value, 16) else None
+
+
 def _attribute(key, value):
     if type(value) is bool:
         encoded = {'boolValue': value}
@@ -74,6 +80,7 @@ def _attribute(key, value):
 class _Span:
     def __init__(self, trace_id, parent, name, attrs):
         self.id = _id(8)
+        self.session_id = _session_id()
         self.started = time.time_ns()
         self.clock = time.monotonic_ns()
         self.data = {
@@ -176,9 +183,16 @@ def _export(endpoint, payload):
 
 
 def _payload(root, children):
+    spans = [root.data] + children
+    # Snapshot the session at root creation; apply it consistently to every
+    # observation, including native tools and verification tiers. Do not mutate
+    # span data or allow a child to override its root's session.
+    if root.session_id:
+        spans = [dict(span, attributes=[*span['attributes'], _attribute('session.id', root.session_id)])
+                 for span in spans]
     return {'resourceSpans': [{
         'resource': {'attributes': [_attribute('service.name', 'aegisops-harness')]},
-        'scopeSpans': [{'scope': {'name': 'aegisops.harness'}, 'spans': [root.data] + children}],
+        'scopeSpans': [{'scope': {'name': 'aegisops.harness'}, 'spans': spans}],
     }]}
 
 

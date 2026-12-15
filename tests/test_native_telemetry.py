@@ -72,6 +72,33 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(self.capture('codex', [{'type': 'turn.started'}, {'type': 'turn.failed'}])[0]
                          ['status']['code'], 2)
 
+    def test_nat_session_propagation(self):
+        session = 'c' * 32
+        item = {'id': 'private', 'type': 'command_execution', 'command': 'private'}
+        claude = [
+            {'type': 'system', 'subtype': 'init', 'session_id': 'private'},
+            {'type': 'assistant', 'message': {'content': [
+                {'type': 'tool_use', 'id': 'private', 'name': 'Bash'}]}},
+            {'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'private'}]}},
+            {'type': 'result', 'session_id': 'private', 'is_error': False},
+        ]
+        codex = [
+            {'type': 'thread.started', 'thread_id': 'private'},
+            {'type': 'turn.started'}, {'type': 'item.started', 'item': item},
+            {'type': 'item.completed', 'item': dict(item, exit_code=0)},
+            {'type': 'turn.completed'},
+        ]
+        for runtime, events in (('claude', claude), ('codex', codex)):
+            with self.subTest(runtime=runtime):
+                spans = self.capture(runtime, events, AEGISOPS_SESSION_ID=session)
+                self.assertEqual(len(spans), 2)
+                for span in spans:
+                    self.assertIn({'key': 'session.id', 'value': {'stringValue': session}},
+                                  span['attributes'])
+                for span in self.capture(runtime, events):
+                    self.assertNotIn('session.id', [a['key'] for a in span['attributes']])
+
     def test_nat_5_privacy(self):
         start, end = {'type': 'turn.started'}, {'type': 'turn.completed'}
         for env in ({'AEGISOPS_TELEMETRY': '0'},

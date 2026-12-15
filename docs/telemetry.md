@@ -34,6 +34,30 @@ python3 plugins/aegisops-harness/scripts/aidlc.py status --json
 
 The endpoint must be a complete HTTP(S) URL with a path, without userinfo, query or fragment. Use HTTPS and a trusted private Collector for remote export. This minimal emitter intentionally does not use implicit proxy, OTLP headers, redirects, retries, OTLP/gRPC or the generic endpoint variable. Configure backend authentication in the Collector, not the Harness. Runtime is an explicit opt-in label, not automatic discovery. An optional `AEGISOPS_TRACEPARENT` (W3C version 00) links to an upstream sampled trace; an unsampled parent suppresses export.
 
+## Group traces into sessions
+
+Generate an opaque ID once per logical workflow or conversation and reuse it
+for its related CLI commands and native-agent turns:
+
+```bash
+export AEGISOPS_SESSION_ID="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+python3 plugins/aegisops-harness/scripts/aidlc.py status --json
+python3 plugins/aegisops-harness/scripts/aidlc.py status --json
+unset AEGISOPS_SESSION_ID
+```
+
+Only a nonzero 32-character lowercase hexadecimal ID is accepted; missing or
+invalid values are ignored without affecting export or command results. Do not
+use credentials, user identifiers, paths or raw runtime session/thread IDs.
+The session is snapshotted at root creation and added as the OTLP `session.id`
+attribute to every emitted span, including native tools, verification tiers,
+and probes when the variable is set. Each independent trace retains its own
+trace ID. The provider relay preserves this validated field, and
+[Langfuse maps it to a session](https://langfuse.com/integrations/native/opentelemetry#propagating-attributes).
+Start a new ID for an unrelated workflow or unset the variable to stop grouping.
+The optional local Langfuse integration test reads two distinct traces back
+through the v2 Observations API using their shared session ID.
+
 ## Receiver smoke test
 
 With the Collector running and the same environment variables set:
@@ -65,7 +89,7 @@ This is a standalone binary and does not require Docker. A successful result pro
 
 - One root `aegisops.aidlc.<command>` span per parsed command. Exit 0 is OK; other exit codes are ERROR.
 - Child `aegisops.verify.pinned` and `aegisops.verify.slow` spans around each actual tier, with command exit, gate result and numeric JUnit totals if present. A failing finding sets ERROR even if the test command exited 0.
-- Resource service.name is `aegisops-harness`. Root attributes include only command and the explicit runtime enum. Up to 128 spans per command; later spans are dropped, not test execution.
+- Resource service.name is `aegisops-harness`. Root attributes include command and the explicit runtime enum, plus an optional opaque session ID propagated to all spans. Up to 128 spans per command; later spans are dropped, not test execution.
 
 ## Observe one native turn
 
