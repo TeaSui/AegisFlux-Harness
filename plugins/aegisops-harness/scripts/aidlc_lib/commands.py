@@ -562,6 +562,11 @@ def _auto_config(folder, args):
         installed, problems = ([], [])
         if not args.no_install:
             installed, problems = install.ensure_tools(folder, plan)
+            if problems:  # the suite must run every tool: no file is written with a waiver the install could have avoided
+                raise UsageError('config init could not install what the suite needs, so it wrote nothing:\n  - ' +
+                                 '\n  - '.join(problems) + '\nFix the cause (for the Gradle plugins: run `./gradlew testClasses` '
+                                 'and read its error; the repository token and network must work), then run `config init` again. '
+                                 '`--no-install` writes the file with those tools waived instead.')
             if installed:
                 plan = detect.gradle_plan(folder)  # the command now runs what was just installed
         data = json.loads(json.dumps(CONFIG_SKELETON))
@@ -571,8 +576,8 @@ def _auto_config(folder, args):
             tiers['slow'] = plan['slow']
         data['verify']['layers'] = plan['layers']
         data['verify']['guardrails'] = plan['guardrails']
-        suggest = [f'INSTALLED {name}' for name in installed] + [f'WARN {line}' for line in problems]
-        if problems or (args.no_install and plan['suggest']):
+        suggest = [f'INSTALLED {name}' for name in installed]
+        if args.no_install and plan['suggest']:
             suggest += [f'SUGGEST {hint}' for hint in plan['suggest']]
             suggest.append('SUGGEST install what is missing, then delete this uncommitted file and run `config init` '
                            'again: the file is not edited once it exists')

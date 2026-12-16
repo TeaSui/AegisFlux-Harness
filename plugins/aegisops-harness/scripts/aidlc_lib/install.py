@@ -29,6 +29,7 @@ def latest(name):
         return fallback
 
 
+# Gradle's own last lines are the reason a plugin was refused; they travel up to the user.
 def _run(argv, cwd, timeout):
     try:
         done = subprocess.run(argv, cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
