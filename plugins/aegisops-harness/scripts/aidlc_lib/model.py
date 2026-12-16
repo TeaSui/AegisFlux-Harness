@@ -79,7 +79,7 @@ class Repo:
             return []
         entries = [e for e in result.stdout.split('\0') if e]
         paths = []
-        for index, entry in enumerate(entries):
+        for entry in entries:
             path = entry[3:]
             if entry[:1] in 'RC' or entry[1:2] in 'RC':
                 continue  # the next entry is the rename's origin, not a change of its own
