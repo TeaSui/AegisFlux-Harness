@@ -5,7 +5,7 @@ description: "Stage 2: write plan.md (approach, trade-offs) and tasks.md for a s
 
 # Stage 2: plan
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`. A fix (`/aegisops-harness:fix`) writes no plan.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path). A fix (`/aegisops-harness:fix`) writes no plan.
 
 1. **plan.md** from spec.md, after reading how the existing code handles each concern the spec raises (its patterns, files and tests) and `.claude/rules/`. No implementation code. Sections: `## Approach`; `## Trade-offs` (the most valuable part: each real alternative and why not); `## Files Affected`; `## Sequencing`.
 2. **tasks.md.** Atomic tasks, one agent session each: a complete path through the layers it needs, demoable alone; prefactor first. The gate warns (split the task) when `Files:` spans more than 3 files across layers, or the title or a done check says "and" more than once. `Blocked by:` only what really gates it. `Covers:` every criterion except `Verify: none`. Checkboxes are objective done checks; `Test:` names a test or command; `Files:` what the task touches.

@@ -5,7 +5,7 @@ description: "Stage 5: open the PR, wait for CI, write integrate.md with GO or N
 
 # Stage 5: integrate
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `pr` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pr.py"` (GitHub through `gh`, Bitbucket Cloud through its API; `pr auth` says whether this session can open PRs). The book's Integrate phase: verified code becomes a PR that a person reads with the spec in hand, then merges. Merge and deploy only on the user's words ("merge", "release", "deploy"); otherwise stop after step 4.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path), `pr` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pr.py"` (GitHub through `gh`, Bitbucket Cloud through its API; `pr auth` says whether this session can open PRs). The book's Integrate phase: verified code becomes a PR that a person reads with the spec in hand, then merges. Merge and deploy only on the user's words ("merge", "release", "deploy"); otherwise stop after step 4.
 
 ## 1. Spec stage
 1. **PR.** Spec at `verified`. Push, then `pr create --title … --body-file <file>`. The body has: summary; links to the spec and `review.md`; which acceptance criterion each change satisfies; assumptions and decisions (spec Context, the task commit messages); what a human should read first. `pr create` failing (push refused, no credentials) is BLOCKED: quote the error, name the fix, hand over the description.
