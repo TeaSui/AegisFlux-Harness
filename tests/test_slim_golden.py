@@ -46,6 +46,14 @@ def compare(testcase, name, data):
 class Golden(ConfigCase):
     """A repository per scenario, every path and date in its output normalized."""
 
+    def setUp(self):
+        super().setUp()
+        # `aidlc ci` takes its base, branch and summary file from the CI provider's variables: a recording made on a
+        # developer machine must not depend on whether the replay runs in CI
+        for name in [n for n in os.environ if n.startswith(('GITHUB_', 'BITBUCKET_', 'AIDLC_')) and n != 'AIDLC_GH'
+                     or n in ('CI', 'GIT_DIR', 'GIT_WORK_TREE')]:
+            del os.environ[name]
+
     def norm(self, text):
         text = str(text)
         for real, label in ((self.base.resolve(), '<TMP>'), (self.base, '<TMP>'), (PLUGIN, '<PLUGIN>'), (ROOT, '<ROOT>')):
