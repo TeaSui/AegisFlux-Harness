@@ -1,5 +1,5 @@
 ---
-status: verified
+status: integrated
 key: SLM
 branch: refactor/slim-code
 security: required
