@@ -6,7 +6,7 @@ argument-hint: "[feature request | pasted spec | spec slug]"
 
 # /aegisops-harness:aidlc
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`; run every command yourself. Input: `$ARGUMENTS`. State is the spec folder; a resumed run reads `aidlc status`, `tasks.md` and `git log`.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path); run every command yourself. Input: `$ARGUMENTS`. State is the spec folder; a resumed run reads `aidlc status`, `tasks.md` and `git log`.
 
 - **Empty:** `aidlc status` (one row per spec: stage, first blocker, next command) and stop.
 - **A slug** `aidlc status` knows: resume at its stage. **Anything else:** a new feature, start at `specify`.

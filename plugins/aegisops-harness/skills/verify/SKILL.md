@@ -6,7 +6,7 @@ argument-hint: "[spec slug]"
 
 # Stage 4: verify
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. The book's Verify phase, both layers of ch. 8: deterministic gates first (hard stops; a failure goes back to Execute), then a fresh-context review.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path), `<f>` = spec folder or slug. The book's Verify phase, both layers of ch. 8: deterministic gates first (hard stops; a failure goes back to Execute), then a fresh-context review.
 
 ## 1. Spec stage
 1. The spec is `executing`, every task done, the code committed. Review scope is the diff against the default branch.

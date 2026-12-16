@@ -6,7 +6,7 @@ argument-hint: "[feature request | pasted spec]"
 
 # Stage 1: specify
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`. Input: `$ARGUMENTS`, else the request in the conversation. A spec says what we build, what must not break and what done looks like: one to three pages, no technology choices, file paths or code (except what an interface fixes). Read `.claude/rules/` first (`aidlc rules init` writes it when missing): its rules and incidents are Constraints.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path). Input: `$ARGUMENTS`, else the request in the conversation. A spec says what we build, what must not break and what done looks like: one to three pages, no technology choices, file paths or code (except what an interface fixes). Read `.claude/rules/` first (`aidlc rules init` writes it when missing): its rules and incidents are Constraints.
 
 1. **Interfaces first.** List each interface the request provides or consumes (HTTP/RPC API, event, shared schema) and find its contract in the repository, the linked sources or Atlassian Rovo (search, then fetch). Record each once under Context: what it is, where its contract lives. No source: ask in rounds (step 3) until you are 99% sure of its source and every endpoint, path, topic and field; stop until answered; never assume.
 2. **Folder.** `aidlc init <feature> --key <KEY>` (kebab-case slug; 2-6 capitals unused by other specs). README `security:` is `required`, or `not-applicable — <reason>` when no trust boundary is touched (PII, auth, money, a new external surface or vendor, a secret path).

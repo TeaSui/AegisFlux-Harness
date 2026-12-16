@@ -1,5 +1,10 @@
 # Changelog
 
+## 10.2.1 — 2026-12-16
+
+### Fixed
+- The skills say to write the `aidlc` command out in every Bash call. An agent had stored `python3 <path>` in a variable (`A='python3 …'; $A approve …`), which zsh does not split, so the call died with exit 127 (`no such file or directory: python3 …`).
+
 ## 10.2.0 — 2026-12-16
 
 ### Changed

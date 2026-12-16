@@ -6,7 +6,7 @@ argument-hint: "[spec slug]"
 
 # Stage 3: execute
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. Resuming: read `tasks.md` and `git log`; never redo a task whose done checks are all ticked.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path), `<f>` = spec folder or slug. Resuming: read `tasks.md` and `git log`; never redo a task whose done checks are all ticked.
 
 1. `aidlc status`: the spec is `planned` (else run the missing stage). Work on a feature branch (`git switch -c feat/<slug>`), then `aidlc advance <f> executing`.
 2. **Show the work.** One `TaskCreate` per task of `tasks.md`, named `Execute · T<n>: <title>`, added beside the stage task of `aidlc` and never in its place (run alone, there is no stage task); `TaskUpdate` to `in_progress` when you start it, `completed` when all its done checks are ticked. Run long commands in the foreground with the Bash timeout raised (up to 600000 ms); `Monitor` only past 10 minutes, after saying what you wait for.

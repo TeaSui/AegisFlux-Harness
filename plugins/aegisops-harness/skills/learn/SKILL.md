@@ -5,7 +5,7 @@ description: "Stage 6: after the merge, five answers in learn.md and the spec am
 
 # Stage 6: learn
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. The book's Learn phase, "the one most teams skip, and the one that makes a spec compound instead of rot": after the merge, update the spec to what changed in the build, note in the rules what worked or went wrong, and queue what the spec revealed for the next iteration.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` (write it out in every Bash call: held in a shell variable it fails in zsh, which does not split `$A` into `python3` and the path), `<f>` = spec folder or slug. The book's Learn phase, "the one most teams skip, and the one that makes a spec compound instead of rot": after the merge, update the spec to what changed in the build, note in the rules what worked or went wrong, and queue what the spec revealed for the next iteration.
 
 ## 1. Spec stage
 1. The spec is `integrated` and its PR merged. Work on the target branch, never in an implementation worktree.
