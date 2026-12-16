@@ -1,0 +1,2080 @@
+{
+ "config: --stack go": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "go",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"golangci-lint run && gotestsum --junitfile reports/junit.xml ./... && gitleaks dir .\",\n          \"junit\": \"reports/junit.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"go-mutesting ./...\",\n          \"junit\": \"none — go-mutesting judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"golangci-lint\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"go-mutesting\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: --stack java": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "java",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"./gradlew spotlessCheck test && gitleaks dir .\",\n          \"junit\": \"build/test-results/**/*.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"./gradlew pitest\",\n          \"junit\": \"none — pitest judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"spotlessCheck\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"pitest\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: --stack node": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "node",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"npx eslint . && npx vitest run --reporter=junit --outputFile=reports/junit.xml && gitleaks dir .\",\n          \"junit\": \"reports/junit.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"npx stryker run\",\n          \"junit\": \"none — stryker judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"eslint\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"stryker\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: --stack php": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "php",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"vendor/bin/phpstan analyse && vendor/bin/phpunit --log-junit reports/junit.xml && gitleaks dir .\",\n          \"junit\": \"reports/junit.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"vendor/bin/infection\",\n          \"junit\": \"none — infection judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"phpstan\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"infection\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: --stack python": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "python",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"ruff check . && pytest --junitxml=reports/junit.xml && gitleaks dir .\",\n          \"junit\": \"reports/junit.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"mutmut run\",\n          \"junit\": \"none — mutmut judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"ruff\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"mutmut\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: --stack rust": {
+  "argv": [
+   "config",
+   "init",
+   "--stack",
+   "rust",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "{\n  \"command\": \"config\",\n  \"exit\": 0,\n  \"path\": \".aidlc.json\",\n  \"config\": {\n    \"schema\": 1,\n    \"verify\": {\n      \"tiers\": {\n        \"fast\": {\n          \"cmd\": \"cargo clippy --all-targets -- -D warnings && cargo nextest run --profile ci && gitleaks dir .\",\n          \"junit\": \"target/nextest/ci/junit.xml\"\n        },\n        \"slow\": {\n          \"cmd\": \"cargo mutants\",\n          \"junit\": \"none — cargo mutants judges by its exit code and writes no JUnit report\"\n        }\n      },\n      \"guardrails\": {\n        \"lint\": \"clippy\",\n        \"secrets\": \"gitleaks\",\n        \"mutation\": \"cargo mutants\"\n      }\n    }\n  }\n}\n"
+ },
+ "config: flags": {
+  "argv": [
+   "config",
+   "init",
+   "--cmd",
+   "true",
+   "--junit",
+   "none — x"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "OK wrote .aidlc.json\nWARN guardrails not declared: lint, secrets, mutation (--lint, --secrets, --mutation: a tool the command runs, or \"none — <reason>\")\nKeep the JUnit reports and build output git-ignored, protect this file (CODEOWNERS), and merge it to the default branch: until then the gates run in onboarding mode.\n"
+ },
+ "config: gradle no-install": {
+  "argv": [
+   "config",
+   "init",
+   "--no-install"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "OK wrote .aidlc.json\nSUGGEST lint: add the Gradle plugin `id 'com.diffplug.spotless' version '<latest>'` to build.gradle\nSUGGEST mutation: add the Gradle plugin `id 'info.solidsoft.pitest' version '<latest>'` to build.gradle\nSUGGEST secrets: install gitleaks (`brew install gitleaks`, or the release binary on Linux)\nSUGGEST install what is missing, then delete this uncommitted file and run `config init` again: the file is not edited once it exists\nNOTE detected Gradle test tasks: test, cucumber; every one is run (fast: ./gradlew test cucumber).\nKeep the JUnit reports and build output git-ignored, protect this file (CODEOWNERS), and merge it to the default branch: until then the gates run in onboarding mode.\n"
+ },
+ "config: node auto": {
+  "argv": [
+   "config",
+   "init"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".aidlc.json"
+  ],
+  "out": "OK wrote .aidlc.json\nNOTE detected stack node: the preset is a starting point: install eslint, vitest (with jest: jest-junit), @stryker-mutator/core; gitleaks (Next.js and plain Node).\nKeep the JUnit reports and build output git-ignored, protect this file (CODEOWNERS), and merge it to the default branch: until then the gates run in onboarding mode.\n"
+ },
+ "config: nothing to read": {
+  "argv": [
+   "config",
+   "init"
+  ],
+  "code": 2,
+  "err": "aidlc: config init could not tell the stack (no build.gradle, pom.xml, package.json, go.mod, Cargo.toml, composer.json or pyproject.toml here): pass --stack, or --cmd and --junit\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: executing cannot advance to executing (next: verified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: executing cannot advance to integrated (next: verified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: executing cannot advance to learned (next: verified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: executing cannot advance to planned (next: verified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/refunds/README.md"
+  ],
+  "out": "OK docs/specs/refunds: executing → proposed (back: r)\n"
+ },
+ "executing: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: executing cannot advance to specified (next: verified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\n"
+ },
+ "executing: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "executing: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\n"
+ },
+ "executing: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 1,\n  \"spec\": \"docs/specs/refunds\",\n  \"stage\": \"executing\",\n  \"target\": \"verified\",\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/review.md: missing\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "executing: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate executing passes\n"
+ },
+ "executing: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "executing: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is executing; this gate needs stage integrated\nFAIL docs/specs/refunds/learn.md: missing\n"
+ },
+ "executing: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nOK docs/specs/refunds: gate planned passes\n"
+ },
+ "executing: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate specified passes\n"
+ },
+ "executing: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\n"
+ },
+ "executing: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nFAIL docs/specs/refunds: the spec is at executing; this check needs it at verified (finish the stages, commit the spec folder and push)\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nOK docs/specs/refunds: gate planned passes\n"
+ },
+ "executing: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 1,\n  \"base\": \"main\",\n  \"branch\": \"feat/refunds\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"docs/specs/refunds\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: FAIL\",\n    \"\",\n    \"Head `<SHA>` (feat/refunds) against `main`. The suite was run by this job; nothing was taken from a stored log.\",\n    \"\",\n    \"- **docs/specs/refunds**, stage `executing`, verify command `true` (.aidlc.json, base)\",\n    \"\",\n    \"### Not checked by this job (read it)\",\n    \"\",\n    \"- docs/specs/refunds: approved_by: Tea (<DATE>); plan_approved_by: Tea (<DATE>)\",\n    \"- docs/specs/refunds: JUnit is waived (fixture has no JUnit writer): criteria are traced by a text search, not by a test that ran\",\n    \"- docs/specs/refunds: CI is waived (the fixture has no CI)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **WARN** .aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\",\n    \"- **WARN** traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\",\n    \"- **FAIL** docs/specs/refunds: the spec is at executing; this check needs it at verified (finish the stages, commit the spec folder and push)\",\n    \"- **WARN** docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\",\n    \"- **WARN** docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds: the spec is at executing; this check needs it at verified (finish the stages, commit the spec folder and push)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"docs/specs/refunds: gate planned passes\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "executing: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nOK docs/specs/refunds: gate planned passes\n"
+ },
+ "executing: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "all tasks are done\n"
+ },
+ "executing: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "docs/specs/refunds  executing → verified  BLOCKED\n    docs/specs/refunds/review.md: missing\n"
+ },
+ "executing: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": [\n    {\n      \"path\": \"docs/specs/refunds\",\n      \"slug\": \"refunds\",\n      \"stage\": \"executing\",\n      \"next\": \"verified\",\n      \"passes\": false,\n      \"blockers\": [\n        \"docs/specs/refunds/review.md: missing\"\n      ]\n    }\n  ]\n}\n"
+ },
+ "executing: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nOK verify: the pinned command exited 0\n"
+ },
+ "executing: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 0,\n  \"spec\": \"docs/specs/refunds\",\n  \"pinned_command\": \"true\",\n  \"pinned\": \"base\",\n  \"command_exit\": 0,\n  \"junit\": null,\n  \"output_tail\": \"\",\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"verify: the pinned command exited 0\"\n    }\n  ],\n  \"passes\": true\n}\n"
+ },
+ "help: --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "advance",
+   "approve",
+   "check",
+   "ci",
+   "config",
+   "init",
+   "next",
+   "rules",
+   "status",
+   "verify"
+  ],
+  "options": [
+   "--help"
+  ]
+ },
+ "help: advance --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "advance"
+  ],
+  "options": [
+   "--back",
+   "--help",
+   "--json",
+   "--reason",
+   "--repo",
+   "--timeout"
+  ]
+ },
+ "help: advance x nope": {
+  "code": 2,
+  "files": [],
+  "names": [],
+  "options": []
+ },
+ "help: approve --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "approve"
+  ],
+  "options": [
+   "--by",
+   "--delegated",
+   "--help",
+   "--json",
+   "--plan",
+   "--repo"
+  ]
+ },
+ "help: check": {
+  "code": 2,
+  "files": [],
+  "names": [],
+  "options": []
+ },
+ "help: check --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "check"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--repo",
+   "--to"
+  ]
+ },
+ "help: ci --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "ci",
+   "config"
+  ],
+  "options": [
+   "--base",
+   "--branch",
+   "--help",
+   "--json",
+   "--repo",
+   "--require",
+   "--summary",
+   "--timeout"
+  ]
+ },
+ "help: config --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "check",
+   "config",
+   "init"
+  ],
+  "options": [
+   "--cmd",
+   "--dir",
+   "--help",
+   "--json",
+   "--junit",
+   "--lint",
+   "--mutation",
+   "--no-install",
+   "--repo",
+   "--secrets",
+   "--stack"
+  ]
+ },
+ "help: init --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "init"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--key",
+   "--repo"
+  ]
+ },
+ "help: next --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "next"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--repo"
+  ]
+ },
+ "help: nope": {
+  "code": 2,
+  "files": [],
+  "names": [],
+  "options": []
+ },
+ "help: rules --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "init",
+   "rules"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--repo"
+  ]
+ },
+ "help: status --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "status"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--repo"
+  ]
+ },
+ "help: verify --help": {
+  "code": 0,
+  "files": [],
+  "names": [
+   "verify"
+  ],
+  "options": [
+   "--help",
+   "--json",
+   "--repo",
+   "--timeout"
+  ]
+ },
+ "none: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 2,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 2,\n  \"error\": \"no spec named refunds under a docs/specs/ folder in <TMP>/repo\"\n}\n"
+ },
+ "none: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "none: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 1,\n  \"base\": \"main\",\n  \"branch\": \"main\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"(no spec bound to main)\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: FAIL\",\n    \"\",\n    \"Head `<SHA>` (main) against `main`. No spec is bound to this branch. Only the pinned suite was run by this job (no stage required); nothing was taken from a stored log.\",\n    \"\",\n    \"- **(no spec bound to main)**, stage `-`, verify command (none)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **FAIL** no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "none: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "none: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "no specs under docs/specs/ or */docs/specs/\n"
+ },
+ "none: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": []\n}\n"
+ },
+ "none: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no spec named refunds under a docs/specs/ folder in <TMP>/repo\n",
+  "files": [],
+  "out": ""
+ },
+ "none: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 2,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 2,\n  \"error\": \"no spec named refunds under a docs/specs/ folder in <TMP>/repo\"\n}\n"
+ },
+ "planned: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL current branch main is the default branch: create a feature branch\n"
+ },
+ "planned: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: planned cannot advance to integrated (next: executing; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: planned cannot advance to learned (next: executing; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: planned cannot advance to planned (next: executing; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/refunds/README.md"
+  ],
+  "out": "OK docs/specs/refunds: planned → proposed (back: r)\n"
+ },
+ "planned: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: planned cannot advance to specified (next: executing; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 2,
+  "err": "aidlc: planned cannot advance to verified (next: executing; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "planned: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL current branch main is the default branch: create a feature branch\n"
+ },
+ "planned: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 1,\n  \"spec\": \"docs/specs/refunds\",\n  \"stage\": \"planned\",\n  \"target\": \"executing\",\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"current branch main is the default branch: create a feature branch\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "planned: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL current branch main is the default branch: create a feature branch\n"
+ },
+ "planned: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is planned; this gate needs stage verified\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nFAIL docs/specs/refunds/tasks.md:3: T1 is not done: tick each done check once a test shows it\nFAIL docs/specs/refunds/tasks.md:8: T1 acceptance criterion not ticked: a full refund returns the captured amount\nFAIL docs/specs/refunds/tasks.md:10: T2 is not done: tick each done check once a test shows it\nFAIL docs/specs/refunds/tasks.md:15: T2 acceptance criterion not ticked: p95 visibility <= <SECS>\nFAIL docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "planned: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is planned; this gate needs stage integrated\nFAIL docs/specs/refunds/learn.md: missing\n"
+ },
+ "planned: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nOK docs/specs/refunds: gate planned passes\n"
+ },
+ "planned: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate specified passes\n"
+ },
+ "planned: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nFAIL docs/specs/refunds/tasks.md:3: T1 is not done: tick each done check once a test shows it\nFAIL docs/specs/refunds/tasks.md:8: T1 acceptance criterion not ticked: a full refund returns the captured amount\nFAIL docs/specs/refunds/tasks.md:10: T2 is not done: tick each done check once a test shows it\nFAIL docs/specs/refunds/tasks.md:15: T2 acceptance criterion not ticked: p95 visibility <= <SECS>\nFAIL docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\n"
+ },
+ "planned: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nOK no spec is bound to main: only the pinned suite was run\n"
+ },
+ "planned: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 0,\n  \"base\": \"main\",\n  \"branch\": \"main\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"(no spec bound to main)\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: PASS\",\n    \"\",\n    \"Head `<SHA>` (main) against `main`. No spec is bound to this branch. Only the pinned suite was run by this job (no stage required); nothing was taken from a stored log.\",\n    \"\",\n    \"- **(no spec bound to main)**, stage `-`, verify command `true` (.aidlc.json, base)\",\n    \"\",\n    \"### Not checked by this job (read it)\",\n    \"\",\n    \"- (no spec bound to main): JUnit is waived (fixture has no JUnit writer): criteria are traced by a text search, not by a test that ran\",\n    \"- (no spec bound to main): CI is waived (the fixture has no CI)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **WARN** .aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"no spec is bound to main: only the pinned suite was run\"\n    }\n  ],\n  \"passes\": true\n}\n"
+ },
+ "planned: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nOK no spec is bound to main: only the pinned suite was run\n"
+ },
+ "planned: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "T1: Refund model\n"
+ },
+ "planned: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "docs/specs/refunds  planned → executing  BLOCKED\n    current branch main is the default branch: create a feature branch\n"
+ },
+ "planned: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": [\n    {\n      \"path\": \"docs/specs/refunds\",\n      \"slug\": \"refunds\",\n      \"stage\": \"planned\",\n      \"next\": \"executing\",\n      \"passes\": false,\n      \"blockers\": [\n        \"current branch main is the default branch: create a feature branch\"\n      ]\n    }\n  ]\n}\n"
+ },
+ "planned: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nOK verify: the pinned command exited 0\n"
+ },
+ "planned: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 0,\n  \"spec\": \"docs/specs/refunds\",\n  \"pinned_command\": \"true\",\n  \"pinned\": \"base\",\n  \"command_exit\": 0,\n  \"junit\": null,\n  \"output_tail\": \"\",\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"verify: the pinned command exited 0\"\n    }\n  ],\n  \"passes\": true\n}\n"
+ },
+ "proposed: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: proposed cannot advance to executing (next: specified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: proposed cannot advance to integrated (next: specified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: proposed cannot advance to learned (next: specified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: proposed cannot advance to planned (next: specified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 2,
+  "err": "aidlc: --back moves to an earlier stage than proposed\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\n"
+ },
+ "proposed: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 2,
+  "err": "aidlc: proposed cannot advance to verified (next: specified; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: docs/specs/refunds/plan.md does not exist: nothing to approve\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\n"
+ },
+ "proposed: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 1,\n  \"spec\": \"docs/specs/refunds\",\n  \"stage\": \"proposed\",\n  \"target\": \"specified\",\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/spec.md: no \\\"## Context\\\" section (spec template)\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/spec.md: no \\\"## Constraints\\\" section (spec template)\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/spec.md: no \\\"## Acceptance Criteria\\\" section (spec template)\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/spec.md: no \\\"## Non-Goals\\\" section (spec template)\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/spec.md: Constraints has no security controls (a \\\"### Security\\\" subsection or a \\\"**Security**\\\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "proposed: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL current branch main is the default branch: create a feature branch\n"
+ },
+ "proposed: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is proposed; this gate needs stage verified\nFAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\nFAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\nFAIL docs/specs/refunds/review.md: missing\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "proposed: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is proposed; this gate needs stage integrated\nFAIL docs/specs/refunds/learn.md: missing\n"
+ },
+ "proposed: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "proposed: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\n"
+ },
+ "proposed: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\nFAIL docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)\nFAIL docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\nFAIL docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\nFAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\nFAIL docs/specs/refunds/review.md: missing\n"
+ },
+ "proposed: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "proposed: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 1,\n  \"base\": \"main\",\n  \"branch\": \"main\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"(no spec bound to main)\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: FAIL\",\n    \"\",\n    \"Head `<SHA>` (main) against `main`. No spec is bound to this branch. Only the pinned suite was run by this job (no stage required); nothing was taken from a stored log.\",\n    \"\",\n    \"- **(no spec bound to main)**, stage `-`, verify command (none)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **FAIL** no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "proposed: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "proposed: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "proposed: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "docs/specs/refunds  proposed → specified  BLOCKED\n    docs/specs/refunds/spec.md: no \"## Context\" section (spec template)\n    docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)\n    docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)\n"
+ },
+ "proposed: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": [\n    {\n      \"path\": \"docs/specs/refunds\",\n      \"slug\": \"refunds\",\n      \"stage\": \"proposed\",\n      \"next\": \"specified\",\n      \"passes\": false,\n      \"blockers\": [\n        \"docs/specs/refunds/spec.md: no \\\"## Context\\\" section (spec template)\",\n        \"docs/specs/refunds/spec.md: no \\\"## Constraints\\\" section (spec template)\",\n        \"docs/specs/refunds/spec.md: no \\\"## Acceptance Criteria\\\" section (spec template)\",\n        \"docs/specs/refunds/spec.md: no \\\"## Non-Goals\\\" section (spec template)\",\n        \"docs/specs/refunds/spec.md: Constraints has no security controls (a \\\"### Security\\\" subsection or a \\\"**Security**\\\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>\",\n        \"docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)\"\n      ]\n    }\n  ]\n}\n"
+ },
+ "proposed: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n",
+  "files": [],
+  "out": ""
+ },
+ "proposed: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 2,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 2,\n  \"error\": \"no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n}\n"
+ },
+ "specified: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: specified cannot advance to executing (next: planned; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 2,
+  "err": "aidlc: specified cannot advance to integrated (next: planned; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: specified cannot advance to learned (next: planned; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "specified: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/refunds/README.md"
+  ],
+  "out": "OK docs/specs/refunds: specified → proposed (back: r)\n"
+ },
+ "specified: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: specified cannot advance to specified (next: planned; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 2,
+  "err": "aidlc: specified cannot advance to verified (next: planned; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: docs/specs/refunds/plan.md does not exist: nothing to approve\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "specified: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 1,\n  \"spec\": \"docs/specs/refunds\",\n  \"stage\": \"specified\",\n  \"target\": \"planned\",\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/plan.md: missing\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/tasks.md: missing\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "specified: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL current branch main is the default branch: create a feature branch\n"
+ },
+ "specified: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is specified; this gate needs stage verified\nFAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\nFAIL docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file\nFAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "specified: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is specified; this gate needs stage integrated\nFAIL docs/specs/refunds/learn.md: missing\n"
+ },
+ "specified: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "specified: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate specified passes\n"
+ },
+ "specified: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/plan.md: missing\nFAIL docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\nFAIL docs/specs/refunds/tasks.md: missing\nFAIL docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file\nFAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\nFAIL docs/specs/refunds/review.md: missing\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\n"
+ },
+ "specified: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "specified: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 1,\n  \"base\": \"main\",\n  \"branch\": \"main\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"(no spec bound to main)\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: FAIL\",\n    \"\",\n    \"Head `<SHA>` (main) against `main`. No spec is bound to this branch. Only the pinned suite was run by this job (no stage required); nothing was taken from a stored log.\",\n    \"\",\n    \"- **(no spec bound to main)**, stage `-`, verify command (none)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **FAIL** no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "specified: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n"
+ },
+ "specified: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/tasks.md: missing\n"
+ },
+ "specified: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "docs/specs/refunds  specified → planned  BLOCKED\n    docs/specs/refunds/plan.md: missing\n    docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\n    docs/specs/refunds/tasks.md: missing\n"
+ },
+ "specified: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": [\n    {\n      \"path\": \"docs/specs/refunds\",\n      \"slug\": \"refunds\",\n      \"stage\": \"specified\",\n      \"next\": \"planned\",\n      \"passes\": false,\n      \"blockers\": [\n        \"docs/specs/refunds/plan.md: missing\",\n        \"docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)\",\n        \"docs/specs/refunds/tasks.md: missing\"\n      ]\n    }\n  ]\n}\n"
+ },
+ "specified: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch\n",
+  "files": [],
+  "out": ""
+ },
+ "specified: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 2,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 2,\n  \"error\": \"no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \\\"<full test suite>\\\" --junit \\\"<report glob>\\\" writes it) and merges it to the default branch\"\n}\n"
+ },
+ "verified: advance refunds executing": {
+  "argv": [
+   "advance",
+   "refunds",
+   "executing"
+  ],
+  "code": 2,
+  "err": "aidlc: verified cannot advance to executing (next: integrated; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: advance refunds integrated": {
+  "argv": [
+   "advance",
+   "refunds",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "verified: advance refunds learned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "learned"
+  ],
+  "code": 2,
+  "err": "aidlc: verified cannot advance to learned (next: integrated; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: advance refunds planned": {
+  "argv": [
+   "advance",
+   "refunds",
+   "planned"
+  ],
+  "code": 2,
+  "err": "aidlc: verified cannot advance to planned (next: integrated; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: advance refunds proposed --back --reason r": {
+  "argv": [
+   "advance",
+   "refunds",
+   "proposed",
+   "--back",
+   "--reason",
+   "r"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/refunds/README.md",
+   "docs/specs/refunds/spec.md"
+  ],
+  "out": "OK docs/specs/refunds: verified → proposed (back: r)\n"
+ },
+ "verified: advance refunds specified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "specified"
+  ],
+  "code": 2,
+  "err": "aidlc: verified cannot advance to specified (next: integrated; use --back --reason to move backwards)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: advance refunds verified": {
+  "argv": [
+   "advance",
+   "refunds",
+   "verified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nOK docs/specs/refunds: verified → verified\n"
+ },
+ "verified: approve refunds": {
+  "argv": [
+   "approve",
+   "refunds"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: approve refunds --plan": {
+  "argv": [
+   "approve",
+   "refunds",
+   "--plan"
+  ],
+  "code": 2,
+  "err": "aidlc: pass --by \"<name>\" (git user.name is not set)\n",
+  "files": [],
+  "out": ""
+ },
+ "verified: check refunds": {
+  "argv": [
+   "check",
+   "refunds"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "verified: check refunds --json": {
+  "argv": [
+   "check",
+   "refunds",
+   "--json"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"check\",\n  \"exit\": 1,\n  \"spec\": \"docs/specs/refunds\",\n  \"stage\": \"verified\",\n  \"target\": \"integrated\",\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\"\n    },\n    {\n      \"level\": \"FAIL\",\n      \"message\": \"docs/specs/refunds/integrate.md: missing\"\n    }\n  ],\n  \"passes\": false\n}\n"
+ },
+ "verified: check refunds --to executing": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "executing"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate executing passes\n"
+ },
+ "verified: check refunds --to integrated": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "integrated"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nFAIL docs/specs/refunds/integrate.md: missing\n"
+ },
+ "verified: check refunds --to learned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "learned"
+  ],
+  "code": 1,
+  "err": "",
+  "files": [],
+  "out": "FAIL docs/specs/refunds/README.md: stage is verified; this gate needs stage integrated\nFAIL docs/specs/refunds/learn.md: missing\n"
+ },
+ "verified: check refunds --to planned": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "planned"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nOK docs/specs/refunds: gate planned passes\n"
+ },
+ "verified: check refunds --to specified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "specified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "OK docs/specs/refunds: gate specified passes\n"
+ },
+ "verified: check refunds --to verified": {
+  "argv": [
+   "check",
+   "refunds",
+   "--to",
+   "verified"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nOK docs/specs/refunds: gate verified passes\n"
+ },
+ "verified: ci --base main": {
+  "argv": [
+   "ci",
+   "--base",
+   "main"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nOK docs/specs/refunds: gate verified passes\n"
+ },
+ "verified: ci --base main --json": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"ci\",\n  \"exit\": 0,\n  \"base\": \"main\",\n  \"branch\": \"feat/refunds\",\n  \"head\": \"<SHA>\",\n  \"specs\": [\n    \"docs/specs/refunds\"\n  ],\n  \"summary\": [\n    \"## Lifecycle gate: PASS\",\n    \"\",\n    \"Head `<SHA>` (feat/refunds) against `main`. The suite was run by this job; nothing was taken from a stored log.\",\n    \"\",\n    \"- **docs/specs/refunds**, stage `verified`, verify command `true` (.aidlc.json, base)\",\n    \"\",\n    \"### Not checked by this job (read it)\",\n    \"\",\n    \"- docs/specs/refunds: approved_by: Tea (<DATE>); plan_approved_by: Tea (<DATE>)\",\n    \"- docs/specs/refunds: review verdict: APPROVE\",\n    \"- docs/specs/refunds: JUnit is waived (fixture has no JUnit writer): criteria are traced by a text search, not by a test that ran\",\n    \"- docs/specs/refunds: CI is waived (the fixture has no CI)\",\n    \"\",\n    \"### Findings\",\n    \"\",\n    \"- **WARN** .aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\",\n    \"- **WARN** traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\",\n    \"- **WARN** docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\",\n    \"- **WARN** docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\",\n    \"- **WARN** docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\"\n  ],\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"docs/specs/refunds: gate verified passes\"\n    }\n  ],\n  \"passes\": true\n}\n"
+ },
+ "verified: ci --base main --require none": {
+  "argv": [
+   "ci",
+   "--base",
+   "main",
+   "--require",
+   "none"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nWARN docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)\nWARN docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`\nOK docs/specs/refunds: gate verified passes\n"
+ },
+ "verified: next refunds": {
+  "argv": [
+   "next",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "all tasks are done\n"
+ },
+ "verified: status": {
+  "argv": [
+   "status"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "docs/specs/refunds  verified → integrated  BLOCKED\n    docs/specs/refunds/integrate.md: missing\n"
+ },
+ "verified: status --json": {
+  "argv": [
+   "status",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"status\",\n  \"exit\": 0,\n  \"repo\": \"<TMP>/repo\",\n  \"specs\": [\n    {\n      \"path\": \"docs/specs/refunds\",\n      \"slug\": \"refunds\",\n      \"stage\": \"verified\",\n      \"next\": \"integrated\",\n      \"passes\": false,\n      \"blockers\": [\n        \"docs/specs/refunds/integrate.md: missing\"\n      ]\n    }\n  ]\n}\n"
+ },
+ "verified: verify refunds": {
+  "argv": [
+   "verify",
+   "refunds"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "WARN .aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not\nWARN traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\nOK verify: the pinned command exited 0\n"
+ },
+ "verified: verify refunds --json": {
+  "argv": [
+   "verify",
+   "refunds",
+   "--json"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [],
+  "out": "{\n  \"command\": \"verify\",\n  \"exit\": 0,\n  \"spec\": \"docs/specs/refunds\",\n  \"pinned_command\": \"true\",\n  \"pinned\": \"base\",\n  \"command_exit\": 0,\n  \"junit\": null,\n  \"output_tail\": \"\",\n  \"findings\": [\n    {\n      \"level\": \"WARN\",\n      \"message\": \".aidlc.json on main: \\\"verify.guardrails\\\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \\\"none — <reason>\\\"; the reviewer carries what the command does not\"\n    },\n    {\n      \"level\": \"WARN\",\n      \"message\": \"traceability is static (test files name the story IDs; no test is known to have run for them). JUnit is waived in .aidlc.json: fixture has no JUnit writer\"\n    },\n    {\n      \"level\": \"OK\",\n      \"message\": \"verify: the pinned command exited 0\"\n    }\n  ],\n  \"passes\": true\n}\n"
+ },
+ "write: init brand-new --key BNW": {
+  "argv": [
+   "init",
+   "brand-new",
+   "--key",
+   "BNW"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/brand-new/README.md",
+   "docs/specs/brand-new/spec.md"
+  ],
+  "out": "OK created docs/specs/brand-new: README.md, spec.md\nWARN no project rules in .claude/rules/: run `aidlc rules init`, then write the conventions the reviewer must hold the code to\n"
+ },
+ "write: init refunds --key RFD": {
+  "argv": [
+   "init",
+   "refunds",
+   "--key",
+   "RFD"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   "docs/specs/refunds/README.md",
+   "docs/specs/refunds/spec.md"
+  ],
+  "out": "OK created docs/specs/refunds: README.md, spec.md\nWARN no project rules in .claude/rules/: run `aidlc rules init`, then write the conventions the reviewer must hold the code to\n"
+ },
+ "write: rules init": {
+  "argv": [
+   "rules",
+   "init"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".claude/rules/aegisops-authority.md",
+   ".claude/rules/aegisops-evidence.md",
+   ".claude/rules/aegisops-execution.md",
+   ".claude/rules/aegisops-spec-integrity.md",
+   ".claude/rules/aegisops-stop-and-ask.md",
+   ".claude/rules/conventions.md",
+   ".claude/rules/do-not-review.md",
+   ".claude/rules/incidents.md"
+  ],
+  "out": "OK wrote .claude/rules/: conventions.md, incidents.md, do-not-review.md, aegisops-authority.md, aegisops-evidence.md, aegisops-execution.md, aegisops-spec-integrity.md, aegisops-stop-and-ask.md\nCommit the folder. Claude Code loads it into every session; `specify`, `plan`, `execute` and the reviewer hold the work to it. Your own rules go in `conventions.md` and `incidents.md`; `aidlc rules sync` refreshes the `aegisops-` files after a plugin update.\n"
+ },
+ "write: rules sync": {
+  "argv": [
+   "rules",
+   "sync"
+  ],
+  "code": 0,
+  "err": "",
+  "files": [
+   ".claude/rules/aegisops-authority.md",
+   ".claude/rules/aegisops-evidence.md",
+   ".claude/rules/aegisops-execution.md",
+   ".claude/rules/aegisops-spec-integrity.md",
+   ".claude/rules/aegisops-stop-and-ask.md"
+  ],
+  "out": "OK .claude/rules/ has every file: nothing written\nOK refreshed from the plugin: aegisops-authority.md, aegisops-evidence.md, aegisops-execution.md, aegisops-spec-integrity.md, aegisops-stop-and-ask.md\nCommit the folder. Claude Code loads it into every session; `specify`, `plan`, `execute` and the reviewer hold the work to it. Your own rules go in `conventions.md` and `incidents.md`; `aidlc rules sync` refreshes the `aegisops-` files after a plugin update.\n"
+ }
+}

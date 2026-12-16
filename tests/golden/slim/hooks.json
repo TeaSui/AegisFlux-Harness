@@ -1,0 +1,1742 @@
+{
+ "executing: config-guard.py: Edit .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: config-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: MultiEdit .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: config-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Write .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: config-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: config-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: Skill approve": {
+  "code": 2,
+  "err": "approve-guard: a person's sign-off is typed or answered by the user, never invoked by the model. Ask the user to answer \"Approve spec|plan <slug> as written?\" or to type /aegisops-harness:approve <slug> [--plan].\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage executing):\n    - docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\n    - docs/specs/refunds/review.md: missing\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: gh pr merge 1": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage executing):\n    - docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\n    - docs/specs/refunds/review.md: missing\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: gh pr merge 1 --auto": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage executing):\n    - docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\n    - docs/specs/refunds/review.md: missing\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: mcp__github__create_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: mcp__github__enable_pr_auto_merge": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage executing):\n    - docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\n    - docs/specs/refunds/review.md: missing\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: mcp__github__merge_pull_request": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage executing):\n    - docs/specs/refunds/README.md: stage is executing; this gate needs stage verified\n    - docs/specs/refunds/review.md: missing\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: integrate-gate.py: python3 aidlc.py approve refunds": {
+  "code": 2,
+  "err": "approve-guard: an approval is the user's act. Present the spec, then ask the user \"Approve spec refunds as written?\" (AskUserQuestion, option \"Approve ...\") or to type /aegisops-harness:approve refunds (typed by them it lets this through; they can also run `aidlc approve` in their own terminal). If the request delegated every decision, record that instead with `--delegated`.\n",
+  "out": ""
+ },
+ "executing: integrate-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: leak: security-gate.py: git -C . commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "executing: leak: security-gate.py: git commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "executing: leak: security-gate.py: git push": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "executing: security-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: bad json": {
+  "code": 2,
+  "err": "security-gate: unreadable hook input; blocking as a precaution.\n",
+  "out": ""
+ },
+ "executing: security-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: python3 aidlc.py approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: security-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (executing); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "executing: spec-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "executing: spec-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: config-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: Skill approve": {
+  "code": 2,
+  "err": "approve-guard: a person's sign-off is typed or answered by the user, never invoked by the model. Ask the user to answer \"Approve spec|plan <slug> as written?\" or to type /aegisops-harness:approve <slug> [--plan].\n",
+  "out": ""
+ },
+ "none: integrate-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: mcp__github__create_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: mcp__github__enable_pr_auto_merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: mcp__github__merge_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: integrate-gate.py: python3 aidlc.py approve refunds": {
+  "code": 2,
+  "err": "approve-guard: an approval is the user's act. Present the spec, then ask the user \"Approve spec refunds as written?\" (AskUserQuestion, option \"Approve ...\") or to type /aegisops-harness:approve refunds (typed by them it lets this through; they can also run `aidlc approve` in their own terminal). If the request delegated every decision, record that instead with `--delegated`.\n",
+  "out": ""
+ },
+ "none: integrate-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: leak: security-gate.py: git -C . commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "none: leak: security-gate.py: git commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "none: leak: security-gate.py: git push": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "none: security-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: bad json": {
+  "code": 2,
+  "err": "security-gate: unreadable hook input; blocking as a precaution.\n",
+  "out": ""
+ },
+ "none: security-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: python3 aidlc.py approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: security-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "none: spec-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: config-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: Skill approve": {
+  "code": 2,
+  "err": "approve-guard: a person's sign-off is typed or answered by the user, never invoked by the model. Ask the user to answer \"Approve spec|plan <slug> as written?\" or to type /aegisops-harness:approve <slug> [--plan].\n",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: mcp__github__create_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: mcp__github__enable_pr_auto_merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: mcp__github__merge_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: python3 aidlc.py approve refunds": {
+  "code": 2,
+  "err": "approve-guard: an approval is the user's act. Present the spec, then ask the user \"Approve spec refunds as written?\" (AskUserQuestion, option \"Approve ...\") or to type /aegisops-harness:approve refunds (typed by them it lets this through; they can also run `aidlc approve` in their own terminal). If the request delegated every decision, record that instead with `--delegated`.\n",
+  "out": ""
+ },
+ "proposed: integrate-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: leak: security-gate.py: git -C . commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "proposed: leak: security-gate.py: git commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "proposed: leak: security-gate.py: git push": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "proposed: security-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: bad json": {
+  "code": 2,
+  "err": "security-gate: unreadable hook input; blocking as a precaution.\n",
+  "out": ""
+ },
+ "proposed: security-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: python3 aidlc.py approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: security-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "proposed: spec-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Edit .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: config-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: MultiEdit .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: config-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Write .aidlc.json": {
+  "code": 2,
+  "err": "config-guard: <TMP>/repo/.aidlc.json already exists and pins the command that verifies this work: an agent does not edit it. Tell the user what it misses (a test task it does not run, a tool it waives); a person changes it in its own commit. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: config-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: config-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: Skill approve": {
+  "code": 2,
+  "err": "approve-guard: a person's sign-off is typed or answered by the user, never invoked by the model. Ask the user to answer \"Approve spec|plan <slug> as written?\" or to type /aegisops-harness:approve <slug> [--plan].\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage verified):\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: gh pr merge 1": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage verified):\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: gh pr merge 1 --auto": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage verified):\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: mcp__github__create_pull_request": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: mcp__github__enable_pr_auto_merge": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage verified):\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: mcp__github__merge_pull_request": {
+  "code": 2,
+  "err": "integrate-gate: pull request 1 could not be resolved to its branch (no gh here, or not signed in); judged by the checked-out branch feat/refunds.\nintegrate-gate: branch feat/refunds carries a spec that has not passed the `integrated` gate:\n  docs/specs/refunds (stage verified):\n    - docs/specs/refunds/integrate.md: missing\nFinish the integrate stage (/aegisops-harness:integrate): write integrate.md (GO, rollback, post-release verification), then `python3 \"<PLUGIN>/scripts/aidlc.py\" advance <spec> integrated`, then merge.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: integrate-gate.py: python3 aidlc.py approve refunds": {
+  "code": 2,
+  "err": "approve-guard: an approval is the user's act. Present the spec, then ask the user \"Approve spec refunds as written?\" (AskUserQuestion, option \"Approve ...\") or to type /aegisops-harness:approve refunds (typed by them it lets this through; they can also run `aidlc approve` in their own terminal). If the request delegated every decision, record that instead with `--delegated`.\n",
+  "out": ""
+ },
+ "verified: integrate-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: leak: security-gate.py: git -C . commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "verified: leak: security-gate.py: git commit -m x": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "verified: leak: security-gate.py: git push": {
+  "code": 2,
+  "err": "security-gate: gitleaks found a potential secret; remove it and retry.\n\n",
+  "out": ""
+ },
+ "verified: security-gate.py: /usr/bin/git push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: aidlc approve refunds --delegated": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: aidlc approve refunds --plan": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: bad json": {
+  "code": 2,
+  "err": "security-gate: unreadable hook input; blocking as a precaution.\n",
+  "out": ""
+ },
+ "verified: security-gate.py: bash -c \"git commit -m x\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: cd x && aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: echo \"git commit\"": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: echo hi | aidlc approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: find . -name \"*.txt\" -exec git commit -m x {} \\;": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: gh api -X PUT repos/o/r/pulls/1/merge": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: gh pr create --title t": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: gh pr merge 1": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: gh pr merge 1 --auto": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git -C . commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git -c user.name=a commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git commit -m x": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git push origin HEAD": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git stash push": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: git status": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: ls": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: python3 aidlc.py approve refunds": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: security-gate.py: save() { git commit -m x; }; save": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Edit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Edit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Edit docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: Edit docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: Edit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: MultiEdit .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: MultiEdit docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: MultiEdit docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: MultiEdit docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: MultiEdit src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Write .aidlc.json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Write docs/specs/other/spec.md": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: Write docs/specs/refunds/plan.md": {
+  "code": 2,
+  "err": "spec-guard: plan.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds specified --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: Write docs/specs/refunds/spec.md": {
+  "code": 2,
+  "err": "spec-guard: spec.md of refunds is approved (verified); an approval covers the text it approved. To change it, ask the user, then run python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py\" advance refunds proposed --back --reason \"<why>\", edit, approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n",
+  "out": ""
+ },
+ "verified: spec-guard.py: Write src/app.py": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: bad json": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ },
+ "verified: spec-guard.py: other tool": {
+  "code": 0,
+  "err": "",
+  "out": ""
+ }
+}

@@ -1,0 +1,654 @@
+{
+ "executing: check executing": [
+  [
+   "OK",
+   "docs/specs/refunds: gate executing passes"
+  ]
+ ],
+ "executing: check integrated": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is executing; this gate needs stage verified"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/integrate.md: missing"
+  ]
+ ],
+ "executing: check learned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is executing; this gate needs stage integrated"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/learn.md: missing"
+  ]
+ ],
+ "executing: check planned": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "OK",
+   "docs/specs/refunds: gate planned passes"
+  ]
+ ],
+ "executing: check specified": [
+  [
+   "OK",
+   "docs/specs/refunds: gate specified passes"
+  ]
+ ],
+ "executing: check verified": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ]
+ ],
+ "executing: stage": "executing",
+ "executing: status": [
+  {
+   "blockers": [
+    "docs/specs/refunds/review.md: missing"
+   ],
+   "next": "verified",
+   "passes": false,
+   "path": "docs/specs/refunds",
+   "slug": "refunds",
+   "stage": "executing"
+  }
+ ],
+ "planned: check executing": [
+  [
+   "FAIL",
+   "current branch main is the default branch: create a feature branch"
+  ]
+ ],
+ "planned: check integrated": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is planned; this gate needs stage verified"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:3: T1 is not done: tick each done check once a test shows it"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:8: T1 acceptance criterion not ticked: a full refund returns the captured amount"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:10: T2 is not done: tick each done check once a test shows it"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:15: T2 acceptance criterion not ticked: p95 visibility <= <SECS>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/integrate.md: missing"
+  ]
+ ],
+ "planned: check learned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is planned; this gate needs stage integrated"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/learn.md: missing"
+  ]
+ ],
+ "planned: check planned": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "OK",
+   "docs/specs/refunds: gate planned passes"
+  ]
+ ],
+ "planned: check specified": [
+  [
+   "OK",
+   "docs/specs/refunds: gate specified passes"
+  ]
+ ],
+ "planned: check verified": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:3: T1 is not done: tick each done check once a test shows it"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:8: T1 acceptance criterion not ticked: a full refund returns the captured amount"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:10: T2 is not done: tick each done check once a test shows it"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md:15: T2 acceptance criterion not ticked: p95 visibility <= <SECS>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ]
+ ],
+ "planned: stage": "planned",
+ "planned: status": [
+  {
+   "blockers": [
+    "current branch main is the default branch: create a feature branch"
+   ],
+   "next": "executing",
+   "passes": false,
+   "path": "docs/specs/refunds",
+   "slug": "refunds",
+   "stage": "planned"
+  }
+ ],
+ "proposed: check executing": [
+  [
+   "FAIL",
+   "current branch main is the default branch: create a feature branch"
+  ]
+ ],
+ "proposed: check integrated": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is proposed; this gate needs stage verified"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Context\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ],
+  [
+   "FAIL",
+   "no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/integrate.md: missing"
+  ]
+ ],
+ "proposed: check learned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is proposed; this gate needs stage integrated"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/learn.md: missing"
+  ]
+ ],
+ "proposed: check planned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Context\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ]
+ ],
+ "proposed: check specified": [
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Context\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)"
+  ]
+ ],
+ "proposed: check verified": [
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Context\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ],
+  [
+   "FAIL",
+   "no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ]
+ ],
+ "proposed: stage": "proposed",
+ "proposed: status": [
+  {
+   "blockers": [
+    "docs/specs/refunds/spec.md: no \"## Context\" section (spec template)",
+    "docs/specs/refunds/spec.md: no \"## Constraints\" section (spec template)",
+    "docs/specs/refunds/spec.md: no \"## Acceptance Criteria\" section (spec template)",
+    "docs/specs/refunds/spec.md: no \"## Non-Goals\" section (spec template)",
+    "docs/specs/refunds/spec.md: Constraints has no security controls (a \"### Security\" subsection or a \"**Security**\" bullet: assets, threats, numbered controls), or set README security: not-applicable — <reason>",
+    "docs/specs/refunds/README.md: approved_by: is not set (aidlc approve refunds: a person approves, or the request delegated it and `--delegated` says so)"
+   ],
+   "next": "specified",
+   "passes": false,
+   "path": "docs/specs/refunds",
+   "slug": "refunds",
+   "stage": "proposed"
+  }
+ ],
+ "specified: check executing": [
+  [
+   "FAIL",
+   "current branch main is the default branch: create a feature branch"
+  ]
+ ],
+ "specified: check integrated": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is specified; this gate needs stage verified"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file"
+  ],
+  [
+   "FAIL",
+   "no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/integrate.md: missing"
+  ]
+ ],
+ "specified: check learned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is specified; this gate needs stage integrated"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/learn.md: missing"
+  ]
+ ],
+ "specified: check planned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ]
+ ],
+ "specified: check specified": [
+  [
+   "OK",
+   "docs/specs/refunds: gate specified passes"
+  ]
+ ],
+ "specified: check verified": [
+  [
+   "FAIL",
+   "docs/specs/refunds/plan.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/tasks.md: missing"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/spec.md:17: RFD-1 (Verify: test) is not referenced by any test file"
+  ],
+  [
+   "FAIL",
+   "no pinned verify command: .aidlc.json is on neither the default branch nor this branch. The command that counts as gate evidence is not the session's to choose: a person adds the file (aidlc config init --cmd \"<full test suite>\" --junit \"<report glob>\" writes it) and merges it to the default branch"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/review.md: missing"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ]
+ ],
+ "specified: stage": "specified",
+ "specified: status": [
+  {
+   "blockers": [
+    "docs/specs/refunds/plan.md: missing",
+    "docs/specs/refunds/README.md: plan_approved_by: is not set (aidlc approve refunds --plan: a person approves, or the request delegated it and `--delegated` says so)",
+    "docs/specs/refunds/tasks.md: missing"
+   ],
+   "next": "planned",
+   "passes": false,
+   "path": "docs/specs/refunds",
+   "slug": "refunds",
+   "stage": "specified"
+  }
+ ],
+ "verified: check executing": [
+  [
+   "OK",
+   "docs/specs/refunds: gate executing passes"
+  ]
+ ],
+ "verified: check integrated": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/integrate.md: missing"
+  ]
+ ],
+ "verified: check learned": [
+  [
+   "FAIL",
+   "docs/specs/refunds/README.md: stage is verified; this gate needs stage integrated"
+  ],
+  [
+   "FAIL",
+   "docs/specs/refunds/learn.md: missing"
+  ]
+ ],
+ "verified: check planned": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "OK",
+   "docs/specs/refunds: gate planned passes"
+  ]
+ ],
+ "verified: check specified": [
+  [
+   "OK",
+   "docs/specs/refunds: gate specified passes"
+  ]
+ ],
+ "verified: check verified": [
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T1 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/tasks.md: T2 Test: runs the full suite; narrow it to the task's tests (the full suite runs once, at verify)"
+  ],
+  [
+   "WARN",
+   ".aidlc.json on main: \"verify.guardrails\" does not declare lint, secrets, mutation: name the tool a tier's cmd runs for each (lint, secrets scan, mutation testing on the touched files) or \"none — <reason>\"; the reviewer carries what the command does not"
+  ],
+  [
+   "WARN",
+   "docs/specs/refunds/spec.md: criteria not ticked yet: RFD-2 (check); tick each one you confirmed before `aidlc advance ... verified`"
+  ],
+  [
+   "OK",
+   "docs/specs/refunds: gate verified passes"
+  ]
+ ],
+ "verified: stage": "verified",
+ "verified: status": [
+  {
+   "blockers": [
+    "docs/specs/refunds/integrate.md: missing"
+   ],
+   "next": "integrated",
+   "passes": false,
+   "path": "docs/specs/refunds",
+   "slug": "refunds",
+   "stage": "verified"
+  }
+ ]
+}

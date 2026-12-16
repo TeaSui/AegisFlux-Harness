@@ -1,11 +1,11 @@
 ## T1: Golden recording of the base behavior
 Blocked by: none
 Covers: SLM-1..SLM-5
-- [ ] SLM-1: a test fails when a test function present on the base is missing (`test_slm_1_existing_suite_names_are_all_still_present`)
-- [ ] SLM-2: the CLI recording replays identically on the unmodified base (`test_slm_2_cli_matches_recording`)
-- [ ] SLM-3: the hook recording, including the bypass spellings, replays identically on the base (`test_slm_3_hooks_match_recording`)
-- [ ] SLM-4: the gate recording (`ci`, `check`, each failing gate, onboarding) replays identically on the base (`test_slm_4_gates_match_recording`)
-- [ ] SLM-5: the public surface list replays identically on the base (`test_slm_5_public_surface_unchanged`)
+- [x] SLM-1: a test fails when a test function present on the base is missing (`test_slm_1_existing_suite_names_are_all_still_present`)
+- [x] SLM-2: the CLI recording replays identically on the unmodified base (`test_slm_2_cli_matches_recording`)
+- [x] SLM-3: the hook recording, including the bypass spellings, replays identically on the base (`test_slm_3_hooks_match_recording`)
+- [x] SLM-4: the gate recording (`ci`, `check`, each failing gate, onboarding) replays identically on the base (`test_slm_4_gates_match_recording`)
+- [x] SLM-5: the public surface list replays identically on the base (`test_slm_5_public_surface_unchanged`)
 Test: python3 -m unittest tests.test_slim_golden -v
 Files: tests/test_slim_golden.py, tests/golden/slim/**
 

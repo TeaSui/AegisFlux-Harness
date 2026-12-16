@@ -1,7 +1,7 @@
 ---
-status: planned
+status: executing
 key: SLM
-branch:
+branch: refactor/slim-code
 security: required
 approved_by: Tea Nguyen (2026-12-16)
 plan_approved_by: Tea Nguyen (2026-12-16)
