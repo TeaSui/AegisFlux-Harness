@@ -16,7 +16,7 @@ Covers: SLM-6
 - [x] the golden and the whole suite are green after every commit (`python3 tests/junit_runner.py -s tests -o reports/junit.xml`)
 - [x] the Python line count under plugins/ and tools/ is below 4606
 Test: python3 -m unittest tests.test_slim_golden -v
-Files: tools/check-setup.py, tools/map.py, plugins/aegisops-harness/scripts/aidlc_lib/commands.py
+Files: tools/check-setup.py, tools/map.py, plugins/aegisops-harness/scripts/aidlc_lib/model.py
 
 ## T3: Report of what stays and why
 Blocked by: T2
