@@ -1,5 +1,5 @@
 ---
-status: executing
+status: verified
 key: SLM
 branch: refactor/slim-code
 security: required
