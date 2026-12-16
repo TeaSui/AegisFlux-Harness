@@ -21,7 +21,7 @@ Files: tools/check-setup.py, tools/map.py, plugins/aegisops-harness/scripts/aidl
 ## T3: Report of what stays and why
 Blocked by: T2
 Covers: SLM-7, SLM-8
-- [ ] report.md lists, per deletion class, the lines removed with the proof, then the biggest remaining candidates with the reason each stays
-- [ ] `git log --oneline origin/main..HEAD` shows one deletion class per commit
+- [x] report.md lists, per deletion class, the lines removed with the proof, then the biggest remaining candidates with the reason each stays
+- [x] `git log --oneline origin/main..HEAD` shows one deletion class per commit
 Test: python3 tools/check-setup.py
 Files: docs/specs/slim-code/report.md
