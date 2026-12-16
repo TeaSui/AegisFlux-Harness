@@ -12,16 +12,16 @@ Files: tests/test_slim_golden.py, tests/golden/slim/**
 ## T2: Remove the proven candidates, one class per commit
 Blocked by: T1
 Covers: SLM-6
-- [ ] each removed unit has a proof in its commit message (no caller in code, tests, hooks.json, skills, rules, docs, CI; or the exact duplicate that stays)
-- [ ] the golden and the whole suite are green after every commit (`python3 tests/junit_runner.py -s tests -o reports/junit.xml`)
-- [ ] the Python line count under plugins/ and tools/ is below 4606
+- [x] each removed unit has a proof in its commit message (no caller in code, tests, hooks.json, skills, rules, docs, CI; or the exact duplicate that stays)
+- [x] the golden and the whole suite are green after every commit (`python3 tests/junit_runner.py -s tests -o reports/junit.xml`)
+- [x] the Python line count under plugins/ and tools/ is below 4606
 Test: python3 -m unittest tests.test_slim_golden -v
 Files: tools/check-setup.py, tools/map.py, plugins/aegisops-harness/scripts/aidlc_lib/commands.py
 
 ## T3: Report of what stays and why
 Blocked by: T2
 Covers: SLM-7, SLM-8
-- [ ] integrate.md lists, per deletion class, the lines removed with the proof, then the biggest remaining candidates with the reason each stays
+- [ ] report.md lists, per deletion class, the lines removed with the proof, then the biggest remaining candidates with the reason each stays
 - [ ] `git log --oneline origin/main..HEAD` shows one deletion class per commit
 Test: python3 tools/check-setup.py
-Files: docs/specs/slim-code/integrate.md
+Files: docs/specs/slim-code/report.md
