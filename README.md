@@ -94,7 +94,7 @@ The spec is the book's one-to-three-page shape (Goal, Context, Constraints, Acce
 
 Once per repository, by a person:
 
-1. **Pin the verify command.** `python3 <plugin>/scripts/aidlc.py config init --cmd "<full test suite>" --junit "<report glob>"` writes `.aidlc.json`. Keep the reports git-ignored and merge the file to the default branch: the gates read it from there, so a branch cannot swap its own exam.
+1. **Pin the verify command.** `python3 <plugin>/scripts/aidlc.py config init` reads the build and pins every kind of test (or `--cmd "<full test suite>" --junit "<report glob>"`) and writes `.aidlc.json`; an existing one is never edited by the agent. Keep the reports git-ignored and merge the file to the default branch: the gates read it from there, so a branch cannot swap its own exam.
 2. **Run the gate on pull requests.** After your own toolchain setup:
    ```yaml
    - uses: actions/checkout@v4

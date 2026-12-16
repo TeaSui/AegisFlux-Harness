@@ -5,6 +5,7 @@ from aidlc_lib.graph import *  # noqa: F401,F403
 from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
+from aidlc_lib import detect
 
 
 def quoted(text):
@@ -547,25 +548,57 @@ STACKS = {
 }
 
 
-def cmd_config(args):
-    """init: write the repository config (never overwrites)."""
-    root = repo_arg(args)
-    preset = STACKS[args.stack] if args.stack else {}
+def _auto_config(folder, args):
+    """No --cmd, --junit or --stack: read the build and pin every kind of test it has. (data, notes) or raise UsageError."""
+    stack = detect.stack_of(folder)
+    if stack is None:
+        raise UsageError('config init could not tell the stack (no build.gradle, pom.xml, package.json, go.mod, Cargo.toml, '
+                         'composer.json or pyproject.toml here): pass --stack, or --cmd and --junit')
+    if stack == 'java' and detect.build_file(folder)[0]:
+        plan = detect.gradle_plan(folder)
+        data = json.loads(json.dumps(CONFIG_SKELETON))
+        tiers = data['verify']['tiers']
+        tiers['fast'] = plan['fast']
+        if plan['slow']:
+            tiers['slow'] = plan['slow']
+        data['verify']['layers'] = plan['layers']
+        data['verify']['guardrails'] = plan['guardrails']
+        return data, [f'NOTE detected Gradle test tasks: {", ".join(plan["tasks"])}; every one is run '
+                      f'(fast: {plan["fast"]["cmd"].split(" && ")[0]}' +
+                      (f'; slow, only when fast is green: {plan["slow"]["cmd"]}' if plan['slow'] else '') + ').']
+    preset = STACKS[stack]
     for name in ('cmd', 'junit', *GUARDRAILS):
-        if getattr(args, name) is None and name in preset:
-            setattr(args, name, preset[name])
+        setattr(args, name, preset[name])
+    return None, [f'NOTE detected stack {stack}: the preset is a starting point: install {preset["needs"]}.']
+
+
+def cmd_config(args):
+    """init: write the repository config (never overwrites). With no --cmd, --junit or --stack it reads the build and
+    pins every kind of test it finds; an existing file is never touched."""
+    root = repo_arg(args)
     folder = (root / args.dir).resolve() if args.dir else root
     path = folder / CONFIG_NAME
     if path.exists():
-        raise UsageError(f'{path} already exists: edit it (in its own change, read by a person)')
-    if not args.cmd or not args.junit:
+        raise UsageError(f'{path} already exists and is not changed by an agent: it is edited by a person, in its own change')
+    preset = STACKS[args.stack] if args.stack else {}
+    auto_notes, data = [], None
+    if not (args.stack or args.cmd or args.junit):
+        data, auto_notes = _auto_config(folder, args)
+    for name in ('cmd', 'junit', *GUARDRAILS):
+        if getattr(args, name) is None and name in preset:
+            setattr(args, name, preset[name])
+    if data is None and (not args.cmd or not args.junit):
         raise UsageError('config init needs --cmd "<full test suite>" and --junit "<report glob>" '
                          '(or --junit "none — <reason>")')
-    data = json.loads(json.dumps(CONFIG_SKELETON))
-    data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
-    guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
-    if guardrails:
-        data['verify']['guardrails'] = guardrails
+    guardrails = {}
+    if data is None:
+        data = json.loads(json.dumps(CONFIG_SKELETON))
+        data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
+        guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
+        if guardrails:
+            data['verify']['guardrails'] = guardrails
+    else:
+        guardrails = data['verify']['guardrails']
     text = json.dumps(data, indent=2, ensure_ascii=False) + '\n'
     _, findings = parse_config(text, CONFIG_NAME)
     if failed(findings):
@@ -576,7 +609,8 @@ def cmd_config(args):
     absent = [name for name in GUARDRAILS if name not in guardrails]
     notes = [f'WARN guardrails not declared: {", ".join(absent)} (--lint, --secrets, --mutation: a tool the command '
              'runs, or "none — <reason>")'] if absent else []
-    if preset:
+    notes = auto_notes + notes
+    if preset and not auto_notes:
         notes.insert(0, f'NOTE stack {args.stack} is a starting point: install {preset["needs"]}; edit the command '
                         '(scope mutation testing to what you can afford) before merging it.')
     return 0, {'path': rel, 'config': data}, [

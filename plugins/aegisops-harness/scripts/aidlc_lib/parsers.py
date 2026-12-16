@@ -240,6 +240,11 @@ def load_config(repo, folders):
                                  'init.defaultBranch there): run `git remote set-head origin -a` so that the config '
                                  'is read from it, not from this branch'))
         source = 'onboarding'
+    from aidlc_lib import detect
+    missing = detect.unpinned_gradle_tasks(folder, [config.get('cmd') or '', (config.get('slow') or {}).get('cmd') or ''])
+    if missing and not failed(findings):
+        findings.append(warn(f'{rel} does not run the Gradle test task(s) {", ".join(missing)} that the build declares: '
+                             'those tests are never verified. A person adds them to the file (an agent does not edit it)'))
     config.update(source=source, ref=trusted, dir=folder, label=rel, findings=findings)
     return config
 
