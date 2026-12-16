@@ -45,6 +45,16 @@ class AutoDetectTest(Base):
         _, findings = aidlc.parse_config((self.repo / '.aidlc.json').read_text(), '.aidlc.json')
         self.assertEqual([m for lv, m in findings if lv == 'FAIL'], [])
 
+    def test_cad_12_a_missing_tool_comes_with_how_to_install_it(self):
+        self.write('build.gradle', GRADLE)
+        with mock.patch('shutil.which', return_value=None):
+            code, out, err = self.cli('config', 'init')
+        self.assertEqual(code, 0, err)
+        self.assertIn('SUGGEST mutation: add the Gradle plugin', out)
+        self.assertIn('SUGGEST secrets: install gitleaks', out)
+        self.assertNotIn('SUGGEST lint', out)
+        self.assertIn('run `config init` again', out)
+
     def test_cad_3_pitest_and_gitleaks_on_hand_go_in_the_command(self):
         self.write('build.gradle', GRADLE + "plugins { id 'info.solidsoft.pitest' }\n")
         with mock.patch('shutil.which', return_value='/usr/bin/gitleaks'):

@@ -563,7 +563,11 @@ def _auto_config(folder, args):
             tiers['slow'] = plan['slow']
         data['verify']['layers'] = plan['layers']
         data['verify']['guardrails'] = plan['guardrails']
-        return data, [f'NOTE detected Gradle test tasks: {", ".join(plan["tasks"])}; every one is run '
+        suggest = [f'SUGGEST {hint}' for hint in plan['suggest']]
+        if suggest:
+            suggest.append('SUGGEST ask the user to install what is missing, then delete this uncommitted file and run '
+                           '`config init` again: the file is not edited once it exists')
+        return data, suggest + [f'NOTE detected Gradle test tasks: {", ".join(plan["tasks"])}; every one is run '
                       f'(fast: {plan["fast"]["cmd"].split(" && ")[0]}' +
                       (f'; slow, only when fast is green: {plan["slow"]["cmd"]}' if plan['slow'] else '') + ').']
     preset = STACKS[stack]

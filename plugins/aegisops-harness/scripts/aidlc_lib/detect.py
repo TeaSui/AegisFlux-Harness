@@ -19,6 +19,13 @@ MARKERS = (('java', ('build.gradle', 'build.gradle.kts', 'pom.xml')), ('node', (
            ('rust', ('Cargo.toml',)), ('php', ('composer.json',)), ('python', ('pyproject.toml', 'requirements.txt', 'setup.py')))
 
 
+SUGGEST = {
+    'spotless': "lint: add the Gradle plugin `id 'com.diffplug.spotless' version '<latest>'` to build.gradle",
+    'pitest': "mutation: add the Gradle plugin `id 'info.solidsoft.pitest' version '<latest>'` to build.gradle",
+    'gitleaks': 'secrets: install gitleaks (`brew install gitleaks`, or the release binary on Linux)',
+}
+
+
 def build_file(folder):
     for name in GRADLE_FILES:
         path = os.path.join(str(folder), name)
@@ -77,7 +84,9 @@ def gradle_plan(folder):
             'guardrails': {'lint': lint or reason('spotless'),
                            'secrets': secrets or 'none — gitleaks is not installed here',
                            'mutation': mutation or reason('pitest')},
-            'tasks': tasks}
+            'tasks': tasks,
+            'suggest': [hint for hint, present in ((SUGGEST['spotless'], lint), (SUGGEST['pitest'], mutation),
+                                                    (SUGGEST['gitleaks'], secrets)) if not present]}
 
 
 def unpinned_gradle_tasks(folder, commands):
