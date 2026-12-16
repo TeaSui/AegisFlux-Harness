@@ -7,7 +7,6 @@
 Sources: skills/*/SKILL.md and agents/*.md frontmatter. COMMANDS and SUPPORT below are the only
 hand-kept grouping; check-setup fails when a skill is in neither.
 """
-import json
 import pathlib
 import re
 import sys

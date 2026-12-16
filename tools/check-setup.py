@@ -6,7 +6,6 @@ plugin, also warns about repository setup that hides instructions or docs from
 worktrees and agents. Those warnings never change the status."""
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import shutil
