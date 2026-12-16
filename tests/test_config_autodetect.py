@@ -130,6 +130,10 @@ class InstallTest(Base):
         self.assertIn('spotlessCheck test', verify['tiers']['fast']['cmd'])
         self.assertIn('gitleaks dir', verify['tiers']['fast']['cmd'])
         self.assertEqual(verify['tiers']['slow']['cmd'], './gradlew pitest')
+        self.assertTrue(verify['tiers']['slow']['junit'].startswith('none — pitest'))
+        self.assertIn('mutationThreshold = 50', build)
+        _, findings = aidlc.parse_config((self.repo / '.aidlc.json').read_text(), '.aidlc.json')
+        self.assertEqual([m for lv, m in findings if lv == 'FAIL'], [])
         self.assertEqual(verify['guardrails'], {'lint': 'spotlessCheck', 'secrets': 'gitleaks', 'mutation': 'pitest'})
         self.assertIn(['/x/brew', 'install', 'gitleaks'], self.calls)
 

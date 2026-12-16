@@ -113,7 +113,7 @@ def ensure_tools(folder, plan, timeout=600):
                 lines.append(f"    junit5PluginVersion = '{junit5}'")
             if package:
                 lines.append(f"    targetClasses = ['{package}.*']")
-            return '\n'.join(lines + ['    timestampedReports = false', '}', ''])
+            return '\n'.join(lines + ['    timestampedReports = false', '    mutationThreshold = 50', '}', ''])
         ok, why = _add_plugin(folder, 'info.solidsoft.pitest', _versions('pitest-plugin'), block, timeout)
         (installed.append('pitest') if ok else problems.append(f'pitest was not added: {why}'))
     return installed, problems

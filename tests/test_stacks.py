@@ -28,6 +28,17 @@ class StackPresetTest(Base):
             _, findings = aidlc.parse_config((self.repo / '.aidlc.json').read_text(), '.aidlc.json')
             self.assertEqual([m for lv, m in findings if lv in ('FAIL', 'WARN')], [], stack)
 
+    def test_every_preset_runs_mutation_in_the_slow_tier_only(self):
+        for stack in STACKS:
+            (self.repo / '.aidlc.json').unlink(missing_ok=True)
+            code, payload = self.init('--stack', stack)
+            self.assertEqual(code, 0, (stack, payload))
+            tiers = payload['config']['verify']['tiers']
+            tool = payload['config']['verify']['guardrails']['mutation']
+            self.assertNotIn(tool, tiers['fast']['cmd'], stack)
+            self.assertIn(tool, tiers['slow']['cmd'], stack)
+            self.assertTrue(tiers['slow']['junit'].startswith('none —'), stack)
+
     def test_a_preset_names_the_tools_to_install(self):
         code, out, err = self.cli('config', 'init', '--stack', 'rust')
         self.assertEqual(code, 0, err)
