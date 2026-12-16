@@ -130,18 +130,25 @@ class InstallTest(Base):
         self.assertIn('spotlessCheck test', verify['tiers']['fast']['cmd'])
         self.assertIn('gitleaks dir', verify['tiers']['fast']['cmd'])
         self.assertEqual(verify['tiers']['slow']['cmd'], './gradlew pitest')
+        self.assertTrue(verify['tiers']['slow']['junit'].startswith('none — pitest'))
+        self.assertIn('mutationThreshold = 50', build)
+        _, findings = aidlc.parse_config((self.repo / '.aidlc.json').read_text(), '.aidlc.json')
+        self.assertEqual([m for lv, m in findings if lv == 'FAIL'], [])
         self.assertEqual(verify['guardrails'], {'lint': 'spotlessCheck', 'secrets': 'gitleaks', 'mutation': 'pitest'})
         self.assertIn(['/x/brew', 'install', 'gitleaks'], self.calls)
 
-    def test_cad_14_a_plugin_gradle_refuses_is_put_back_and_said_aloud(self):
+    def test_cad_14_an_install_that_fails_writes_no_file_and_says_why(self):
         original = (self.repo / 'build.gradle').read_text()
         with mock.patch('aidlc_lib.install._run', self.fake_run(code=1)), mock.patch('shutil.which', return_value=None):
             code, out, err = self.cli('config', 'init')
-        self.assertEqual(code, 0, err)
+        self.assertNotEqual(code, 0)
         self.assertEqual((self.repo / 'build.gradle').read_text(), original)
-        self.assertIn('WARN spotless was not added', out)
-        self.assertIn('WARN gitleaks could not be installed', out)
-        self.assertIn('SUGGEST', out)
+        self.assertFalse((self.repo / '.aidlc.json').exists())
+        text = out + err
+        self.assertIn('wrote nothing', text)
+        self.assertIn('spotless was not added', text)
+        self.assertIn('gitleaks could not be installed', text)
+        self.assertIn('--no-install', text)
 
 
 class ConfigGuardTest(Base):

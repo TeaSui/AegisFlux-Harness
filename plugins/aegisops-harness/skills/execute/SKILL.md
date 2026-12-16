@@ -14,6 +14,7 @@ argument-hint: "[spec slug]"
    - Invoke `aegisops-harness:test-driven-development`.
    - Write the failing test named with the criterion ID it proves. The engine finds the ID as the token `RFD-1` in the test's text, or as an identifier `test_rfd_1_…`: Java `@DisplayName("RFD-1 …")`; JS `it('RFD-1 …')`; Go `t.Run("RFD-1 …", …)` or `TestRFD_1_…`; Rust `fn test_rfd_1_…` (inline `#[cfg(test)]` counts); PHP `test_rfd_1_…`, never `testRfd1`; Python `test_rfd_1_…`.
    - Run it with the task's `Test:` command (narrowed to the new test, never the full suite), see it fail for the expected reason, make it pass, run it again green, refactor. The code follows `.claude/rules/`. The full suite runs once, at `verify`.
+   - **No mutation testing here**, by a tool or by hand (no `sed` flip of the code to see a test go red): it is the slow tier of `.aidlc.json` and runs once, at `verify`. A test that cannot go red because the behavior already exists: show it failing against the code as it was before the change (`${CLAUDE_PLUGIN_ROOT}/references/tdd-edge-cases.md`), or say it is a gap.
    - Tick each done check (`- [ ]` to `- [x]`) once a test shows it. The task is done when all its checks are ticked; `aidlc next <f>` lists the next.
    - Commit after each task. Never tick the spec's acceptance criteria: the engine does at `advance ... verified`.
 4. **Subagents** only for read-heavy or independent work (a wide search, a lookup). You read what they return and check the diff; never delegate the decision of what to build.

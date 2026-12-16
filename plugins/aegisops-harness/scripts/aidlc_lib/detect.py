@@ -79,7 +79,9 @@ def gradle_plan(folder):
         layers[t.lower()] = {'pattern': pattern, 'tier': 'slow'} if t in slow else pattern
     reason = lambda tool: f'none — {tool} is not set up in {build_file(folder)[0]}'
     return {'fast': {'cmd': fast_cmd, 'junit': 'build/test-results/**/*.xml'},
-            'slow': {'cmd': ' '.join(['./gradlew'] + slow_tasks), 'junit': 'build/test-results/**/*.xml'} if slow_tasks else None,
+            'slow': {'cmd': ' '.join(['./gradlew'] + slow_tasks),
+                     'junit': 'build/test-results/**/*.xml' if slow else 'none — pitest judges by its exit code (mutationThreshold) '
+                              'and writes no JUnit report'} if slow_tasks else None,
             'layers': layers,
             'guardrails': {'lint': lint or reason('spotless'),
                            'secrets': secrets or 'none — gitleaks is not installed here',

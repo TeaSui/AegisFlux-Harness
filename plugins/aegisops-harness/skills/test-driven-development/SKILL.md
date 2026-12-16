@@ -8,7 +8,7 @@ user-invocable: false
 
 **Hard rule:** red, green, refactor. Before any production edit, run the new test in this session and show it failing for the expected reason: it fails, not errors; the behavior is missing, not a typo. A written but unrun test is not evidence. If tests cannot run in this repository, say so and name the check that stands in.
 
-No hook enforces this (a hook cannot tell a change that needs a test from docs, config or a refactor under coverage). `verify` does: the pinned suite needs a passing test per criterion, and the `mutation` guardrail catches tests that stay green without the change.
+No hook enforces this (a hook cannot tell a change that needs a test from docs, config or a refactor under coverage). `verify` does: the pinned suite needs a passing test per criterion, and the `mutation` guardrail catches tests that stay green without the change. Mutation testing runs only there, in the slow tier; never run it, or flip the code by hand to fake a red, inside this loop.
 
 ## Evidence per change
 
