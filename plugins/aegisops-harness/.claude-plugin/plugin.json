@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "aegisops-harness",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "description": "Slash-command driven backend lifecycle for Claude Code: specify → plan → execute → verify → integrate → learn (the book's loop), with two approvals, a pinned verify command, three test runs per task and aidlc ci as a required status check. /aegisops-harness:fix for bug fixes without a spec.",
   "author": {
     "name": "Tea Nguyen",

@@ -61,6 +61,7 @@ Setup for the last row, once per repository: `aidlc config init` (pins the verif
 | Hook | Fires on | Effect |
 |---|---|---|
 | `hooks/spec-guard.py` | Edit / Write | an approved spec.md or plan.md is not edited in place: ask the user, `advance --back`, then approve again (ticking a box and the Learn amendment pass) |
+| `hooks/config-guard.py` | Edit / Write | an existing `.aidlc.json` is not edited by the agent: a person changes it, in its own commit |
 | `hooks/security-gate.py` | git commit / push (any spelling) | blocked while gitleaks finds a secret |
 | `hooks/integrate-gate.py` | merging a PR (gh, API call or GitHub MCP) | blocked until the branch's spec passes the `integrated` gate |
 | `hooks/integrate-gate.py` | aidlc approve | the model cannot record a person's approval: it needs the user's own /aegisops-harness:approve (or a request that delegated the decisions) |

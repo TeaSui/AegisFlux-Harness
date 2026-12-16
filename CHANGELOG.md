@@ -1,5 +1,15 @@
 # Changelog
 
+## 10.1.0 — 2026-12-16
+
+### Added
+- **`aidlc config init` with no flags reads the build.** For Gradle it pins every `Test` task the build declares (`test`, `cucumber`, `integrationTest`, ...): names matching integration/perf/load/e2e/mutation go to the slow tier, the rest to the fast one, one layer per task. A lint, mutation or secrets tool the build lacks is installed first (`brew install gitleaks`; the spotless and pitest Gradle plugins added to `build.gradle`, newest release first, an older one when `./gradlew testClasses` fails, the edit put back when none works), so the pinned suite runs it. What could not be installed is waived with the reason and printed as `WARN`/`SUGGEST`. `--no-install` skips it. Other stacks start from their preset; an unknown stack is refused.
+- **`hooks/config-guard.py`**: an existing `.aidlc.json` is not edited by the agent (Edit/Write/MultiEdit); a person changes it. Off with `AEGISOPS_HARNESS_CONFIG_GUARD=off`.
+- A Gradle test task that no tier's command runs is a WARN each time the config loads, so `verify` and `ci` say which tests are never run.
+
+### Changed
+- The verify skill no longer tells the agent to edit the preset and scope mutation testing down: the config is written as detected, and a gap in an existing one is reported to the user.
+
 ## 10.0.0 — 2026-12-13
 
 ### Changed
