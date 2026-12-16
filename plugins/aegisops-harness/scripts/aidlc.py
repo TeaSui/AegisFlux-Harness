@@ -84,6 +84,7 @@ def build_parser():
     for name, what in (('lint', 'the linter or type check'), ('secrets', 'the secrets scan'),
                        ('mutation', 'mutation testing on the touched files')):
         config.add_argument('--' + name, help=f'{what} the command runs (a token in --cmd), or "none — <reason>"')
+    config.add_argument('--no-install', action='store_true', help='with no other flag: do not install a missing lint, mutation or secrets tool')
     config.add_argument('--dir', help='a service folder with its own docs/specs/ (default: the repository root)')
     approve = add('approve', cmd_approve, 'spec')
     approve.add_argument('--by', help='the approver (default: git user.name)')

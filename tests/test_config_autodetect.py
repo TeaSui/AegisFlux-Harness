@@ -26,7 +26,7 @@ class AutoDetectTest(Base):
     def test_cad_1_gradle_with_every_test_task_pins_them_all(self):
         self.write('build.gradle', GRADLE)
         with mock.patch('shutil.which', return_value=None):
-            code, payload = self.init()
+            code, payload = self.init('--no-install')
         self.assertEqual(code, 0, payload)
         verify = payload['config']['verify']
         self.assertEqual(verify['tiers']['fast']['cmd'], './gradlew spotlessCheck test cucumber')
@@ -37,7 +37,7 @@ class AutoDetectTest(Base):
     def test_cad_2_a_tool_the_build_lacks_is_waived_with_the_reason_not_invented(self):
         self.write('build.gradle', GRADLE)
         with mock.patch('shutil.which', return_value=None):
-            _, payload = self.init()
+            _, payload = self.init('--no-install')
         guardrails = payload['config']['verify']['guardrails']
         self.assertEqual(guardrails['lint'], 'spotlessCheck')
         self.assertTrue(guardrails['mutation'].startswith('none — pitest'))
@@ -48,7 +48,7 @@ class AutoDetectTest(Base):
     def test_cad_12_a_missing_tool_comes_with_how_to_install_it(self):
         self.write('build.gradle', GRADLE)
         with mock.patch('shutil.which', return_value=None):
-            code, out, err = self.cli('config', 'init')
+            code, out, err = self.cli('config', 'init', '--no-install')
         self.assertEqual(code, 0, err)
         self.assertIn('SUGGEST mutation: add the Gradle plugin', out)
         self.assertIn('SUGGEST secrets: install gitleaks', out)
@@ -58,7 +58,7 @@ class AutoDetectTest(Base):
     def test_cad_3_pitest_and_gitleaks_on_hand_go_in_the_command(self):
         self.write('build.gradle', GRADLE + "plugins { id 'info.solidsoft.pitest' }\n")
         with mock.patch('shutil.which', return_value='/usr/bin/gitleaks'):
-            _, payload = self.init()
+            _, payload = self.init('--no-install')
         verify = payload['config']['verify']
         self.assertIn('gitleaks dir', verify['tiers']['fast']['cmd'])
         self.assertEqual(verify['tiers']['slow']['cmd'], './gradlew integrationTest pitest')
@@ -90,6 +90,58 @@ class AutoDetectTest(Base):
         self.assertEqual(len(warns), 1, config['findings'])
         self.assertIn('cucumber', warns[0])
         self.assertIn('integrationTest', warns[0])
+
+
+class InstallTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.write('build.gradle', "plugins {\n    id 'java'\n}\n")
+        self.write('gradlew', '#!/bin/sh\n')
+        self.write('src/main/java/com/acme/shop/api/App.java', 'class App {}\n')
+        self.calls = []
+        patch = mock.patch('aidlc_lib.install.latest', side_effect=lambda name: '9.9.9')
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def fake_run(self, code=0):
+        def run(argv, cwd, timeout):
+            self.calls.append(argv)
+            return code, ''
+        return run
+
+    def test_cad_13_missing_tools_are_installed_and_run_in_the_suite(self):
+        state = {'tools': set()}
+
+        def brew(argv, cwd, timeout):
+            self.calls.append(argv)
+            if argv[:2] == ['/x/brew', 'install']:
+                state['tools'].add('gitleaks')
+            return 0, ''
+        which = lambda name: '/x/' + name if name == 'brew' or name in state['tools'] else None
+        with mock.patch('aidlc_lib.install._run', brew), mock.patch('shutil.which', side_effect=which):
+            code, payload = self.cli_json('config', 'init')
+        self.assertEqual(code, 0, payload)
+        build = (self.repo / 'build.gradle').read_text()
+        self.assertIn("id 'com.diffplug.spotless' version", build)
+        self.assertIn("id 'info.solidsoft.pitest' version", build)
+        self.assertIn("targetClasses = ['com.acme.shop.*']", build)
+        self.assertIn("pitestVersion = '9.9.9'", build)
+        verify = payload['config']['verify']
+        self.assertIn('spotlessCheck test', verify['tiers']['fast']['cmd'])
+        self.assertIn('gitleaks dir', verify['tiers']['fast']['cmd'])
+        self.assertEqual(verify['tiers']['slow']['cmd'], './gradlew pitest')
+        self.assertEqual(verify['guardrails'], {'lint': 'spotlessCheck', 'secrets': 'gitleaks', 'mutation': 'pitest'})
+        self.assertIn(['/x/brew', 'install', 'gitleaks'], self.calls)
+
+    def test_cad_14_a_plugin_gradle_refuses_is_put_back_and_said_aloud(self):
+        original = (self.repo / 'build.gradle').read_text()
+        with mock.patch('aidlc_lib.install._run', self.fake_run(code=1)), mock.patch('shutil.which', return_value=None):
+            code, out, err = self.cli('config', 'init')
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.repo / 'build.gradle').read_text(), original)
+        self.assertIn('WARN spotless was not added', out)
+        self.assertIn('WARN gitleaks could not be installed', out)
+        self.assertIn('SUGGEST', out)
 
 
 class ConfigGuardTest(Base):

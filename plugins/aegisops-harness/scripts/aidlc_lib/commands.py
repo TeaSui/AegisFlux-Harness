@@ -5,7 +5,7 @@ from aidlc_lib.graph import *  # noqa: F401,F403
 from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
-from aidlc_lib import detect
+from aidlc_lib import detect, install
 
 
 def quoted(text):
@@ -556,6 +556,11 @@ def _auto_config(folder, args):
                          'composer.json or pyproject.toml here): pass --stack, or --cmd and --junit')
     if stack == 'java' and detect.build_file(folder)[0]:
         plan = detect.gradle_plan(folder)
+        installed, problems = ([], [])
+        if not args.no_install:
+            installed, problems = install.ensure_tools(folder, plan)
+            if installed:
+                plan = detect.gradle_plan(folder)  # the command now runs what was just installed
         data = json.loads(json.dumps(CONFIG_SKELETON))
         tiers = data['verify']['tiers']
         tiers['fast'] = plan['fast']
@@ -563,10 +568,11 @@ def _auto_config(folder, args):
             tiers['slow'] = plan['slow']
         data['verify']['layers'] = plan['layers']
         data['verify']['guardrails'] = plan['guardrails']
-        suggest = [f'SUGGEST {hint}' for hint in plan['suggest']]
-        if suggest:
-            suggest.append('SUGGEST ask the user to install what is missing, then delete this uncommitted file and run '
-                           '`config init` again: the file is not edited once it exists')
+        suggest = [f'INSTALLED {name}' for name in installed] + [f'WARN {line}' for line in problems]
+        if problems or (args.no_install and plan['suggest']):
+            suggest += [f'SUGGEST {hint}' for hint in plan['suggest']]
+            suggest.append('SUGGEST install what is missing, then delete this uncommitted file and run `config init` '
+                           'again: the file is not edited once it exists')
         return data, suggest + [f'NOTE detected Gradle test tasks: {", ".join(plan["tasks"])}; every one is run '
                       f'(fast: {plan["fast"]["cmd"].split(" && ")[0]}' +
                       (f'; slow, only when fast is green: {plan["slow"]["cmd"]}' if plan['slow'] else '') + ').']
