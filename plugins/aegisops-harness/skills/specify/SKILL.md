@@ -6,12 +6,24 @@ argument-hint: "[feature request | pasted spec]"
 
 # Stage 1: specify
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`. Input: `$ARGUMENTS`, else the request in the conversation. A spec says what we build, what must not break and what done looks like: one to three pages, no technology choices, file paths or code (except what an interface fixes). Read `.claude/rules/` first (`aidlc rules init` writes it when missing): its rules and incidents are Constraints.
+## Inputs
 
-1. **Interfaces first.** List each interface the request provides or consumes (HTTP/RPC API, event, shared schema) and find its contract in the repository, the linked sources or Atlassian Rovo (search, then fetch). Record each once under Context: what it is, where its contract lives. No source: ask in rounds (step 3) until you are 99% sure of its source and every endpoint, path, topic and field; stop until answered; never assume.
+`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`.
+
+Use `$ARGUMENTS` or the request in the conversation. A spec says what we build, what must not break and what done looks like: one to three pages, no technology choices, file paths or code (except what an interface fixes). Read `.claude/rules/` first (`aidlc rules init` writes it when missing): its rules and incidents are Constraints.
+
+## Steps
+
+1. **Identify interfaces.** List every HTTP or RPC API, event and shared schema the request provides or consumes.
+   - Find contracts in the repository, linked sources or Atlassian Rovo (search, then fetch). Record each interface and source once under Context.
+   - Use step 3 to resolve missing endpoints, paths, topics and fields. Stop until the source and contract are clear.
 2. **Folder.** `aidlc init <feature> --key <KEY>` (kebab-case slug; 2-6 capitals unused by other specs). README `security:` is `required`, or `not-applicable — <reason>` when no trust boundary is touched (PII, auth, money, a new external surface or vendor, a secret path).
-3. **Interview, then draft.** `aidlc init` leaves a spec skeleton: draft nothing until the rounds end. A pasted spec in the template is saved as it is once its gaps are closed; the confidence check still runs on it, with rounds only for the gaps it shows. Delegated input ("do not ask", "end to end") skips the rounds: each `no` below becomes an `Assumption:`.
-   Otherwise read the code and docs, list the open questions (goal, trade-offs, edge cases, failure modes, concurrency, constraints, non-goals) and answer each from files, then Rovo. Ask the user the rest in rounds: one `AskUserQuestion` call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`. Repeat until you are 99% sure every later stage can finish without asking the user; a round with nothing new ends the loop.
+3. **Interview, then draft.** `aidlc init` leaves a spec skeleton: draft nothing until the rounds end.
+   - A pasted spec in the template is saved as it is once its gaps are closed; the confidence check still runs on it, with rounds only for the gaps it shows.
+   - Delegated input ("do not ask", "end to end") skips the rounds: each `no` below becomes an `Assumption:`.
+   - Otherwise read the code and docs, list the open questions (goal, trade-offs, edge cases, failure modes, concurrency, constraints, non-goals) and answer each from files, then Rovo. Ask the user the rest in rounds: one `AskUserQuestion` call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`.
+     Repeat until you are 99% sure every later stage can finish without asking the user; a round with nothing new ends the loop.
+
    **Confidence, each item yes from the files and answers (a no is a question):**
    - every criterion is testable alone and names its test or check;
    - every interface has a source contract, and every value a call needs (host or config property, auth, timeout) is known;
@@ -20,13 +32,26 @@ argument-hint: "[feature request | pasted spec]"
    - every risk, money or regulatory rule has an owner's answer, and the security controls are decided.
 
    For each later stage, ask what it would have to ask, and ask it now.
-   Then draft. What the user left to you, or no file settles, is `Assumption: <it> (source: <where> | no source)` under Context. Anything you add that the request did not say (assumption, Non-Goal, constraint) carries `(added)`: a review may not use it to clear a finding. Sections: Goal (1-2 sentences), Context, Constraints (`### Security` for a trust boundary), Acceptance Criteria (`- [ ] KEY-n: … Test: <class, command or check>`; `(Verify: check|manual|none — <reason>)` where a test cannot prove it), Non-Goals. A risky change (money, data, security, external integration) adds failure-mode, concurrency, observability and rollback criteria.
+   Then draft. What the user left to you, or no file settles, is `Assumption: <it> (source: <where> | no source)` under Context. Anything you add that the request did not say (assumption, Non-Goal, constraint) carries `(added)`: a review may not use it to clear a finding.
+   - Sections: Goal (1-2 sentences), Context, Constraints (`### Security` for a trust boundary), Acceptance Criteria (`- [ ] KEY-n: … Test: <class, command or check>`; `(Verify: check|manual|none — <reason>)` where a test cannot prove it), Non-Goals.
+   - A risky change (money, data, security, external integration) adds failure-mode, concurrency, observability and rollback criteria.
 4. **Security.** On a trust boundary write `### Security` under Constraints: assets, threats, and numbered testable controls (`SEC-1`, `SEC-2`, …) that say what must be true. The reviewer walks `references/security-review/checklist.md` against them. A choice you cannot settle from the files is a question in step 3.
-5. **Approval stop**, alone or inside `/aegisops-harness:aidlc`. A change the user asks for here is one more round. Then ask `Approve spec <feature> as written?`, apply their choices, and run `aidlc approve <feature>` (their `Approve` answer or typed `/aegisops-harness:approve <feature>` lets it through; nothing else records it). Delegated input: `aidlc approve <feature> --delegated`. Then `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
+5. **Approval stop**, alone or inside `/aegisops-harness:aidlc`. A change the user asks for here is one more round.
+   - Ask `Approve spec <feature> as written?`. Apply their choices and run `aidlc approve <feature>` (their `Approve` answer or typed `/aegisops-harness:approve <feature>` lets it through; nothing else records it).
+   - Delegated input: `aidlc approve <feature> --delegated`.
+   - After approval, run `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
+
+## Stop conditions
+
+Wait for missing interface contracts at step 1 and approval at step 5. Return to the questions if an answer changes the scope.
+
+## Output
+
+Leave `README.md` and `spec.md` under `docs/specs/<slug>/`. Report assumptions and the `specified` gate result.
 
 Next: `/aegisops-harness:plan`.
 
-## Format
+### Format
 
 Spec folder: `README.md` (state), `spec.md`, `plan.md`, `tasks.md`, `review.md`, `integrate.md`, `learn.md`; `risks.md`, `rollback.md`, `adr.md` are optional. README frontmatter:
 
@@ -66,4 +91,9 @@ SEC-1: a refund carries an idempotency key. SEC-2: amount <= captured.
 - Partial refunds.
 ```
 
-Criteria are checkboxes `- [ ] KEY-n: …` or a numbered list (item n is KEY-n, the book's shape), each testable alone, naming its test or check; one may end `(Verify: check|manual|none — <reason>)`, default `test`; with several kinds of test in the repository, `(Verify: test unit+feature)` names the layers that must each pass: the ones `verify.layers` declares in `.aidlc.json`, or, none yet, propose them (`${CLAUDE_PLUGIN_ROOT}/references/verify-config.md`). Leave every box `[ ]`: the engine ticks the `Verify: test` criteria at `advance ... verified`, never by hand before then. Numbered criteria are never ticked; their proof is the JUnit test per `Verify: test` criterion plus the task's `Covers:` and checkbox.
+### Acceptance criteria
+
+- Write one testable behavior per checkbox (`- [ ] KEY-n: …`) or numbered item (item n maps to KEY-n). Name its test or check.
+- Verification defaults to `test`. For an exception, append `(Verify: check|manual|none — <reason>)`.
+- For multiple test layers, `(Verify: test unit+feature)` requires a pass in each. Use `verify.layers` in `.aidlc.json` or propose missing layers using `${CLAUDE_PLUGIN_ROOT}/references/verify-config.md`.
+- Leave every box open. The engine ticks `Verify: test` criteria at `advance ... verified`. Numbered criteria use JUnit evidence, the task's `Covers:` and its done check.

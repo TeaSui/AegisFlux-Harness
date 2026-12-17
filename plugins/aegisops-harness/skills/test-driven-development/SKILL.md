@@ -1,16 +1,22 @@
 ---
 name: test-driven-development
-description: "Red-green-refactor before any production code: run the new test, see it fail for the expected reason, then make it pass. Invoked by build and fix."
+description: "Red-green-refactor before any production code: run the new test, see it fail for the expected reason, then make it pass. Invoked by execute and fix."
 user-invocable: false
 ---
 
 # Test-Driven Development
 
-**Hard rule:** red, green, refactor. Before any production edit, run the new test in this session and show it failing for the expected reason: it fails, not errors; the behavior is missing, not a typo. A written but unrun test is not evidence. If tests cannot run in this repository, say so and name the check that stands in.
+## Inputs
 
-No hook enforces this (a hook cannot tell a change that needs a test from docs, config or a refactor under coverage). `verify` does: the pinned suite needs a passing test per criterion, and the `mutation` guardrail catches tests that stay green without the change.
+Use the behavior, its acceptance criterion and the narrow `Test:` command from Execute or the bug report from Fix.
 
-## Evidence per change
+## Steps
+
+**Hard rule:** red, green, refactor. Before any production edit, run the new test in this session and show it failing for the expected reason: it fails, not errors; the behavior is missing, not a typo. A written but unrun test is not evidence.
+
+No hook enforces the order of edits. At `verify` the pinned suite checks each test criterion. Mutation testing, when configured, detects tests that survive changes to the behavior.
+
+### Evidence per change
 
 | Change | Evidence |
 |---|---|
@@ -20,11 +26,14 @@ No hook enforces this (a hook cannot tell a change that needs a test from docs, 
 
 Untested code you change gets tests for the behavior you touch. A check that cannot run is named as a gap with the best evidence used instead; never report a skipped check as passed.
 
-## Seams
+### Seams
 
-Test at seams: the public interface where behavior is observed. Use the seams the spec or plan names (no spec: the highest existing seam, else the fewest new ones, ideally one; say which in one line). Never test internals or private methods; verify through the interface, not a side channel such as querying the database. Expected values come from the story or a worked example, never recomputed the way the code does. One vertical slice at a time: one test, one implementation, repeat; never all tests first. With a spec, name each test with its story ID (`RFD-3`) and use the glossary's terms.
+- Use the public interface named in the spec or plan. Without one, choose the highest existing seam or the fewest new ones. State the choice in one line.
+- Observe results through that interface. Avoid private methods and side channels such as database queries.
+- Derive expectations from the story or a worked example. Repeating the implementation's calculation can hide the same mistake.
+- Work on one behavior at a time. When a spec exists, use its terms and include the criterion ID (`RFD-3`) in the test name.
 
-## Cycle
+### Cycle
 
 Three runs per change: red and green on the new test only (the task's `Test:` command, narrowed to it), then the full suite once at `verify`. Never the full suite in this loop.
 
@@ -34,13 +43,17 @@ Three runs per change: red and green on the new test only (the task's `Test:` co
 4. **Verify green:** this test and the others pass, output clean. A failure means fix the code, not the test.
 5. **Refactor** on green only, adding no behavior. Then the next failing test.
 
-Cannot see how to test it: write the wished-for API and the assertion first. Ask the user only when the expected behavior is theirs to decide, listing the approaches tried.
-
-## Edge cases
+### Edge cases
 
 Implementation already written before the test, or mocks that outweigh the test: `${CLAUDE_PLUGIN_ROOT}/references/tdd-edge-cases.md`. In short: write the test from the requirement and show it failing against the pre-change behavior; assert real behavior, never that a mock was called.
 
-## Done when
+## Stop conditions
+
+If the test seam is unclear, sketch the desired API and assertion first. Ask the user only when the expected behavior is theirs to decide, listing the approaches tried.
+
+If tests cannot run, name the missing check and the evidence that stands in.
+
+## Output
 
 - Every new or changed behavior has a test seen failing for the right reason, then passing; edge cases and error paths are covered.
 - Applicable checks pass; skipped ones are named; new failures and warnings are investigated and pre-existing ones told apart.

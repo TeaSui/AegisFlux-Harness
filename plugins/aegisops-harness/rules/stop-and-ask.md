@@ -1,4 +1,13 @@
 # Stop and ask
-- **Stop, show the diff and ask** when: the same failure happened three times; a change deletes data or needs a migration; code contradicts the spec; a diff touches migrations, auth, payments, infra, CI files or destructive SQL. Why: each is hard to undo or someone else's decision. Instead of a fourth attempt, say what you tried.
-- **A trust boundary is PII, auth, money, a new external surface or vendor, or a secret path.** A new decision there is a feature (`/aegisops-harness:aidlc`), not a fix. Why: it needs a threat model and an approval, which a fix has none of.
-- **An interface with no source contract: ask until you know its source and every field.** Why: an assumed endpoint or field passes your tests and fails in production. Instead of guessing, stop until it is supplied.
+
+- **Stop after three failures at one cause, a spec conflict or a high-risk change.**
+  - Why — Data deletion, migrations, auth, payments, infra, CI files, destructive SQL and conflicts with the spec require an owner decision.
+  - How — Show the diff and attempts. Ask before continuing.
+
+- **Treat a new trust decision as a feature.**
+  - Why — PII, auth, money, secrets and new external surfaces or vendors need threat modeling and approval.
+  - How — Use the `aidlc` workflow for the decision.
+
+- **Resolve missing interface contracts first.**
+  - Why — Guessed endpoints and fields can pass local tests.
+  - How — Ask until the source and every field are known.

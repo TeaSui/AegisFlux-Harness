@@ -4,7 +4,7 @@
 
 Codex installation, hooks, migration, and runtime limits: [CODEX.md](CODEX.md). Claude Code remains supported through its existing plugin manifest and marketplace.
 
-[How it works (one page)](HOW-IT-WORKS.md) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
+[How it works (one page)](HOW-IT-WORKS.md) · [Authoring formats](CONTRIBUTING.md#authoring-formats) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
 
 A workflow starts when you run one of its commands. The skills are model-invocable (their one-line descriptions are in every session): `aidlc` invokes each stage with the Skill tool, the stage skills say they run only when you asked for that stage or `aidlc` runs it, and the two docs commands stay user-started. Every stage ends at an `aidlc` gate. The hooks are on in every session: the secret scan, the spec guard and the integrate gate with the approve guard.
 

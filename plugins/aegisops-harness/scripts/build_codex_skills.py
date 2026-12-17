@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the Codex skill adapter from the canonical Claude skill sources.
 
-The lifecycle instructions stay single-source. This generator changes only runtime
-paths, invocation syntax, and Claude-specific progress-tool references.
+The canonical files own the workflow. Translate host tools, paths, review commands
+and the explicit approval flow required by the Codex hooks.
 """
 from pathlib import Path
 import re
@@ -16,75 +16,62 @@ NAMES = ('aidlc', 'approve', 'execute', 'fix', 'generate-service-docs', 'integra
          'specify', 'test-driven-development', 'upgrade-service-docs', 'verify')
 
 
+def approval_instructions(text):
+    """Only an explicit $approve prompt creates an intent in hooks/codex-approval.py."""
+    text = text.replace('; step 5 records `--delegated`', '')
+    text = re.sub(r'(?m)^   - Delegated input: `aidlc approve .*\n', '', text)
+    text = re.sub(r'(?m)^   - Ask `Approve (spec|plan) .* as written\?`\..*',
+                  lambda m: '   - Wait for the user to type `$approve <slug>' +
+                  (' --plan' if m[1] == 'plan' else '') + '` as a standalone prompt, even on delegated input.', text)
+    text = re.sub(r'(?m)^A casual "ok".*',
+                  'Require the user’s standalone `$approve <slug> [--plan]` prompt. The intent is single-use '
+                  'and expires in five minutes.', text)
+    text = re.sub(r'(?m) Input that hands the decisions over .*--delegated`.*',
+                  ' Wait for the user’s `$approve` prompt at each gate, including delegated requests.', text)
+    return re.sub(r'Ask `Approve spec <slug> as amended\?`.*?with no stage change\.',
+                  'Wait for `$approve <slug>` or `$approve <slug> --plan` from the user. Record it without advancing.', text)
+
+
 def adapt(text):
+    """Keep headings, examples and lifecycle semantics in the canonical skill."""
     text = text.replace('${CLAUDE_PLUGIN_ROOT}', '${AEGISOPS_HARNESS_PLUGIN_ROOT}')
-    text = text.replace('.claude/rules/', 'AGENTS.md')
-    text = text.replace('CLAUDE.md', 'AGENTS.md')
-    text = text.replace('Atlassian Rovo (search, then fetch)',
-                        'repository or connected project sources (search and fetch when a connector is available)')
-    text = text.replace('then Rovo', 'then connected project sources, when available')
-    text = re.sub(r'aegisops-harness:([a-z][a-z0-9-]*)', r'$\1', text)
-    text = text.replace('/$', '$')
-    text = text.replace('TaskCreate', 'record the task in tasks.md')
-    text = text.replace('TaskUpdate', 'update tasks.md')
-    text = text.replace('Monitor', 'poll the foreground command')
-    text = text.replace('Bash timeout', 'command timeout')
-    text = text.replace('with the Skill tool', 'using the named Codex skill')
-    text = text.replace('(Skill tool)', '(Codex skill)')
-    text = text.replace('TaskCreate', 'tasks.md')
-    text = text.replace('AskUserQuestion call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`',
-                        'one round of up to 4 questions, one per concern, putting the recommended option first and labeling it `(Recommended)`')
-    text = text.replace('Then make Codex load it: if there is no AGENTS.md, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.',
-                        'Codex loads `AGENTS.md` automatically. Never create a self-import or change `CLAUDE.md`.')
-    text = text.replace('Then make Claude Code load it: if there is no AGENTS.md, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.',
-                        'Codex loads `AGENTS.md` automatically. Never create a self-import or change `CLAUDE.md`.')
-    text = text.replace('codex exec --sandbox read-only --ask-for-approval never', 'codex exec --sandbox read-only --ephemeral')
-    text = re.sub(r'Then make Claude Code load it:.*',
-                  'Codex loads `AGENTS.md` automatically. Never create a self-import or change `CLAUDE.md`.', text)
-    text = text.replace('`/$approve', '`$approve')
-    text = text.replace('the Skill tool', 'the Codex skill selector')
-    text = text.replace('`/aegisops-harness:approve', '`$approve')
-    text = text.replace('AskUserQuestion', 'a concise user question')
-    text = text.replace('one `a concise user question` call of up to 4 questions, one per concern, the recommended option first, labelled `(Recommended)`',
-                        'one round of up to 4 questions, one per concern, putting the recommended option first and labeling it `(Recommended)`')
-    text = text.replace('One `a concise user question` call of up to 4 questions per round, one per concern (a trade-off with no clear winner, a risk, a task too large), the recommended option first, labelled `(Recommended)`.',
-                        'Ask up to 4 questions per round, one per concern (a trade-off with no clear winner, a risk, a task too large), putting the recommended option first and labeling it `(Recommended)`.')
-    text = text.replace('**Show progress.** At the start create one task per remaining stage with `record the task in tasks.md` (specify, plan, execute, verify, integrate, learn). `update tasks.md` each to `in_progress` when its stage starts, with one line saying what it does, and `completed` when its gate passes. The `execute` task is never renamed or replaced: the `Execute · T<n>` tasks that stage adds sit beside it.',
-                        '**Show progress.** At the start, ensure tasks.md contains one task per remaining stage (specify, plan, execute, verify, integrate, learn). Update each task when its stage starts and when its gate passes. During execute, retain one task per planned task and record each done check there.')
-    text = text.replace('One `record the task in tasks.md` per task of `tasks.md`, named `Execute · T<n>: <title>`, added beside the stage task of `aidlc` and never in its place (run alone, there is no stage task); `update tasks.md` to `in_progress` when you start it, `completed` when all its done checks are ticked.',
-                        'Track each `tasks.md` task by its existing T<n> ID. Record when it starts and mark it complete only after every done check is ticked.')
+    text = re.sub(r'/?aegisops-harness:([a-z][a-z0-9-]*)', r'$\1', text)
+    text = text.replace('Atlassian Rovo (search, then fetch)', 'connected project sources when available')
+    text = text.replace('then Rovo', 'then connected project sources when available')
+    text = text.replace('with the Skill tool', 'using the named Codex skill').replace('(Skill tool)', '(Codex skill)')
+    text = re.sub(r'`AskUserQuestion` call of up to 4 questions(?: per round)?',
+                  'round of up to 4 questions', text)
+    text = text.replace('Bash timeout', 'command timeout').replace('`Monitor`', 'foreground polling')
+
+    # Track session progress separately from the spec's task graph.
+    text = re.sub(r'(?m)^\*\*Show progress\.\*\* .*`TaskCreate`.*$',
+                  '**Show progress.** Track each remaining stage in the session plan. Mark it complete only '
+                  'when its gate passes. Keep the Execute stage visible alongside its tasks.', text)
+    text = re.sub(r'(?m)^(\d+\. \*\*Show the work\.\*\*) .*`TaskCreate`.*$',
+                  r'\1 Track each `tasks.md` task by its T<n> ID. Report completion after all its checks pass.', text)
+
+    # The Codex rule section is managed. Team lessons belong outside it.
+    text = text.replace('`.claude/rules/conventions.md` or `incidents.md` of the repository (`aidlc rules init` makes them)',
+                        'the repository-owned part of `AGENTS.md` outside the managed rules')
+    text = text.replace('`.claude/rules/` when it exists', 'the managed rules section when present')
+    text = text.replace('.claude/rules/', 'AGENTS.md').replace('aidlc rules init`', 'aidlc rules init --runtime codex`')
+    text = re.sub(r'(?m)^([ ]*- )(?:Then make Claude Code load it:|If `CLAUDE.md` lacks).*',
+                  r'\1Codex loads `AGENTS.md` automatically. Preserve the managed rules section.', text)
+    text = text.replace('`AGENTS.md` written, and whether `CLAUDE.md` was created or got its `@AGENTS.md` line.',
+                        '`AGENTS.md` written and existing team notes preserved.')
+
+    review = 'python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug>'
     text = text.replace('dispatch one `$code-reviewer` in the foreground with `mode: readiness` and the spec folder.',
-                        'run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --mode readiness` in a fresh, read-only Codex process.')
-    text = text.replace('dispatch one `$code-reviewer` in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        'run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process with the `read-only` sandbox.')
-    text = text.replace('dispatch the reviewer on the fix diff with `round: 2`.',
-                        'run `codex-review.py <slug> --base <default-branch-ref> --round 2` in a fresh `read-only` sandbox.')
-    text = text.replace('Then dispatch `$code-reviewer` once on the diff (checklist item acceptance = the bug and its regression test)',
-                        'Then run `codex-review.py <slug> --base <default-branch-ref> --round 1` in a fresh `read-only` sandbox (checklist item acceptance = the bug and its regression test)')
-    text = text.replace('dispatch `$code-reviewer`', 'run `codex-review.py` in a fresh `read-only` sandbox')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s read-only sandbox and fails closed if Codex or its verdict is missing.')
-    text = text.replace('**Layer 2: run one isolated read-only reviewer with `codex exec --sandbox read-only --ask-for-approval never`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).',
-                        '**Layer 2: isolated read-only review.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh Codex process; the helper applies Codex\'s `read-only` sandbox and fails closed if Codex or the verdict is missing.')
-    text = text.replace('re-dispatch once', 'run the isolated readiness review once more')
-    text = text.replace('Dispatch one `$code-reviewer`',
-                        'Run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('dispatch one `$code-reviewer`',
-                        'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('dispatch `$code-reviewer`',
-                        'run `codex-review.py` in a fresh Codex process with the `read-only` sandbox')
-    text = text.replace('`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`',
+                        f'run `{review} --mode readiness` in a fresh read-only process.')
+    text = text.replace('re-dispatch once', 'repeat the readiness review once')
+    text = re.sub(r'\*\*Layer 2: dispatch one `\$code-reviewer`\*\*.*',
+                  f'**Layer 2.** Run `{review} --base <default-branch-ref> --round 1` in a fresh read-only process.', text)
+    text = text.replace('dispatch the reviewer on the fix diff with `round: 2`',
+                        f'run `{review} --base <default-branch-ref> --round 2`')
+    text = text.replace('dispatch `$code-reviewer` once on the diff',
+                        'request one independent read-only review of the diff using '
                         '`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`')
-    # The engine root is an explicit install-time setting, never inferred from an unrelated cwd.
-    text = text.replace('`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`',
-                        '`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`; set '
-                        '`AEGISOPS_HARNESS_PLUGIN_ROOT` to this plugin checkout during Codex installation')
-    # Later adaptations below can introduce this source wording again; keep only current CLI flags.
-    text = text.replace('codex exec --sandbox read-only --ask-for-approval never',
-                        'codex exec --sandbox read-only --ephemeral')
-    text = text.replace('run one isolated read-only reviewer with `codex exec --sandbox read-only --ephemeral`',
-                        'run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1`')
-    return text
+    return approval_instructions(text)
 
 
 def main():
@@ -95,17 +82,17 @@ def main():
         if not source.is_file():
             errors.append(f'missing canonical skill: {source.relative_to(PLUGIN)}')
             continue
-        expected = adapt(source.read_text(encoding='utf-8'))
-        if '--check' in sys.argv:
-            if not target.is_file() or target.read_text(encoding='utf-8') != expected:
-                errors.append(f'{target.relative_to(PLUGIN)} is stale; run scripts/build_codex_skills.py')
-        else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(expected, encoding='utf-8')
-            if name == 'approve':
-                policy = target.parent / 'agents' / 'openai.yaml'
-                policy.parent.mkdir(parents=True, exist_ok=True)
-                policy.write_text('policy:\n  allow_implicit_invocation: false\n', encoding='utf-8')
+        canonical = source.read_text(encoding='utf-8')
+        outputs = {target: adapt(canonical)}
+        if name == 'approve' or 'disable-model-invocation: true' in canonical.split('\n---\n', 1)[0]:
+            outputs[target.parent / 'agents' / 'openai.yaml'] = 'policy:\n  allow_implicit_invocation: false\n'
+        for path, expected in outputs.items():
+            if '--check' in sys.argv:
+                if not path.is_file() or path.read_text(encoding='utf-8') != expected:
+                    errors.append(f'{path.relative_to(PLUGIN)} is stale; run scripts/build_codex_skills.py')
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(expected, encoding='utf-8')
     if errors:
         print('\n'.join(errors), file=sys.stderr)
         return 1

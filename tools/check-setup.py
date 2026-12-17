@@ -5,6 +5,7 @@ When --project (default: the current directory) is a git repository other than t
 plugin, also warns about repository setup that hides instructions or docs from
 worktrees and agents. Those warnings never change the status."""
 import argparse
+import ast
 import json
 import os
 from pathlib import Path
@@ -161,6 +162,124 @@ puts JSON.generate(errors)
     return ['YAML diagnostics failed: exit %d' % result.returncode] if result.returncode else json.loads(result.stdout)
 
 
+WORKFLOW = ('Inputs', 'Steps', 'Stop conditions', 'Output')
+REFERENCE = ('Use when', 'Guidance', 'Verification')
+HOOK_FIELDS = ('Event', 'Inputs', 'Decision', 'Failure', 'Limits')
+
+
+def outline_errors(body, expected):
+    """Read top-level headings only. Spec and report examples have their own headings."""
+    headings, empty = [], []
+    titles = 0
+    fence = None
+    for line in body.splitlines():
+        if fence:
+            if re.fullmatch(r' {0,3}' + fence + fence[0] + r'*\s*', line):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening[1]
+        elif line.startswith('# '):
+            titles += 1
+            if headings or titles > 1 or not line[2:].strip():
+                yield 'use one title before the sections'
+        elif line.startswith('## '):
+            headings.append(line[3:].strip())
+            empty.append(True)
+        elif headings and line.strip() and not line.startswith('###'):
+            empty[-1] = False
+    if fence:
+        yield 'unclosed example fence'
+    if not re.match(r'# \S', body):
+        yield 'start with a title'
+    if tuple(headings) != expected:
+        yield 'expected ' + ' → '.join(expected) + ', found ' + ' → '.join(headings)
+    for name, blank in zip(headings, empty):
+        if blank:
+            yield 'empty section ' + name
+
+
+def structure_errors(root):
+    """Validate authored and generated files without importing code from the plugin."""
+    for pattern, expected in (('skills/*/SKILL.md', WORKFLOW), ('codex/skills/*/SKILL.md', WORKFLOW),
+                              ('agents/*.md', ('Permissions', *WORKFLOW)), ('references/**/*.md', REFERENCE)):
+        for path in sorted(root.glob(pattern)):
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith(EXCLUDED):
+                continue
+            prefix = rel + ': structure — '
+            text = path.read_text()
+            if expected != REFERENCE:
+                match = FRONTMATTER.match(text)
+                if not match:
+                    yield prefix + 'missing frontmatter'
+                    continue
+                fields = simple_fields(match[1])
+                text = text[match.end():].strip()
+                if path.name == 'SKILL.md':
+                    if fields.get('name') != path.parent.name:
+                        yield prefix + 'name must match the skill directory'
+                    if fields.get('user-invocable') != 'false' and not fields.get('argument-hint'):
+                        yield prefix + 'a slash command needs an argument-hint'
+                elif fields.get('name') != path.stem or not fields.get('tools'):
+                    yield prefix + 'use the filename as name and list the allowed tools'
+            for error in outline_errors(text, expected):
+                yield prefix + error
+
+    for path in sorted((root / 'rules').glob('*.md')):
+        blocks = path.read_text().strip().split('\n\n')
+        lesson = r'- \*\*\S.*\*\*\n  - Why — \S.*\n  - How — \S.*'
+        if (not re.fullmatch(r'# \S.*', blocks[0]) or len(blocks) < 2
+                or any(not re.fullmatch(lesson, block) for block in blocks[1:])):
+            yield f'{path.relative_to(root)}: structure — use a title and separate action, Why and How bullets'
+
+
+def hook_contract(source):
+    doc = ast.get_docstring(ast.parse(source), clean=False) or ''
+    fields = re.findall(r'^([A-Za-z]+): \S', doc, re.M)
+    return tuple(fields) == HOOK_FIELDS
+
+
+
+def hook_errors(root, path, variable):
+    """Both adapters run scoped Python commands. The prompt event has no tool matcher."""
+    try:
+        manifest = json.loads(path.read_text())
+    except (OSError, ValueError) as error:
+        yield f'{path.name} unreadable: {type(error).__name__}'
+        return
+    events = manifest.get('hooks') if isinstance(manifest, dict) else None
+    if not isinstance(events, dict) or 'PreToolUse' not in events:
+        yield f'{path.name}: missing PreToolUse policies'
+        return
+    command = r'python3 "\$\{' + variable + r'\}/hooks/([\w-]+\.py)"'
+    for event, groups in events.items():
+        if not isinstance(groups, list) or not groups:
+            yield f'{path.name}: {event} needs hook groups'
+            continue
+        for index, group in enumerate(groups):
+            label = f'{path.name}: {event}[{index}]'
+            handlers = group.get('hooks') if isinstance(group, dict) else None
+            if not isinstance(handlers, list) or not handlers:
+                yield label + ' needs handlers'
+                continue
+            matcher = group.get('matcher')
+            if event == 'PreToolUse' and not (isinstance(matcher, str) and matcher.strip()):
+                yield label + ' needs a matcher'
+            for handler in handlers:
+                if not isinstance(handler, dict) or handler.get('type') != 'command':
+                    yield label + ' needs a command hook'
+                    continue
+                timeout = handler.get('timeout')
+                if type(timeout) is not int or timeout <= 0:
+                    yield label + ' needs a positive timeout'
+                target = re.fullmatch(command, str(handler.get('command', '')))
+                if not target or not (root / 'hooks' / target[1]).is_file():
+                    yield label + f' needs a bundled Python hook under {variable}/hooks'
+
+
+
 def version_drift(repo, version):
     """plugin.json holds the version. A copy in the README, or a changelog that leads with another release, is an
     error: 5.0.0 shipped a README that still said 4.0.0."""
@@ -250,19 +369,10 @@ def main():
                 if root not in hook_path.parents or not hook_path.is_file():
                     errors.append('.codex-plugin/plugin.json hooks path is missing or escapes the plugin root')
                 else:
-                    codex_hooks = json.loads(hook_path.read_text())
-                    if not isinstance(codex_hooks.get('hooks'), dict) or 'PreToolUse' not in codex_hooks['hooks']:
-                        errors.append('Codex hook file must register PreToolUse policies')
+                    errors.extend(hook_errors(root, hook_path, 'PLUGIN_ROOT'))
         except (OSError, ValueError, TypeError) as error:
             errors.append('.codex-plugin/plugin.json or its references are invalid: ' + type(error).__name__)
-    try:
-        hooks = json.loads((root / 'hooks/hooks.json').read_text())
-        for command in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([^"\s]+)', json.dumps(hooks)):
-            if not (root / command.replace('\\', '')).exists():
-                errors.append('hooks.json references missing ' + command)
-    except (OSError, ValueError) as error:
-        errors.append('hooks/hooks.json unreadable: ' + type(error).__name__)
-
+    errors.extend(hook_errors(root, root / 'hooks/hooks.json', 'CLAUDE_PLUGIN_ROOT'))
     # Frontmatter
     agents = sorted((root / 'agents').glob('*.md'))
     skills = sorted((root / 'skills').glob('*/SKILL.md'))
@@ -325,11 +435,15 @@ def main():
                           'exception to the repository .gitignore' % (rel, rel))
 
     errors.extend(package_findings(root))
+    errors.extend(structure_errors(root))
 
     # Hooks compile, and every skill/command name the autopilot can point the session to exists in the plugin.
     for path in sorted((root / 'hooks').glob('*.py')):
         try:
-            compile(path.read_text(), str(path), 'exec')
+            source = path.read_text()
+            compile(source, str(path), 'exec')
+            if not hook_contract(source):
+                errors.append(f'{path.relative_to(root)}: structure — expected docstring fields ' + ', '.join(HOOK_FIELDS))
         except (SyntaxError, ValueError, OSError) as error:
             errors.append('%s does not compile: %s' % (path.relative_to(root).as_posix(), error))
     invocable = {p.parent.name for p in skills} | {p.stem for p in commands}

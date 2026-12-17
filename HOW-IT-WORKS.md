@@ -30,19 +30,19 @@ Setup for the last row, once per repository: `aidlc config init` (pins the verif
 
 ## Situation → command → what it loads
 
-| Situation | Command | Loads, in order |
-|---|---|---|
-| New backend feature or behaviour change (a request or a pasted spec) | `/aegisops-harness:aidlc` | `specify` → `plan` → `execute` → `verify` → `integrate` → `learn` |
-| Stage 1: spec.md, security, the spec approval | `/aegisops-harness:specify` | — |
-| Approve a spec, or with --plan its plan (your words, not the model's) | `/aegisops-harness:approve` | — |
-| Stage 2: plan.md, tasks.md, the plan approval | `/aegisops-harness:plan` | — |
-| Stage 3: execute the tasks test-first | `/aegisops-harness:execute` | `test-driven-development` |
-| Stage 4: the pinned full suite, then one reviewer → verified | `/aegisops-harness:verify` | — |
-| Stage 5: PR, CI, integrate.md → integrated (merge on request) | `/aegisops-harness:integrate` | — |
-| Stage 6: after the merge, learn.md, the spec amended, the docs promoted → learned | `/aegisops-harness:learn` | — |
-| Bug fix or small change with no new decision | `/aegisops-harness:fix` | `test-driven-development` → `verify` → `integrate` |
-| After the merge: promote the spec into the living docs, write its traceability, refresh AGENTS.md | `/aegisops-harness:upgrade-service-docs` | — |
-| A service has no living docs or AGENTS.md yet | `/aegisops-harness:generate-service-docs` | — |
+| Situation | Claude Code | Codex | Arguments | Loads, in order |
+|---|---|---|---|---|
+| New backend feature or behaviour change (a request or a pasted spec) | `/aegisops-harness:aidlc` | `$aidlc` | `[feature request \| pasted spec \| spec slug]` | `specify` → `plan` → `execute` → `verify` → `integrate` → `learn` |
+| Stage 1: spec.md, security, the spec approval | `/aegisops-harness:specify` | `$specify` | `[feature request \| pasted spec]` | — |
+| Approve a spec, or with --plan its plan (your words, not the model's) | `/aegisops-harness:approve` | `$approve` | `<spec slug> [--plan]` | — |
+| Stage 2: plan.md, tasks.md, the plan approval | `/aegisops-harness:plan` | `$plan` | `[spec slug]` | — |
+| Stage 3: execute the tasks test-first | `/aegisops-harness:execute` | `$execute` | `[spec slug]` | `test-driven-development` |
+| Stage 4: the pinned full suite, then one reviewer → verified | `/aegisops-harness:verify` | `$verify` | `[spec slug]` | — |
+| Stage 5: PR, CI, integrate.md → integrated (merge on request) | `/aegisops-harness:integrate` | `$integrate` | `[spec slug]` | — |
+| Stage 6: after the merge, learn.md, the spec amended, the docs promoted → learned | `/aegisops-harness:learn` | `$learn` | `[spec slug]` | — |
+| Bug fix or small change with no new decision | `/aegisops-harness:fix` | `$fix` | `<bug, failing test or small change>` | `test-driven-development` → `verify` → `integrate` |
+| After the merge: promote the spec into the living docs, write its traceability, refresh AGENTS.md | `/aegisops-harness:upgrade-service-docs` | `$upgrade-service-docs` | `[service-name] [feature-slug or short description]` | — |
+| A service has no living docs or AGENTS.md yet | `/aegisops-harness:generate-service-docs` | `$generate-service-docs` | `[service-name]` | — |
 
 ## Support skills (invoked by a stage)
 
@@ -54,7 +54,7 @@ Setup for the last row, once per repository: `aidlc config init` (pins the verif
 
 | Agent | Job |
 |---|---|
-| `aegisops-harness:code-reviewer` (sonnet) | The one reviewer of the backend lifecycle |
+| `aegisops-harness:code-reviewer` (sonnet) | Review a change in a fresh context against its spec, tests and security constraints |
 
 ## Gates (on in every session)
 

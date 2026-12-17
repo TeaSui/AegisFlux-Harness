@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""One-use explicit user approval intent for Codex's shared AIDLC approve guard."""
+"""Event: UserPromptSubmit and delegated PreToolUse checks for Codex Bash.
+
+Inputs: Read prompt or command, session_id and PLUGIN_DATA. Store an explicit $approve intent per session.
+
+Decision: Exit 0 for unrelated events or a matching single-use approval. Consume the intent before comparing
+    slug, plan flag and five-minute expiry.
+
+Failure: Exit 2 for malformed input, unavailable intent storage or missing, stale or mismatched authorization.
+
+Limits: Intent files are local session data. They cannot establish the identity of a reviewer.
+"""
 import hashlib
 import importlib.util
 import json

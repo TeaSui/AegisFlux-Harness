@@ -166,6 +166,47 @@ class PluginIntegrityTest(unittest.TestCase):
     def test_clean_copy_passes(self):
         self.assertEqual(self.check()['errors'], [])
 
+    def test_fmt_1_sections_ignore_headings_in_examples(self):
+        for name, broken in [
+            ('skills/plan/SKILL.md', '# Plan\n## Inputs\nrequest\n## Steps\nrun\n'
+                                    '```markdown\n## Stop conditions\nwait\n```\n## Output\nplan'),
+            ('codex/skills/plan/SKILL.md', '# Plan\n## Output\nplan\n## Inputs\nrequest\n'
+                                          '## Steps\nrun\n## Stop conditions\nwait'),
+            ('agents/code-reviewer.md', '# Review\n## Permissions\n## Inputs\ndiff\n## Steps\nread\n'
+                                        '## Stop conditions\nstop\n## Output\nreport'),
+            ('references/amend-spec.md', '# Amend\n## Use when\nblocked\n## Guidance\nedit\n'
+                                         '## Verification\ncheck\n## Verification\ncheck'),
+        ]:
+            path = self.root / name
+            meta, separator, _ = path.read_text().partition('\n---\n')
+            path.write_text(meta + separator + broken if separator else broken)
+        errors = ' '.join(self.check()['errors'])
+        for rel in ('skills/plan/SKILL.md', 'codex/skills/plan/SKILL.md',
+                    'agents/code-reviewer.md', 'references/amend-spec.md'):
+            self.assertIn(rel + ': structure', errors)
+
+    def test_fmt_2_contracts_for_rules_hooks_and_commands(self):
+        (self.root / 'rules/evidence.md').write_text('# Evidence\n\n- **Run tests.**\n  - Why this matters.\n')
+        (self.root / 'hooks/codex-approval.py').write_text('"""A hook."""\n')
+        skill = self.root / 'skills/fix/SKILL.md'
+        skill.write_text(skill.read_text().replace('argument-hint:', 'typo:'))
+        errors = ' '.join(self.check()['errors'])
+        for rel in ('rules/evidence.md', 'hooks/codex-approval.py', 'skills/fix/SKILL.md'):
+            self.assertIn(rel + ': structure', errors)
+
+    def test_fmt_3_hooks_require_scoped_commands_with_timeouts(self):
+        for name in ('hooks.json', 'codex-hooks.json'):
+            path = self.root / 'hooks' / name
+            manifest = json.loads(path.read_text())
+            first, second = manifest['hooks']['PreToolUse'][:2]
+            del first['matcher']
+            second['hooks'][0]['timeout'] = 0
+            path.write_text(json.dumps(manifest))
+        errors = ' '.join(self.check()['errors'])
+        for name in ('hooks.json', 'codex-hooks.json'):
+            self.assertIn(name + ': PreToolUse[0] needs a matcher', errors)
+            self.assertIn(name + ': PreToolUse[1] needs a positive timeout', errors)
+
     def test_a_shipped_file_that_nothing_names_fails(self):
         # CONTRIBUTING: references/ is never auto-loaded, so a file nothing names is dead weight in every
         # install. A skill's sibling file counts when its own folder names it.

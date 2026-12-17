@@ -33,6 +33,20 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual({entry['matcher'] for entry in hooks}, {'^Bash$', '^apply_patch$'})
         self.assertTrue(all('codex-pre-tool-use.py' in entry['hooks'][0]['command'] for entry in hooks))
 
+    def test_fmt_4_projection_keeps_host_paths_and_commands(self):
+        skills = {p.parent.name: p.read_text() for p in (PLUGIN / 'codex/skills').glob('*/SKILL.md')}
+        for name, text in skills.items():
+            for invalid in ('@AGENTS.md', 'AGENTS.mdconventions', 'AskUserQuestion', '$code-reviewer'):
+                self.assertNotIn(invalid, text, name)
+        for name in ('approve', 'plan', 'specify', 'aidlc', 'learn'):
+            self.assertNotIn('--delegated', skills[name])
+            self.assertIn('$approve', skills[name])
+        self.assertIn('rules init --runtime codex', skills['specify'])
+        self.assertIn('repository-owned', skills['learn'])
+        self.assertIn('loads `AGENTS.md` automatically', skills['upgrade-service-docs'])
+        self.assertIn('scripts/codex-review.py"', skills['verify'])
+        self.assertIn('--mode readiness', skills['plan'])
+
     def test_all_twelve_codex_skills_match_the_single_source_generator(self):
         result = subprocess.run([sys.executable, str(BUILDER), '--check'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -48,8 +62,11 @@ class ManifestTest(unittest.TestCase):
             self.assertNotIn('TaskCreate', body, path)
             self.assertNotIn('TaskUpdate', body, path)
             self.assertNotIn('codex exec', body, path)
-        policy = PLUGIN / 'codex' / 'skills' / 'approve' / 'agents' / 'openai.yaml'
-        self.assertIn('allow_implicit_invocation: false', policy.read_text())
+
+    def test_fmt_5_invocation_is_explicit_for_sensitive_commands(self):
+        for name in ('approve', 'generate-service-docs', 'upgrade-service-docs'):
+            policy = PLUGIN / 'codex' / 'skills' / name / 'agents' / 'openai.yaml'
+            self.assertIn('allow_implicit_invocation: false', policy.read_text())
 
 
 class CodexHookTest(unittest.TestCase):
@@ -142,6 +159,8 @@ class CodexInstallationTest(unittest.TestCase):
             self.assertTrue(generated.startswith(original))
             self.assertIn('BEGIN AegisOps-Harness managed Codex rules', generated)
             self.assertIn('Never fabricate approvals or test evidence.', generated)
+            self.assertIn('\n### Authority\n', generated)
+            self.assertNotIn('\n# Authority\n', generated)
             before = generated
             subprocess.run([sys.executable, str(PLUGIN / 'scripts' / 'aidlc.py'), 'rules', 'init',
                             '--runtime', 'codex', '--repo', str(repo)], check=True, capture_output=True, text=True)

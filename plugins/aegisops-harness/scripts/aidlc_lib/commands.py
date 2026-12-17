@@ -661,12 +661,12 @@ RULES_DIR = '.claude/rules'  # Claude Code loads every *.md here into each sessi
 RULE_SKELETONS = {
     'conventions.md': '''# Conventions
 
-<!-- One rule = one small lesson, not a ban: what to do, why, and what to do instead. A flat "do not X" is often
-     ignored; the reason and the alternative are what the model can apply to a case you did not list.
-     Example:
-     - Money is `BigDecimal` with an explicit scale. Why: a `double` rounded a refund by one cent in 2024.
-       Instead of `double`, use `Money.of(amount, currency)`.
-     Add `paths:` frontmatter (a list of globs) to load a rule only for those files. -->
+<!-- Give each rule an action, why it matters and how to apply it.
+- **Give money an explicit scale.**
+  - Why — Floating-point rounding can change a refund by one cent.
+  - How — Use `Money.of(amount, currency)` instead of `double`.
+
+For Claude Code, use `paths:` frontmatter to scope a rule to matching files. -->
 ''',
     'incidents.md': '''# Past incidents
 
@@ -769,7 +769,8 @@ CODEX_RULES_END = '<!-- END AegisOps-Harness managed Codex rules -->'
 def _codex_agents_section():
     rules = []
     for path in sorted(PLUGIN_RULES.glob('*.md')):
-        rules.append(path.read_text(encoding='utf-8').rstrip())
+        # Keep rule headings nested under the managed section of AGENTS.md.
+        rules.append('##' + path.read_text(encoding='utf-8').rstrip())
     return '\n\n'.join([
         CODEX_RULES_BEGIN,
         '## AegisOps-Harness Codex workflow',
