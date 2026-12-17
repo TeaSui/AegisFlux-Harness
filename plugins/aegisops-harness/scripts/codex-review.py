@@ -36,21 +36,31 @@ def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='r
               f'## Review contract\n{reviewer}\n')
     with tempfile.TemporaryDirectory(prefix='aegisops-codex-review-') as temp:
         last_message = Path(temp) / 'review.txt'
-        command = [executable, 'exec', '--sandbox', 'read-only', '--ephemeral', '--cd', str(repo),
+        options = []
+        model = os.environ.get('AEGISOPS_DEEPSEEK_REVIEW_MODEL')
+        if model is not None:
+            from deepseek import codex_options
+            try:
+                options = codex_options(model)
+            except ValueError as error:
+                return 2, f'codex-review: {error}'
+        command = [executable, 'exec', *options, '--sandbox', 'read-only', '--ephemeral', '--cd', str(repo),
                    '--output-last-message', str(last_message), prompt]
         try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
+            result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout,
                                     env=dict(os.environ, AEGISOPS_REVIEW_MODE='read-only'))
         except FileNotFoundError:
             return 2, 'codex-review: Codex CLI is unavailable; verification cannot pass without a reviewer'
         except subprocess.TimeoutExpired:
             return 2, f'codex-review: reviewer timed out after {timeout}s'
         if result.returncode:
-            return 2, f'codex-review: reviewer failed with exit {result.returncode}: {result.stderr[-2000:]}'
+            return 2, f'codex-review: reviewer failed with exit {result.returncode}'
         try:
             report = last_message.read_text(encoding='utf-8')
         except OSError:
             return 2, 'codex-review: reviewer returned no final report'
+        if model is not None and os.environ['DEEPSEEK_API_KEY'] in report:
+            return 2, 'codex-review: refusing to print a report containing the provider key'
         valid = VERDICT.search(report) if mode == 'review' else re.search(r'^Verdict: (READY|NOT_READY)\s*$', report, re.M)
         if not valid:
             expected = 'APPROVE|REQUEST_CHANGES' if mode == 'review' else 'READY|NOT_READY'

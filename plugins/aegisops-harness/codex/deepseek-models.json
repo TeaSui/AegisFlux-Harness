@@ -1,0 +1,85 @@
+{
+  "models": [
+    {
+      "slug": "deepseek-flash",
+      "display_name": "deepseek-flash",
+      "description": "DeepSeek via Responses API",
+      "priority": 1,
+      "visibility": "list",
+      "supported_in_api": true,
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "prefer_websockets": false,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Low"
+        },
+        {
+          "effort": "high",
+          "description": "High"
+        },
+        {
+          "effort": "max",
+          "description": "Max"
+        }
+      ],
+      "supports_reasoning_summaries": true,
+      "default_reasoning_summary": "none",
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "experimental_supported_tools": [],
+      "base_instructions": "You are a coding assistant in Codex. Follow the project instructions and the user's request. Use apply_patch for edits. Respect approvals and sandbox limits, preserve user changes, and verify your work."
+    },
+    {
+      "slug": "deepseek-v4-pro",
+      "display_name": "deepseek-v4-pro",
+      "description": "DeepSeek via Responses API",
+      "priority": 2,
+      "visibility": "list",
+      "supported_in_api": true,
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "prefer_websockets": false,
+      "input_modalities": [
+        "text"
+      ],
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Low"
+        },
+        {
+          "effort": "high",
+          "description": "High"
+        },
+        {
+          "effort": "max",
+          "description": "Max"
+        }
+      ],
+      "supports_reasoning_summaries": true,
+      "default_reasoning_summary": "none",
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "experimental_supported_tools": [],
+      "base_instructions": "You are a coding assistant in Codex. Follow the project instructions and the user's request. Use apply_patch for edits. Respect approvals and sandbox limits, preserve user changes, and verify your work."
+    }
+  ]
+}
