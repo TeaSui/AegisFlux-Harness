@@ -23,7 +23,7 @@ A fix (`$fix`) writes no plan. Start with a `specified` spec. Use its slug or fo
 4. **Readiness review. Only on delegated input** (the request hands the decisions over: "do not ask", "end to end"). Otherwise skip it: the user's own plan review at the approval stop is the book's check. Before that stop, run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --mode readiness` in a fresh read-only process.
    - It judges what the gate cannot: criteria that can be decided, a plan that fits the code, tasks that prove it. Fix each blocker (a spec flaw goes in the report), repeat the readiness review once, and report what stays open. Its reply is not written to review.md.
 5. **Approval stop, in rounds**, alone or inside `$aidlc`.
-   - One round of up to 4 questions. Ask one per unresolved trade-off, risk or oversized task. Put the recommended option first and label it `(Recommended)`.
+   - Ask up to 4 questions per round. Ask one per unresolved trade-off, risk or oversized task. Put the recommended option first and label it `(Recommended)`.
    - Revise plan.md and tasks.md after each answer. Repeat until 99% sure later stages can finish without more questions. End when a round reveals nothing new.
 
    **Confidence, each item yes (a no is a question):**
@@ -34,8 +34,8 @@ A fix (`$fix`) writes no plan. Start with a `specified` spec. Use its slug or fo
    - CI, migration order and flags for `integrate` are known.
 
    For each later stage, ask what it would have to ask, and ask it now.
-   - Wait for the user to type `$approve <slug> --plan` as a standalone prompt, even on delegated input.
-   - After approval, run `aidlc advance <f> planned` and go on to execute.
+   - Wait for the user to type `$approve <slug> --plan` as a standalone prompt. Confirm the recorded approval with `aidlc status`.
+   - If the approved plan is still at `specified`, run `aidlc advance <f> planned`. Report any gate findings. Changes to approved text require a new approval.
 
 ## Stop conditions
 

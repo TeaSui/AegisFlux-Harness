@@ -14,6 +14,7 @@ Limits: The session can edit the README or write through a shell. AEGISOPS_HARNE
 import json
 import os
 import pathlib
+import shlex
 import re
 import sys
 
@@ -80,9 +81,10 @@ def check_path(path, payload):
         return 0
     if kind == 'spec' and box_toggle_only(payload.get('tool_name'), payload.get('tool_input') or {}, path):
         return 0
+    engine = shlex.quote(str(pathlib.Path(__file__).resolve().parents[1] / 'scripts/aidlc.py'))
     sys.stderr.write(
         f'spec-guard: {kind}.md of {slug} is approved ({current}); an approval covers the text it approved. To change it, '
-        f'ask the user, then run python3 "${{CLAUDE_PLUGIN_ROOT}}/scripts/aidlc.py" advance {slug} {BACK[kind]} --back --reason "<why>", edit, '
+        f'ask the user, then run python3 {engine} advance {slug} {BACK[kind]} --back --reason "<why>", edit, '
         f'approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n')
     return 2
 

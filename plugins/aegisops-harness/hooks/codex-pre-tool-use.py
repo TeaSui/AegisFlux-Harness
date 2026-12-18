@@ -3,8 +3,8 @@
 
 Inputs: Read tool_name, tool_input, working directory and session metadata from stdin.
 
-Decision: Translate shell commands and patch targets for the shared checks. Exit 0 on success. Forward
-    approval verification only after the intent check succeeds.
+Decision: Translate shell commands and patch targets for the shared checks. Exit 0 on success. The
+    integration gate consumes approval intents for Codex commands.
 
 Failure: Exit 2 for denied operations, malformed events, patches without recognized paths, subprocess errors
     or reported integration skips.
@@ -25,9 +25,7 @@ SPEC_GUARD = ROOT / 'hooks' / 'spec-guard.py'
 CONFIG_GUARD = ROOT / 'hooks' / 'config-guard.py'
 SECURITY_GATE = ROOT / 'hooks' / 'security-gate.py'
 INTEGRATE_GATE = ROOT / 'hooks' / 'integrate-gate.py'
-APPROVAL_GATE = ROOT / 'hooks' / 'codex-approval.py'
 PATCH_PATH = re.compile(r'^\*\*\* (Update|Add|Delete) File: (.+)')
-APPROVE_CALL = re.compile(r'(?<![\w./-])(?:[\w./-]+/)?aidlc\.py["\']?\s+approve\b')
 
 
 def deny(reason):
@@ -35,12 +33,13 @@ def deny(reason):
     return 2
 
 
-def invoke(script, payload, cwd, approval_verified=False):
+def invoke(script, payload, cwd):
     try:
         env = dict(os.environ, AEGISOPS_HARNESS_STRICT='1')
-        if approval_verified:
-            env['AEGISOPS_CODEX_APPROVAL_VERIFIED'] = '1'
-        result = subprocess.run([sys.executable, str(script)], input=json.dumps(payload), text=True,
+        args = [sys.executable, str(script)]
+        if script == INTEGRATE_GATE:
+            args.append('--codex')
+        result = subprocess.run(args, input=json.dumps(payload), text=True,
                                 capture_output=True, cwd=cwd, timeout=180, env=env)
     except (OSError, subprocess.SubprocessError) as error:
         return 2, f'{type(error).__name__}: {error}'
@@ -125,14 +124,12 @@ def main():
         if not isinstance(cwd, str) or not cwd:
             return deny('missing Codex working directory; refusing the tool call')
         if tool == 'Bash':
-            event = translated(payload, 'Bash', {'command': payload['tool_input'].get('command', '')})
-            code, message = invoke(APPROVAL_GATE, event, cwd)
-            if code:
-                return deny(message.strip() or 'explicit Codex approval intent was rejected')
-            # The approval adapter accepts only a one-use intent created from the user's explicit $approve prompt.
-            approval_verified = bool(APPROVE_CALL.search(event['tool_input']['command']))
+            command = payload['tool_input'].get('command')
+            if not isinstance(command, str) or not command.strip():
+                return deny('invalid Bash command')
+            event = translated(payload, 'Bash', {'command': command})
             for script in (SECURITY_GATE, INTEGRATE_GATE):
-                code, message = invoke(script, event, cwd, approval_verified=approval_verified)
+                code, message = invoke(script, event, cwd)
                 if code:
                     return deny(message.strip() or f'{script.name} denied the command')
             return 0

@@ -15,7 +15,9 @@ Use the spec folder or slug for `<f>`. Resuming: read `tasks.md` and `git log`; 
 ## Steps
 
 1. `aidlc status`: the spec is `planned` (else run the missing stage). Work on a feature branch (`git switch -c feat/<slug>`), then `aidlc advance <f> executing`.
+<!-- host:tasks -->
 2. **Show the work.** One `TaskCreate` per task of `tasks.md`, named `Execute · T<n>: <title>`, added beside the stage task of `aidlc` and never in its place (run alone, there is no stage task); `TaskUpdate` to `in_progress` when you start it, `completed` when all its done checks are ticked.
+<!-- /host -->
    - Run long commands in the foreground with the Bash timeout raised (up to 600000 ms); `Monitor` only past 10 minutes, after saying what you wait for.
 3. **Work one task at a time** in this session (`aidlc next <f>` lists what is ready):
    - Invoke `aegisops-harness:test-driven-development`.

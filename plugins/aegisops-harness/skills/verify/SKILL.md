@@ -24,7 +24,9 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 3. **Locate the pinned command.** Use `.aidlc.json` on the default branch. See `${CLAUDE_PLUGIN_ROOT}/references/verify-config.md` for report paths and guardrails.
    - If missing, run `aidlc config init` with no flags. It detects the build and pins every Gradle `Test` task. It can edit `build.gradle` and run `brew install`. Explain changes before running. Fix a failed installation and retry. Never select `--no-install` yourself.
    - Commit the new configuration and name it first in the report for human review. Never edit an existing file (`hooks/config-guard.py`). Report missing test tasks to the user. Run every declared tier and layer.
+<!-- host:review -->
 4. **Layer 2: dispatch one `aegisops-harness:code-reviewer`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).
+<!-- /host -->
    - Use the checklist and report format in `agents/code-reviewer.md`. Keep the reviewer independent of your conclusions.
    - A review with no findings is accepted only when every checklist `pass` names its evidence (file:line or test); otherwise it goes back to the reviewer once for it. Never fill the evidence in yourself.
 5. **Filter before fixing.** Read each finding against the code.
@@ -38,7 +40,7 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 8. **Run `aidlc advance <f> verified`.**
    - The gate checks the artifacts, four checklist items, at most two review rounds, no open blocker and `Verdict: APPROVE`.
    - It reruns the suite, requires a passing JUnit test per `Verify: test` criterion and ticks those criteria. Moving `--back` to `executing` or earlier clears them.
-   - Fix reported gaps. Leave `review.md` and README uncommitted for `/aegisops-harness:integrate`.
+   - Fix reported gaps. Hand off `review.md`, the updated `README.md` and the checked `spec.md` together for the verification commit in `/aegisops-harness:integrate`.
 9. Run long commands in the foreground with the Bash timeout raised (up to 600000 ms); a background run or `Monitor` only past 10 minutes, after saying what you wait for.
 
 ### 2. Without a spec (`/aegisops-harness:fix`)

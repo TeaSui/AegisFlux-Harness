@@ -34,9 +34,11 @@ A fix (`/aegisops-harness:fix`) writes no plan. Start with a `specified` spec. U
    - CI, migration order and flags for `integrate` are known.
 
    For each later stage, ask what it would have to ask, and ask it now.
+<!-- host:plan-approval -->
    - Ask `Approve plan <f> as written?`. Apply their choices and run `aidlc approve <f> --plan` (their `Approve` answer or typed `/aegisops-harness:approve <f> --plan` lets it through).
    - Delegated input: `aidlc approve <f> --plan --delegated`.
    - After approval, run `aidlc advance <f> planned` and go on to execute.
+<!-- /host -->
 
 ## Stop conditions
 

@@ -20,7 +20,9 @@ argument-hint: "<spec slug> [--plan]"
 
 If the slug is absent or unknown, list candidates at `proposed` for a spec, `specified` for a plan or `integrated` for an amendment. Stop without recording approval.
 
+<!-- host:intent -->
 A casual "ok" does not authorize a change. The hook checks the user's own command or an explicit `Approve ...` answer to the approval question. Use `--delegated` only for a request that hands over the decisions.
+<!-- /host -->
 
 ## Output
 

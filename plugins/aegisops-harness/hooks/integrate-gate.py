@@ -5,7 +5,7 @@ Inputs: Read tool_input, the session transcript, the PR head and branch-bound sp
     hooks/invocations.py.
 
 Decision: Exit 2 for unsupported approval intent, a head mismatch or a failed integrated gate. Check the
-    branch in place or in a detached worktree. Accept explicit spec or plan approval, verified Codex intent or
+    branch in place or in a detached worktree. Accept explicit spec or plan approval, verified Codex or Qoder intent or
     an allowed delegation. Exit 0 for permitted or unrelated actions.
 
 Failure: An unresolved PR number uses the checked-out branch. Infrastructure failures may skip the merge
@@ -122,7 +122,7 @@ def answered_approval(transcript, slug, plan, session):
     return True
 
 
-def approve_calls(command):
+def approve_calls(command, strict=False):
     """[argument list] of every `aidlc.py approve ...` in a shell command, read as the other gates read it."""
     try:
         spec = importlib.util.spec_from_file_location('aegisops_harness_invocations', HERE / 'invocations.py')
@@ -130,6 +130,8 @@ def approve_calls(command):
         spec.loader.exec_module(inv)
         commands = inv.simple_commands(command.replace('\\\n', ' '))
     except Exception:
+        if strict:
+            raise
         commands = []
     calls = []
     for tokens in commands:
@@ -307,12 +309,13 @@ def merge_of(payload):
 
 
 def main():
+    explicit = sys.argv[1:] == ['--codex'] or (HERE.parent / '.qoder-plugin/plugin.json').is_file()
     try:
         payload = json.load(sys.stdin)
     except ValueError:
-        return 0
+        return 2 if explicit else 0
     if not isinstance(payload, dict):
-        return 0
+        return 2 if explicit else 0
     if payload.get('tool_name') == 'Skill':
         name = str((payload.get('tool_input') or {}).get('skill', '')).strip().lower()
         if name.split(':')[-1] == 'approve' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
@@ -320,13 +323,24 @@ def main():
                          'Ask the user to answer "Approve spec|plan <slug> as written?" or to type '
                          '/aegisops-harness:approve <slug> [--plan].'])
         return 0
-    if payload.get('tool_name') == 'Bash' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
-        for arguments in approve_calls(str((payload.get('tool_input') or {}).get('command', ''))):
-            refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
-            # The Codex adapter sets this only after its one-use UserPromptSubmit intent matched the command.
-            codex_approval_verified = os.environ.get('AEGISOPS_CODEX_APPROVAL_VERIFIED') == '1'
-            if refusal and not codex_approval_verified:
-                return deny([refusal])
+    if payload.get('tool_name') == 'Bash':
+        command = str((payload.get('tool_input') or {}).get('command', ''))
+        try:
+            calls = approve_calls(command, strict=explicit)
+            if explicit and calls:
+                import approval
+                if payload.get('hook_event_name') != 'PreToolUse':
+                    return deny(['approve-guard: invalid tool event'])
+                code, reason = approval.consume(payload, os.environ.get(approval.DATA_VAR), calls)
+                if code:
+                    return deny([reason])
+            elif not explicit and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
+                for arguments in calls:
+                    refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
+                    if refusal:
+                        return deny([refusal])
+        except Exception:
+            return deny(['approve-guard: could not validate the approval command'])
     if os.environ.get('AEGISOPS_HARNESS_INTEGRATE_GATE', '').lower() == 'off':
         return 0
     merging, target = merge_of(payload)

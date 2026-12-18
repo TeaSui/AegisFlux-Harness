@@ -20,7 +20,7 @@ argument-hint: "<spec slug> [--plan]"
 
 If the slug is absent or unknown, list candidates at `proposed` for a spec, `specified` for a plan or `integrated` for an amendment. Stop without recording approval.
 
-Require the user’s standalone `$approve <slug> [--plan]` prompt. The intent is single-use and expires in five minutes.
+Require the user’s standalone `$approve <slug> [--plan]` prompt. The intent is single-use and expires in five minutes. Stop if the hook cannot confirm it. The user can also record approval directly in their terminal.
 
 ## Output
 

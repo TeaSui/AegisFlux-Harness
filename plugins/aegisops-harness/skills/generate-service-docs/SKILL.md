@@ -44,7 +44,9 @@ Write `README.md`, `architecture.md`, `business-logic.md`, `api-contracts.md`, `
 - `AGENTS.md` at the service root, written **last** because it indexes the files above (format: layout §2.1): at most 80 lines of pointers, not copies.
   - The index limit excludes the managed rules and team notes. Preserve both verbatim.
   - Fill it from what exists: the one-sentence purpose from the code, the commands from `.aidlc.json` and the build file, `## Read first` for the living files that were written, `## Open work` for the specs under `docs/specs/` that are not `learned`, `## Rules` for `.claude/rules/` when it exists. Keep an existing `## Notes` as it is.
+<!-- host:load-index -->
   - Then make Claude Code load it: if there is no `CLAUDE.md`, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.
+<!-- /host -->
 - `adr/`: create it with a `.gitkeep` if it is missing, and remove the `.gitkeep` once real ADRs exist.
   - Never write, rename or edit an ADR; the main session owns `NNNN-<slug>.md`.
   - Leave legacy decision folders in place and link them from `README.md`.
@@ -64,5 +66,7 @@ Leave unclassified files in place for a human decision. If the source cannot est
 - What was created, updated or renamed.
 - Candidate ADRs.
 - Unclassified items.
+<!-- host:index-result -->
 - `AGENTS.md` written, and whether `CLAUDE.md` was created or got its `@AGENTS.md` line.
+<!-- /host -->
 - A confirmation that every target service, and the system root when there is one, has `docs/adr/`.

@@ -38,7 +38,7 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 8. **Run `aidlc advance <f> verified`.**
    - The gate checks the artifacts, four checklist items, at most two review rounds, no open blocker and `Verdict: APPROVE`.
    - It reruns the suite, requires a passing JUnit test per `Verify: test` criterion and ticks those criteria. Moving `--back` to `executing` or earlier clears them.
-   - Fix reported gaps. Leave `review.md` and README uncommitted for `$integrate`.
+   - Fix reported gaps. Hand off `review.md`, the updated `README.md` and the checked `spec.md` together for the verification commit in `$integrate`.
 9. Run long commands in the foreground with the command timeout raised (up to 600000 ms); a background run or foreground polling only past 10 minutes, after saying what you wait for.
 
 ### 2. Without a spec (`$fix`)

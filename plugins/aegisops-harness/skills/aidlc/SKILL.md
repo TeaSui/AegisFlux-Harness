@@ -17,7 +17,9 @@ Run every command yourself. Input: `$ARGUMENTS`. State is the spec folder; a res
 - **Empty:** `aidlc status` (one row per spec: stage, first blocker, next command) and stop.
 - **A slug** `aidlc status` knows: resume at its stage. **Anything else:** a new feature, start at `specify`.
 
+<!-- host:progress -->
 **Show progress.** Use `TaskCreate` once per remaining stage. Use `TaskUpdate` to mark the start (`in_progress` with a one-line description) and the passing gate (`completed`). The `execute` stage task is never renamed or replaced. Keep its `Execute · T<n>` tasks beside it.
+<!-- /host -->
 
 Run long commands in the foreground with the Bash timeout raised (up to 600000 ms). Use a background run or `Monitor` only when it can exceed 10 minutes: say what you start and wait for, and say when it finishes.
 
@@ -39,7 +41,9 @@ Invoke each stage's skill with the Skill tool, follow it to its end, then go str
 ## Stop conditions
 
 1. **Two stops: the spec and the plan.** Use `specify` steps 3 and 5 and `plan` step 5. After plan approval, ask no other question on the normal path to `integrate`.
+<!-- host:delegation -->
    - Input that hands the decisions over ("do not ask", "end to end") uses `aidlc approve ... --delegated`. Disclose in the first line of the report that nobody reviewed it.
+<!-- /host -->
 2. **A missing contract:** `specify` step 1 asks in rounds until its source and fields are known. Stop BLOCKED until supplied; never assume an endpoint or field.
 3. **Stop-and-ask:** the cases of the `stop-and-ask` rule, with the diff.
 4. **Merge and deploy** need the user's words ("merge", "release", "deploy"). Otherwise stop with the PR open and `integrated`; once merged, `/aegisops-harness:aidlc <slug>` runs `learn`.

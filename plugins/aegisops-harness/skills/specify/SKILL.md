@@ -37,9 +37,11 @@ Use `$ARGUMENTS` or the request in the conversation. A spec says what we build, 
    - A risky change (money, data, security, external integration) adds failure-mode, concurrency, observability and rollback criteria.
 4. **Security.** On a trust boundary write `### Security` under Constraints: assets, threats, and numbered testable controls (`SEC-1`, `SEC-2`, …) that say what must be true. The reviewer walks `references/security-review/checklist.md` against them. A choice you cannot settle from the files is a question in step 3.
 5. **Approval stop**, alone or inside `/aegisops-harness:aidlc`. A change the user asks for here is one more round.
+<!-- host:spec-approval -->
    - Ask `Approve spec <feature> as written?`. Apply their choices and run `aidlc approve <feature>` (their `Approve` answer or typed `/aegisops-harness:approve <feature>` lets it through; nothing else records it).
    - Delegated input: `aidlc approve <feature> --delegated`.
    - After approval, run `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
+<!-- /host -->
 
 ## Stop conditions
 

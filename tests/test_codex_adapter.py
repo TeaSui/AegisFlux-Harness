@@ -139,11 +139,43 @@ class CodexHookTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertRegex(result.stderr, r'gitleaks|scanner|not installed|potential secret')
 
+    def make_documents(self, temp):
+        subprocess.run(['git', 'init', '-q', temp], check=True)
+        subprocess.run(['git', 'config', 'user.name', 'Test Approver'], cwd=temp, check=True)
+        folder = Path(temp) / 'docs/specs/refunds'
+        folder.mkdir(parents=True)
+        (folder / 'README.md').write_text('---\nstatus: specified\n---\n')
+        (folder / 'plan.md').write_text('# Refund plan')
+        (folder / 'spec.md').write_text('# Refund spec')
+        return folder
+
+    def test_codex_prompt_binds_current_document_and_git_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = self.make_documents(temp)
+            env = {'PLUGIN_DATA': str(Path(temp) / 'plugin-data')}
+            prompt = {'hook_event_name': 'UserPromptSubmit', 'session_id': 'a', 'cwd': temp,
+                      'prompt': '$approve refunds --plan'}
+            command = f'python3 "{PLUGIN}/scripts/aidlc.py" approve refunds --plan'
+            payload = {'hook_event_name': 'PreToolUse', 'session_id': 'a', 'cwd': temp,
+                       'tool_name': 'Bash', 'tool_input': {'command': command}}
+            for change in ('plan', 'approver'):
+                with self.subTest(change=change):
+                    recorded = subprocess.run([sys.executable, PLUGIN / 'hooks/codex-approval.py'],
+                                              input=json.dumps(prompt), text=True, capture_output=True,
+                                              env={**os.environ, **env})
+                    self.assertEqual(recorded.returncode, 0, recorded.stderr)
+                    if change == 'plan':
+                        (folder / 'plan.md').write_text('# Changed')
+                    else:
+                        subprocess.run(['git', 'config', 'user.name', 'Other'], cwd=temp, check=True)
+                    self.assertEqual(self.run_hook(payload, temp, env).returncode, 2)
+
     def test_explicit_codex_approval_is_one_use_and_bound_to_exact_spec(self):
         with tempfile.TemporaryDirectory() as temp:
+            self.make_documents(temp)
             data = Path(temp) / 'plugin-data'
             env = {'PLUGIN_DATA': str(data)}
-            prompt = {'hook_event_name': 'UserPromptSubmit', 'session_id': 'session-1',
+            prompt = {'hook_event_name': 'UserPromptSubmit', 'cwd': temp, 'session_id': 'session-1',
                       'prompt': '$approve refunds'}
             recorded = subprocess.run([sys.executable, str(PLUGIN / 'hooks' / 'codex-approval.py')],
                                       input=json.dumps(prompt), text=True, capture_output=True, env={**os.environ, **env})
@@ -161,9 +193,9 @@ class CodexHookTest(unittest.TestCase):
 
     def test_explicit_codex_approval_allows_only_the_matching_single_approve_call(self):
         with tempfile.TemporaryDirectory() as temp:
-            subprocess.run(['git', 'init', '-q', temp], check=True)
+            self.make_documents(temp)
             env = {'PLUGIN_DATA': str(Path(temp) / 'plugin-data')}
-            prompt = {'hook_event_name': 'UserPromptSubmit', 'session_id': 'session-2',
+            prompt = {'hook_event_name': 'UserPromptSubmit', 'cwd': temp, 'session_id': 'session-2',
                       'prompt': '$approve refunds --plan'}
             recorded = subprocess.run([sys.executable, str(PLUGIN / 'hooks' / 'codex-approval.py')],
                                       input=json.dumps(prompt), text=True, capture_output=True, env={**os.environ, **env})

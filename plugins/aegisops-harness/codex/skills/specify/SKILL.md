@@ -37,8 +37,8 @@ Use `$ARGUMENTS` or the request in the conversation. A spec says what we build, 
    - A risky change (money, data, security, external integration) adds failure-mode, concurrency, observability and rollback criteria.
 4. **Security.** On a trust boundary write `### Security` under Constraints: assets, threats, and numbered testable controls (`SEC-1`, `SEC-2`, …) that say what must be true. The reviewer walks `references/security-review/checklist.md` against them. A choice you cannot settle from the files is a question in step 3.
 5. **Approval stop**, alone or inside `$aidlc`. A change the user asks for here is one more round.
-   - Wait for the user to type `$approve <slug>` as a standalone prompt, even on delegated input.
-   - After approval, run `aidlc advance <feature> specified` and fix what the gate lists. Editing an approved spec goes back through approval.
+   - Wait for the user to type `$approve <slug>` as a standalone prompt. Confirm the recorded approval with `aidlc status`.
+   - If the approved spec is still at `proposed`, run `aidlc advance <feature> specified`. Report any gate findings. Changes to approved text require a new approval.
 
 ## Stop conditions
 

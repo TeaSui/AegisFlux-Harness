@@ -37,7 +37,7 @@ Promote a merged change into the living docs and record it on its spec: step 6 o
    - `README.md`: the specs index and the ADR index.
    - `AGENTS.md` (layout §2.1), last: refresh `## Read first` for living files added or renamed, `## Open work` (add a spec while it is open; drop the one you are promoting, which `learn` step 7 marks `learned` right after), and `## Commands` only if the build or test command changed; the 80-line limit holds. Never touch `## Notes`.
    - The index limit excludes the managed rules and team notes. Preserve both verbatim.
-   - Codex loads `AGENTS.md` automatically. Preserve the managed rules section.
+   - Codex loads `AGENTS.md` automatically. Preserve the managed rules section and team notes.
 5. **System docs.** When a system root exists, update in order.
    - Catalogs in `03-cross-cutting/` — `all-apis-catalog.md`, `all-events-catalog.md`, `all-topics-and-queues.md`.
    - Flows in `02-collaboration/` — `end-to-end-flows.md`, `sequence-diagrams.md`, `integration-points.md`.
