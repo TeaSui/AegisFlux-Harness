@@ -1,9 +1,9 @@
 ---
-status: proposed
+status: specified
 key: HST
 branch: feat/codex-native-adapter
 security: required
-approved_by:
+approved_by: Minh Tung Nguyen (2026-12-18)
 plan_approved_by:
 updated: 2026-12-18
 ---
