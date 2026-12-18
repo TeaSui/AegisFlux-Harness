@@ -46,6 +46,9 @@ class ManifestTest(unittest.TestCase):
         self.assertIn('loads `AGENTS.md` automatically', skills['upgrade-service-docs'])
         self.assertIn('scripts/codex-review.py"', skills['verify'])
         self.assertIn('--mode fix --bug', skills['verify'])
+        self.assertIn('--base <round-1-sha> --round 2', skills['verify'])
+        self.assertIn('git rev-parse HEAD', skills['verify'])
+        self.assertNotIn('(delegated in request)', skills['specify'])
         self.assertIn('--mode readiness', skills['plan'])
         for name in ('generate-service-docs', 'upgrade-service-docs'):
             self.assertIn('index limit excludes the managed rules', skills[name])
@@ -172,6 +175,25 @@ class CodexInstallationTest(unittest.TestCase):
             agents.write_bytes(ambiguous)
             self.assertEqual(rules('sync').returncode, 2)
             self.assertEqual(agents.read_bytes(), ambiguous)
+
+    def test_fmt_4_rule_sync_refuses_marker_examples_before_writing(self):
+        begin = '<!-- BEGIN AegisOps-Harness managed Codex rules -->'
+        end = '<!-- END AegisOps-Harness managed Codex rules -->'
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            agents = repo / 'AGENTS.md'
+            for text in (f'Use {begin} here.\nTeam guidance.\nThen add {end}.',
+                         f'~~~md\n{begin}\nKeep this example\n{end}\n~~~',
+                         f'````md\n```\n{begin}\nKeep this example\n{end}\n````'):
+                for action in ('sync', 'init'):
+                    with self.subTest(action=action, text=text):
+                        agents.write_text(text)
+                        result = subprocess.run([sys.executable, PLUGIN / 'scripts/aidlc.py', 'rules', action,
+                                                 '--runtime', 'codex', '--repo', temp], capture_output=True)
+                        self.assertEqual(agents.read_text(), text)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertFalse((repo / '.codex').exists())
 
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:

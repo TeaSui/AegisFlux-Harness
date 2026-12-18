@@ -17,6 +17,7 @@ DEST = PLUGIN / 'codex' / 'skills'
 def approval_instructions(text):
     """Only an explicit $approve prompt creates an intent in hooks/codex-approval.py."""
     text = text.replace('; step 5 records `--delegated`', '')
+    text = text.replace('; or: <name> (delegated in request)', '')
     text = re.sub(r'(?m)^   - Delegated input: `aidlc approve .*\n', '', text)
     text = re.sub(r'(?m)^   - Ask `Approve (spec|plan) .* as written\?`\..*',
                   lambda m: '   - Wait for the user to type `$approve <slug>' +
@@ -63,9 +64,10 @@ def adapt(text):
                         f'run `{review} --mode readiness` in a fresh read-only process.')
     text = text.replace('re-dispatch once', 'repeat the readiness review once')
     text = re.sub(r'\*\*Layer 2: dispatch one `\$code-reviewer`\*\*.*',
-                  f'**Layer 2.** Run `{review} --base <default-branch-ref> --round 1` in a fresh read-only process.', text)
+                  '**Layer 2.** Save `git rev-parse HEAD` as `<round-1-sha>`. '
+                  f'Run `{review} --base <default-branch-ref> --round 1` in a fresh read-only process.', text)
     text = text.replace('dispatch the reviewer on the fix diff with `round: 2`',
-                        f'run `{review} --base <default-branch-ref> --round 2`')
+                        f'keep the outstanding findings in `review.md` and run `{review} --base <round-1-sha> --round 2`')
     text = text.replace('dispatch `$code-reviewer` once on the diff',
                         'commit the fix and run '
                         f'`{review} --mode fix --bug "<short non-sensitive summary>" --base <default-branch-ref>` '

@@ -180,10 +180,30 @@ class PluginIntegrityTest(unittest.TestCase):
             path = self.root / name
             meta, separator, _ = path.read_text().partition('\n---\n')
             path.write_text(meta + separator + broken if separator else broken)
-        errors = ' '.join(self.check()['errors'])
+        errors = self.check()['errors']
         for rel in ('skills/plan/SKILL.md', 'codex/skills/plan/SKILL.md',
                     'agents/code-reviewer.md', 'references/amend-spec.md'):
-            self.assertIn(rel + ': structure', errors)
+            self.assertTrue(any(e.startswith(rel + ': structure') for e in errors), errors)
+
+    def test_fmt_1_sections_recognize_indented_headings_and_tab_separators(self):
+        for tree, extra in [('skills', ' ## Steps'), ('codex/skills', '##\tSteps')]:
+            skill = self.root / tree / 'plan/SKILL.md'
+            skill.write_text(skill.read_text().replace('## Steps\n', f'## Steps\n{extra}\n', 1))
+        errors = self.check()['errors']
+        for tree in ('skills', 'codex/skills'):
+            self.assertTrue(any(e.startswith(f'{tree}/plan/SKILL.md: structure') for e in errors), errors)
+
+    def test_fmt_2_public_hints_must_be_nonblank_strings(self):
+        for tree in ('skills', 'codex/skills'):
+            skill = self.root / tree / 'fix/SKILL.md'
+            original = skill.read_text()
+            hint = next(line for line in original.splitlines() if line.startswith('argument-hint:'))
+            for value in ('"   "', 'null', '# missing', 'false', '[]', '"\\t"'):
+                with self.subTest(tree=tree, hint=value):
+                    skill.write_text(original.replace(hint, 'argument-hint: ' + value))
+                    errors = list(check_setup.structure_errors(self.root))
+                    self.assertTrue(any(e.startswith(f'{tree}/fix/SKILL.md: structure') for e in errors), errors)
+            skill.write_text(original)
 
     def test_fmt_2_contracts_for_rules_hooks_and_commands(self):
         (self.root / 'rules/evidence.md').write_text('# Evidence\n\n- **Run tests.**\n  - Why this matters.\n')
@@ -202,10 +222,20 @@ class PluginIntegrityTest(unittest.TestCase):
             del first['matcher']
             second['hooks'][0]['timeout'] = 0
             path.write_text(json.dumps(manifest))
-        errors = ' '.join(self.check()['errors'])
+        errors = self.check()['errors']
         for name in ('hooks.json', 'codex-hooks.json'):
             self.assertIn(name + ': PreToolUse[0] needs a matcher', errors)
             self.assertIn(name + ': PreToolUse[1] needs a positive timeout', errors)
+
+    def test_fmt_3_hooks_reject_unscoped_additional_tool_events(self):
+        for name in ('hooks.json', 'codex-hooks.json'):
+            path = self.root / 'hooks' / name
+            manifest = json.loads(path.read_text())
+            manifest['hooks']['PostToolUse'] = [{'hooks': manifest['hooks']['PreToolUse'][0]['hooks']}]
+            path.write_text(json.dumps(manifest))
+        errors = self.check()['errors']
+        for name in ('hooks.json', 'codex-hooks.json'):
+            self.assertIn(name + ': PostToolUse[0] needs a matcher', errors)
 
     def test_fmt_3_hooks_reject_broad_or_invalid_matchers_and_missing_prompt_hook(self):
         path = self.root / 'hooks/codex-hooks.json'

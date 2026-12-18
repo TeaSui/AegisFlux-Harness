@@ -180,14 +180,16 @@ def outline_errors(body, expected):
         opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
         if opening:
             fence = opening[1]
-        elif line.startswith('# '):
+            continue
+        heading = re.match(r' {0,3}(#{1,6})(?:[ \t]+|$)(.*)', line)
+        if heading and heading[1] == '#':
             titles += 1
-            if headings or titles > 1 or not line[2:].strip():
+            if headings or titles > 1 or not heading[2].strip():
                 yield 'use one title before the sections'
-        elif line.startswith('## '):
-            headings.append(line[3:].strip())
+        elif heading and heading[1] == '##':
+            headings.append(heading[2].strip())
             empty.append(True)
-        elif headings and line.strip() and not line.startswith('###'):
+        elif headings and line.strip() and not heading:
             empty[-1] = False
     if fence:
         yield 'unclosed example fence'
@@ -198,6 +200,21 @@ def outline_errors(body, expected):
     for name, blank in zip(headings, empty):
         if blank:
             yield 'empty section ' + name
+
+
+def valid_hint(block):
+    """Use the single-line quoted scalar in the command template, even without a YAML parser."""
+    hints = re.findall(r'^argument-hint:[ \t]*(.*)$', block, re.M)
+    if len(hints) != 1:
+        return False
+    raw = hints[0].strip()
+    if re.fullmatch(r"'(?:[^']|'')*'", raw):
+        return bool(raw[1:-1].strip())
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return False
+    return isinstance(value, str) and bool(value.strip())
 
 
 def structure_errors(root):
@@ -220,8 +237,8 @@ def structure_errors(root):
                 if path.name == 'SKILL.md':
                     if fields.get('name') != path.parent.name:
                         yield prefix + 'name must match the skill directory'
-                    if fields.get('user-invocable') != 'false' and not fields.get('argument-hint'):
-                        yield prefix + 'a slash command needs an argument-hint'
+                    if fields.get('user-invocable') != 'false' and not valid_hint(match[1]):
+                        yield prefix + 'a slash command needs a nonblank quoted argument-hint'
                 elif fields.get('name') != path.stem or not fields.get('tools'):
                     yield prefix + 'use the filename as name and list the allowed tools'
             for error in outline_errors(text, expected):
@@ -266,7 +283,7 @@ def hook_errors(root, path, variable):
                 yield label + ' needs handlers'
                 continue
             matcher = group.get('matcher')
-            if event == 'PreToolUse':
+            if event in ('PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest'):
                 if not isinstance(matcher, str) or not matcher.strip():
                     yield label + ' needs a matcher'
                 else:

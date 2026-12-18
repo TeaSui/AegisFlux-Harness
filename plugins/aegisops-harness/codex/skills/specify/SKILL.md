@@ -60,7 +60,7 @@ status: proposed
 key: RFD                # 2-6 capitals, unique per repository; criterion n is RFD-n
 branch: feat/refunds    # written by `aidlc advance executing`
 security: required      # or: not-applicable — <reason>
-approved_by: <name> (<date>)        # `aidlc approve`; or: <name> (delegated in request)
+approved_by: <name> (<date>)        # `aidlc approve`
 plan_approved_by: <name> (<date>)   # `aidlc approve --plan`
 ---
 ```

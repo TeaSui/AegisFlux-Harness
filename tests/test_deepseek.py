@@ -174,6 +174,12 @@ class ReviewTest(ProviderCase):
                 for token in ('CLAUDE_PLUGIN_ROOT', '.claude/rules/', 'model: sonnet'):
                     self.assertNotIn(token, prompt)
 
+    def test_dsk_3_review_round_two_uses_the_reviewed_commit_and_findings(self):
+        self.env['REPORT'] = self.report('review', 'APPROVE')
+        args, _ = self.invoke(REVIEW, 'demo', '--base', 'abc1234', '--round', '2')
+        self.assertIn('git diff abc1234...HEAD', args[-1])
+        self.assertIn('docs/specs/demo/review.md', args[-1])
+
     def test_dsk_3_review_fix_without_a_spec(self):
         self.env[SELECTOR] = PRO
         self.env['REPORT'] = self.report('review', 'APPROVE')

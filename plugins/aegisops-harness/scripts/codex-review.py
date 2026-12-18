@@ -90,6 +90,8 @@ def run(repo, spec, base, round_number, timeout=900, executable='codex', mode='r
         contract = heading + steps.replace('${CLAUDE_PLUGIN_ROOT}', str(PLUGIN))
         subject += f'\nDiff: git diff {base}...HEAD'
         instructions += ' Inspect the committed diff, tests, project conventions and relevant ADRs.'
+        if round_number == 2 and mode == 'review':
+            instructions += f' Read outstanding findings in docs/specs/{spec}/review.md and review only the fix diff.'
         negative = 'REQUEST_CHANGES'
     citation = 'criterion or task ID' if mode == 'readiness' else 'test name (test_foo or TestFoo)'
     prompt = (f'You are the independent AegisOps-Harness lifecycle reviewer in {mode} mode. This is round {round_number}. '

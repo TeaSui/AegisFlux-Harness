@@ -24,7 +24,7 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 3. **Locate the pinned command.** Use `.aidlc.json` on the default branch. See `${AEGISOPS_HARNESS_PLUGIN_ROOT}/references/verify-config.md` for report paths and guardrails.
    - If missing, start with `aidlc config init --stack java|node|go|rust|php|python`. Scope mutation testing to what can run and write reports into a git-ignored directory.
    - Commit the new file and name it first in the report for human review before merge.
-4. **Layer 2.** Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh read-only process.
+4. **Layer 2.** Save `git rev-parse HEAD` as `<round-1-sha>`. Run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 1` in a fresh read-only process.
    - Use the checklist and report format in `agents/code-reviewer.md`. Keep the reviewer independent of your conclusions.
    - A review with no findings is accepted only when every checklist `pass` names its evidence (file:line or test); otherwise it goes back to the reviewer once for it. Never fill the evidence in yourself.
 5. **Filter before fixing.** Read each finding against the code.
@@ -34,7 +34,7 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 6. **Write `review.md`** (format below): `round:`, the checklist as the reviewer returned it (security `n.a.` only when the diff touches no trust boundary, with the reason), every finding as a checkbox line, and `Verdict:`.
    - Before the gate, tick by hand the `Verify: check|manual` criteria the reviewer confirmed (`- [ ]` to `- [x]`; the gate only warns for those left open).
    - The engine ticks the `Verify: test` criteria. Never fix an unticked criterion by editing the spec text.
-7. **Round 2 only if a blocker was fixed:** commit, `aidlc verify <f>` again, run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <default-branch-ref> --round 2`. Anything open after round 2 goes to the user as an open item, or `aidlc advance <f> executing --back --reason "<finding>"`. No third round.
+7. **Round 2 only if a blocker was fixed:** commit, `aidlc verify <f>` again, keep the outstanding findings in `review.md` and run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --base <round-1-sha> --round 2`. Anything open after round 2 goes to the user as an open item, or `aidlc advance <f> executing --back --reason "<finding>"`. No third round.
 8. **Run `aidlc advance <f> verified`.**
    - The gate checks the artifacts, four checklist items, at most two review rounds, no open blocker and `Verdict: APPROVE`.
    - It reruns the suite, requires a passing JUnit test per `Verify: test` criterion and ticks those criteria. Moving `--back` to `executing` or earlier clears them.
