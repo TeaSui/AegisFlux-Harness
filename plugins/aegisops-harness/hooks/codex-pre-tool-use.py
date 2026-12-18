@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
-"""Codex PreToolUse adapter for the shared AegisOps hook policies."""
+"""Event: PreToolUse for Codex Bash and apply_patch.
+
+Inputs: Read tool_name, tool_input, working directory and session metadata from stdin.
+
+Decision: Translate shell commands and patch targets for the shared checks. Exit 0 on success. Forward
+    approval verification only after the intent check succeeds.
+
+Failure: Exit 2 for denied operations, malformed events, patches without recognized paths, subprocess errors
+    or reported integration skips.
+
+Limits: Only trusted hooks and recognized tool events reach these checks. Keep CI and branch protection
+    enabled.
+"""
 import json
 import os
 from pathlib import Path

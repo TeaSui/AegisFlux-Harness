@@ -11,6 +11,20 @@ The runtime contract eval provisions throwaway repositories for both adapters, c
 and checks that the shared engine reports the same initial stage and blocks stage advancement without approval. This
 does not claim model behavior, Codex desktop installation, or live hook execution; those require supported runtimes.
 
+## Optional DeepSeek CLI smoke test
+
+With Git, Python 3.9+, Claude Code and Codex CLI on `PATH`, run the following from a trusted checkout.
+
+```sh
+python3 evals/runtimes/deepseek_cli.py
+```
+
+This packages **committed HEAD** into a temporary directory, installs the local Codex bundle in a fresh `CODEX_HOME` and runs both CLIs in an empty test repository. It supplies a synthetic key and redirects the launcher's model requests to a streaming server on `127.0.0.1`. The server returns fixed text and never requests tool execution. The fixture uses a temporary home and leaves the user's hook trust unchanged.
+
+Check the four host/model results for the expected route, bearer authentication, model ID, skill name and tools. A fifth request exercises the read-only Codex readiness process and its final report. This check needs loopback sockets and compatible CLI versions. It is separate from CI and does not measure live model quality or hook execution.
+
+## Description lint
+
 Checks for each `skills/*/SKILL.md`:
 
 - The frontmatter is valid YAML (the same Ruby check as `tools/check-setup.py`; skipped with a warning when Ruby is missing).

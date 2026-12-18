@@ -33,13 +33,33 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual({entry['matcher'] for entry in hooks}, {'^Bash$', '^apply_patch$'})
         self.assertTrue(all('codex-pre-tool-use.py' in entry['hooks'][0]['command'] for entry in hooks))
 
-    def test_all_twelve_codex_skills_match_the_single_source_generator(self):
+    def test_fmt_4_projection_keeps_host_paths_and_commands(self):
+        skills = {p.parent.name: p.read_text() for p in (PLUGIN / 'codex/skills').glob('*/SKILL.md')}
+        for name, text in skills.items():
+            for invalid in ('@AGENTS.md', 'AGENTS.mdconventions', 'AskUserQuestion', '$code-reviewer'):
+                self.assertNotIn(invalid, text, name)
+        for name in ('approve', 'plan', 'specify', 'aidlc', 'learn'):
+            self.assertNotIn('--delegated', skills[name])
+            self.assertIn('$approve', skills[name])
+        self.assertIn('rules init --runtime codex', skills['specify'])
+        self.assertIn('repository-owned', skills['learn'])
+        self.assertIn('loads `AGENTS.md` automatically', skills['upgrade-service-docs'])
+        self.assertIn('scripts/codex-review.py"', skills['verify'])
+        self.assertIn('--mode fix --bug', skills['verify'])
+        self.assertIn('--base <round-1-sha> --round 2', skills['verify'])
+        self.assertIn('git rev-parse HEAD', skills['verify'])
+        self.assertNotIn('(delegated in request)', skills['specify'])
+        self.assertIn('--mode readiness', skills['plan'])
+        for name in ('generate-service-docs', 'upgrade-service-docs'):
+            self.assertIn('index limit excludes the managed rules', skills[name])
+        self.assertNotIn('conventions.md', skills['learn'])
+
+    def test_all_codex_skills_match_the_single_source_generator(self):
         result = subprocess.run([sys.executable, str(BUILDER), '--check'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         names = sorted(p.parent.name for p in (PLUGIN / 'codex' / 'skills').glob('*/SKILL.md'))
-        self.assertEqual(names, sorted(('aidlc', 'approve', 'execute', 'fix', 'generate-service-docs', 'integrate',
-                                        'learn', 'plan', 'specify', 'test-driven-development',
-                                        'upgrade-service-docs', 'verify')))
+        self.assertEqual(names, sorted(p.parent.name for p in (PLUGIN / 'skills').glob('*/SKILL.md')
+                                       if p.parent.name != 'synced'))
         for path in (PLUGIN / 'codex' / 'skills').glob('*/SKILL.md'):
             body = path.read_text()
             self.assertIn(f'name: {path.parent.name}', body, path)
@@ -48,8 +68,11 @@ class ManifestTest(unittest.TestCase):
             self.assertNotIn('TaskCreate', body, path)
             self.assertNotIn('TaskUpdate', body, path)
             self.assertNotIn('codex exec', body, path)
-        policy = PLUGIN / 'codex' / 'skills' / 'approve' / 'agents' / 'openai.yaml'
-        self.assertIn('allow_implicit_invocation: false', policy.read_text())
+
+    def test_fmt_5_invocation_is_explicit_for_sensitive_commands(self):
+        for name in ('approve', 'generate-service-docs', 'upgrade-service-docs'):
+            policy = PLUGIN / 'codex' / 'skills' / name / 'agents' / 'openai.yaml'
+            self.assertIn('allow_implicit_invocation: false', policy.read_text())
 
 
 class CodexHookTest(unittest.TestCase):
@@ -128,6 +151,50 @@ class CodexHookTest(unittest.TestCase):
 
 
 class CodexInstallationTest(unittest.TestCase):
+    def test_fmt_4_rule_sync_preserves_team_bytes_and_rejects_ambiguous_markers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            agents = repo / 'AGENTS.md'
+            original = b'# Team\r\n\r\nTeam policy.  \r\n \t'
+            suffix = b'\r\n## Notes\r\nKeep this line.  \r\n'
+            agents.write_bytes(original)
+
+            def rules(action):
+                return subprocess.run([sys.executable, PLUGIN / 'scripts/aidlc.py', 'rules', action,
+                                       '--runtime', 'codex', '--repo', temp], capture_output=True)
+
+            self.assertEqual(rules('init').returncode, 0)
+            generated = agents.read_bytes()
+            self.assertTrue(generated.startswith(original))
+            self.assertIn(b'$approve', generated)
+            agents.write_bytes(generated.replace(b'### Authority', b'### stale') + suffix)
+            self.assertEqual(rules('sync').returncode, 0)
+            self.assertEqual(agents.read_bytes(), generated + suffix)
+            ambiguous = generated + suffix + generated
+            agents.write_bytes(ambiguous)
+            self.assertEqual(rules('sync').returncode, 2)
+            self.assertEqual(agents.read_bytes(), ambiguous)
+
+    def test_fmt_4_rule_sync_refuses_marker_examples_before_writing(self):
+        begin = '<!-- BEGIN AegisOps-Harness managed Codex rules -->'
+        end = '<!-- END AegisOps-Harness managed Codex rules -->'
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            agents = repo / 'AGENTS.md'
+            for text in (f'Use {begin} here.\nTeam guidance.\nThen add {end}.',
+                         f'~~~md\n{begin}\nKeep this example\n{end}\n~~~',
+                         f'````md\n```\n{begin}\nKeep this example\n{end}\n````'):
+                for action in ('sync', 'init'):
+                    with self.subTest(action=action, text=text):
+                        agents.write_text(text)
+                        result = subprocess.run([sys.executable, PLUGIN / 'scripts/aidlc.py', 'rules', action,
+                                                 '--runtime', 'codex', '--repo', temp], capture_output=True)
+                        self.assertEqual(agents.read_text(), text)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertFalse((repo / '.codex').exists())
+
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
@@ -142,6 +209,8 @@ class CodexInstallationTest(unittest.TestCase):
             self.assertTrue(generated.startswith(original))
             self.assertIn('BEGIN AegisOps-Harness managed Codex rules', generated)
             self.assertIn('Never fabricate approvals or test evidence.', generated)
+            self.assertIn('\n### Authority\n', generated)
+            self.assertNotIn('\n# Authority\n', generated)
             before = generated
             subprocess.run([sys.executable, str(PLUGIN / 'scripts' / 'aidlc.py'), 'rules', 'init',
                             '--runtime', 'codex', '--repo', str(repo)], check=True, capture_output=True, text=True)
@@ -175,7 +244,9 @@ class ReadOnlyReviewerTest(unittest.TestCase):
             fake.write_text('#!/usr/bin/env python3\nimport pathlib, sys\n'
                             f'pathlib.Path({str(capture)!r}).write_text(" ".join(sys.argv[1:]))\n'
                             'out = pathlib.Path(sys.argv[sys.argv.index("--output-last-message") + 1])\n'
-                            'out.write_text("## Checklist\\nVerdict: APPROVE\\n")\n')
+                            'out.write_text("## Checklist\\n- acceptance: pass — test_payment\\n'
+                            '- standards: pass — api.py:7\\n- tests: pass — test_payment\\n'
+                            '- security: n.a. — internal refactor\\n## Findings\\nNo findings.\\nVerdict: APPROVE\\n")\n')
             fake.chmod(0o755)
             code, report = module.run(repo, 'refunds', 'origin/main', 1, executable=str(fake))
             self.assertEqual(code, 0, report)

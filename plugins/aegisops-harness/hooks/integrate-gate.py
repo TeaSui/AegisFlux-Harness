@@ -1,26 +1,18 @@
 #!/usr/bin/env python3
-"""PreToolUse gate: a PR merge waits until the branch's spec has passed the `integrated` gate.
+"""Event: PreToolUse for Bash, Skill and GitHub merge tools.
 
-A merge is read from the command (hooks/invocations.py): `gh pr merge`, `gh api -X PUT …/pulls/N/merge`,
-`scripts/pr.py merge`, a curl call to GitHub's or Bitbucket's merge endpoint; and from the tool: a GitHub MCP
-`merge_pull_request` or `enable_pr_auto_merge` (hooks.json routes them here), which is how a cloud session merges.
-A direct push to the default branch is not a PR merge and is not seen: that is branch protection's job.
+Inputs: Read tool_input, the session transcript, the PR head and branch-bound specs. Resolve CLI calls with
+    hooks/invocations.py.
 
-A full-workflow change is bound to its branch by `aidlc advance <spec> executing` (README `branch:`). The gate:
-- evaluates the spec as it is on the branch being merged: the current checkout when that branch is checked out,
-  otherwise a temporary detached worktree of the PR head (or the branch);
-- re-checks specs already at `integrated` (code may have changed since);
-- refuses a PR whose head is not the commit checked locally, and a PR named through a variable;
-- a PR number that cannot be resolved to its branch (no gh, as in a cloud session) is judged by the checked-out branch.
-Branches with no bound spec (fast path, chores) are not gated. Blocks only on real findings; an infrastructure error
-(gh unavailable, engine unreadable, branch not fetched) lets the merge through with a note. Off with
-AEGISOPS_HARNESS_INTEGRATE_GATE=off. Spec: `aidlc check <spec>`.
+Decision: Exit 2 for unsupported approval intent, a head mismatch or a failed integrated gate. Check the
+    branch in place or in a detached worktree. Accept explicit spec or plan approval, verified Codex intent or
+    an allowed delegation. Exit 0 for permitted or unrelated actions.
 
-Also the approve guard: `aidlc approve <spec> [--plan]` records a person's approval, so it passes only when the user's
-latest AegisOps-Harness command in the session transcript is `/aegisops-harness:approve` for that spec (with `--plan`
-for a plan), or when the user answered "Approve spec|plan <slug> ..." with an "Approve ..." option (each answer once).
-`--delegated` passes only when the latest work command's text hands the decisions over. A guard rail for
-the default path, not a lock: `aidlc ci` behind branch protection enforces. Off with AEGISOPS_HARNESS_APPROVE_GUARD=off.
+Failure: An unresolved PR number uses the checked-out branch. Infrastructure failures may skip the merge
+    check. The Codex adapter rejects a reported skip.
+
+Limits: Unbound branches and direct pushes require branch protection. AEGISOPS_HARNESS_INTEGRATE_GATE=off and
+    AEGISOPS_HARNESS_APPROVE_GUARD=off disable their respective checks.
 """
 import importlib.util
 import json

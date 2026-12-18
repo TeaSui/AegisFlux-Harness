@@ -661,12 +661,12 @@ RULES_DIR = '.claude/rules'  # Claude Code loads every *.md here into each sessi
 RULE_SKELETONS = {
     'conventions.md': '''# Conventions
 
-<!-- One rule = one small lesson, not a ban: what to do, why, and what to do instead. A flat "do not X" is often
-     ignored; the reason and the alternative are what the model can apply to a case you did not list.
-     Example:
-     - Money is `BigDecimal` with an explicit scale. Why: a `double` rounded a refund by one cent in 2024.
-       Instead of `double`, use `Money.of(amount, currency)`.
-     Add `paths:` frontmatter (a list of globs) to load a rule only for those files. -->
+<!-- Give each rule an action, why it matters and how to apply it.
+- **Give money an explicit scale.**
+  - Why — Floating-point rounding can change a refund by one cent.
+  - How — Use `Money.of(amount, currency)` instead of `double`.
+
+For Claude Code, use `paths:` frontmatter to scope a rule to matching files. -->
 ''',
     'incidents.md': '''# Past incidents
 
@@ -722,6 +722,8 @@ def cmd_rules(args):
     (the `aegisops-` files) to the plugin's current text; the team's own files are not touched."""
     root = repo_arg(args)
     runtime = getattr(args, 'runtime', 'claude')
+    if runtime == 'codex':
+        _integrate_codex_agents(root, args.action)
     rules_dir = '.codex/rules' if runtime == 'codex' else RULES_DIR
     folder = root / rules_dir
     folder.mkdir(parents=True, exist_ok=True)
@@ -751,7 +753,6 @@ def cmd_rules(args):
     if updated:
         lines.append(f'OK refreshed from the plugin: {", ".join(updated)}')
     if runtime == 'codex':
-        _integrate_codex_agents(root, args.action)
         lines.append('Codex loads AGENTS.md automatically. The managed section contains the full plugin rules; '
                      '`.codex/rules/` holds named copies for reference. Existing AGENTS.md text outside the managed '
                      'section is preserved. `rules sync --runtime codex` refreshes only the managed section.')
@@ -769,7 +770,8 @@ CODEX_RULES_END = '<!-- END AegisOps-Harness managed Codex rules -->'
 def _codex_agents_section():
     rules = []
     for path in sorted(PLUGIN_RULES.glob('*.md')):
-        rules.append(path.read_text(encoding='utf-8').rstrip())
+        # Keep rule headings nested under the managed section of AGENTS.md.
+        rules.append('##' + path.read_text(encoding='utf-8').rstrip())
     return '\n\n'.join([
         CODEX_RULES_BEGIN,
         '## AegisOps-Harness Codex workflow',
@@ -782,29 +784,48 @@ def _codex_agents_section():
     ])
 
 
+def _codex_markers(text):
+    """Only standalone markers outside Markdown examples can delimit a writable span."""
+    fence = None
+    for line in text.splitlines():
+        if fence:
+            if re.fullmatch(r' {0,3}' + fence + fence[0] + r'*\s*', line):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening[1]
+        elif line in (CODEX_RULES_BEGIN, CODEX_RULES_END):
+            yield line
+    if fence:
+        raise UsageError('AGENTS.md has an unclosed code fence. Close it before managing Codex rules.')
+
+
 def _integrate_codex_agents(root, action):
     """Append or refresh only AegisOps-owned instructions; keep all repository-owned AGENTS.md text byte-for-byte."""
     path = root / 'AGENTS.md'
     try:
-        current = path.read_text(encoding='utf-8') if path.exists() else ''
+        current = path.read_bytes().decode('utf-8') if path.exists() else ''
     except (OSError, UnicodeError) as err:
         raise UsageError(f'cannot read AGENTS.md: {err}') from err
     section = _codex_agents_section()
-    start, end = current.find(CODEX_RULES_BEGIN), current.find(CODEX_RULES_END)
-    if start >= 0 or end >= 0:
-        if start < 0 or end < start:
-            raise UsageError('AGENTS.md has an incomplete AegisOps managed section; repair its markers before syncing')
+    markers = list(_codex_markers(current))
+    if CODEX_RULES_BEGIN in current or CODEX_RULES_END in current:
+        if (markers != [CODEX_RULES_BEGIN, CODEX_RULES_END] or current.count(CODEX_RULES_BEGIN) != 1
+                or current.count(CODEX_RULES_END) != 1):
+            raise UsageError('AGENTS.md has incomplete or ambiguous AegisOps markers. Use one standalone pair outside examples.')
         if action == 'sync':
+            start, end = current.index(CODEX_RULES_BEGIN), current.index(CODEX_RULES_END)
             updated = current[:start] + section + current[end + len(CODEX_RULES_END):]
         else:
             updated = current
     else:
         if action == 'sync' and current:
             raise UsageError('AGENTS.md has no AegisOps managed section; run `aidlc rules init --runtime codex` first')
-        updated = (current.rstrip() + '\n\n' if current.strip() else '') + section + '\n'
+        updated = current + ('\n\n' if current else '') + section + '\n'
     if updated != current:
         try:
-            path.write_text(updated, encoding='utf-8')
+            path.write_bytes(updated.encode('utf-8'))
         except OSError as err:
             raise UsageError(f'cannot write AGENTS.md: {err.strerror or err}') from err
 

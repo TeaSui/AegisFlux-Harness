@@ -4,14 +4,22 @@ description: Run the whole backend lifecycle for one feature, from a request or 
 argument-hint: "[feature request | pasted spec | spec slug]"
 ---
 
-# /aegisops-harness:aidlc
+# Run the feature lifecycle
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`; run every command yourself. Input: `$ARGUMENTS`. State is the spec folder; a resumed run reads `aidlc status`, `tasks.md` and `git log`.
+## Inputs
+
+Write out `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+Run every command yourself. Input: `$ARGUMENTS`. State is the spec folder; a resumed run reads `aidlc status`, `tasks.md` and `git log`.
+
+## Steps
 
 - **Empty:** `aidlc status` (one row per spec: stage, first blocker, next command) and stop.
 - **A slug** `aidlc status` knows: resume at its stage. **Anything else:** a new feature, start at `specify`.
 
-**Show progress.** At the start create one task per remaining stage with `TaskCreate` (specify, plan, execute, verify, integrate, learn). `TaskUpdate` each to `in_progress` when its stage starts, with one line saying what it does, and `completed` when its gate passes. The `execute` task is never renamed or replaced: the `Execute · T<n>` tasks that stage adds sit beside it. Run long commands in the foreground with the Bash timeout raised (up to 600000 ms). Use a background run or `Monitor` only when it can exceed 10 minutes: say what you start and wait for, and say when it finishes.
+**Show progress.** Use `TaskCreate` once per remaining stage. Use `TaskUpdate` to mark the start (`in_progress` with a one-line description) and the passing gate (`completed`). The `execute` stage task is never renamed or replaced. Keep its `Execute · T<n>` tasks beside it.
+
+Run long commands in the foreground with the Bash timeout raised (up to 600000 ms). Use a background run or `Monitor` only when it can exceed 10 minutes: say what you start and wait for, and say when it finishes.
 
 Invoke each stage's skill with the Skill tool, follow it to its end, then go straight to the next row:
 
@@ -24,18 +32,20 @@ Invoke each stage's skill with the Skill tool, follow it to its end, then go str
 | `verified` | `aegisops-harness:integrate` | PR open, CI green, `integrated` |
 | `integrated`, PR merged | `aegisops-harness:learn` | `learned` |
 
-## Stops (the only ones)
+### Resume or move back
 
-1. **Two stops: the spec and the plan.** Each is the questions and approval stop of that stage's skill (`specify` steps 3 and 5, `plan` step 5); this skill adds nothing. After the plan approval carry straight on to `integrate`: no other question and no stop between the two. Input that hands the decisions over ("do not ask", "end to end") records `aidlc approve ... --delegated` instead; say first in the report that nobody read it.
+`aidlc status` shows the stage for each spec. `aidlc check <f> --to <stage>` names what a gate lacks. Only `aidlc advance` moves README `status:`. `advance <f> <stage> --back --reason "…"` goes back (to `specified` or earlier it clears `plan_approved_by`, to `proposed` also `approved_by`).
+
+## Stop conditions
+
+1. **Two stops: the spec and the plan.** Use `specify` steps 3 and 5 and `plan` step 5. After plan approval, ask no other question on the normal path to `integrate`.
+   - Input that hands the decisions over ("do not ask", "end to end") uses `aidlc approve ... --delegated`. Disclose in the first line of the report that nobody reviewed it.
 2. **A missing contract:** `specify` step 1 asks in rounds until its source and fields are known. Stop BLOCKED until supplied; never assume an endpoint or field.
 3. **Stop-and-ask:** the cases of the `stop-and-ask` rule, with the diff.
 4. **Merge and deploy** need the user's words ("merge", "release", "deploy"). Otherwise stop with the PR open and `integrated`; once merged, `/aegisops-harness:aidlc <slug>` runs `learn`.
 
 A failing gate is not a stop: fix what it names and rerun. Open questions are asked in the two stages above; what stays unanswered is an `Assumption:` line in spec.md Context; routine build choices go in the task's commit message.
 
-## States
+## Output
 
-The book's six phases as statuses: `proposed → specified → planned → executing → verified → integrated → learned`. `aidlc status` shows them; `aidlc check <f> --to <stage>` names what a gate lacks. Only `aidlc advance` moves README `status:`. `advance <f> <stage> --back --reason "…"` goes back (to `specified` or earlier it clears `plan_approved_by`, to `proposed` also `approved_by`).
-
-## Report
 Stage reached, PR link, assumptions and decisions, open risks, the Learn answers, next command.

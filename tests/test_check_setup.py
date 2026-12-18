@@ -166,6 +166,102 @@ class PluginIntegrityTest(unittest.TestCase):
     def test_clean_copy_passes(self):
         self.assertEqual(self.check()['errors'], [])
 
+    def test_fmt_1_sections_ignore_headings_in_examples(self):
+        for name, broken in [
+            ('skills/plan/SKILL.md', '# Plan\n## Inputs\nrequest\n## Steps\nrun\n'
+                                    '```markdown\n## Stop conditions\nwait\n```\n## Output\nplan'),
+            ('codex/skills/plan/SKILL.md', '# Plan\n## Output\nplan\n## Inputs\nrequest\n'
+                                          '## Steps\nrun\n## Stop conditions\nwait'),
+            ('agents/code-reviewer.md', '# Review\n## Permissions\n## Inputs\ndiff\n## Steps\nread\n'
+                                        '## Stop conditions\nstop\n## Output\nreport'),
+            ('references/amend-spec.md', '# Amend\n## Use when\nblocked\n## Guidance\nedit\n'
+                                         '## Verification\ncheck\n## Verification\ncheck'),
+        ]:
+            path = self.root / name
+            meta, separator, _ = path.read_text().partition('\n---\n')
+            path.write_text(meta + separator + broken if separator else broken)
+        errors = self.check()['errors']
+        for rel in ('skills/plan/SKILL.md', 'codex/skills/plan/SKILL.md',
+                    'agents/code-reviewer.md', 'references/amend-spec.md'):
+            self.assertTrue(any(e.startswith(rel + ': structure') for e in errors), errors)
+
+    def test_fmt_1_sections_recognize_indented_headings_and_tab_separators(self):
+        for tree, extra in [('skills', ' ## Steps'), ('codex/skills', '##\tSteps')]:
+            skill = self.root / tree / 'plan/SKILL.md'
+            skill.write_text(skill.read_text().replace('## Steps\n', f'## Steps\n{extra}\n', 1))
+        errors = self.check()['errors']
+        for tree in ('skills', 'codex/skills'):
+            self.assertTrue(any(e.startswith(f'{tree}/plan/SKILL.md: structure') for e in errors), errors)
+
+    def test_fmt_2_public_hints_must_be_nonblank_strings(self):
+        for tree in ('skills', 'codex/skills'):
+            skill = self.root / tree / 'fix/SKILL.md'
+            original = skill.read_text()
+            hint = next(line for line in original.splitlines() if line.startswith('argument-hint:'))
+            for value in ('"   "', 'null', '# missing', 'false', '[]', '"\\t"'):
+                with self.subTest(tree=tree, hint=value):
+                    skill.write_text(original.replace(hint, 'argument-hint: ' + value))
+                    errors = list(check_setup.structure_errors(self.root))
+                    self.assertTrue(any(e.startswith(f'{tree}/fix/SKILL.md: structure') for e in errors), errors)
+            skill.write_text(original)
+
+    def test_fmt_2_contracts_for_rules_hooks_and_commands(self):
+        (self.root / 'rules/evidence.md').write_text('# Evidence\n\n- **Run tests.**\n  - Why this matters.\n')
+        (self.root / 'hooks/codex-approval.py').write_text('"""A hook."""\n')
+        skill = self.root / 'skills/fix/SKILL.md'
+        skill.write_text(skill.read_text().replace('argument-hint:', 'typo:'))
+        errors = ' '.join(self.check()['errors'])
+        for rel in ('rules/evidence.md', 'hooks/codex-approval.py', 'skills/fix/SKILL.md'):
+            self.assertIn(rel + ': structure', errors)
+
+    def test_fmt_3_hooks_require_scoped_commands_with_timeouts(self):
+        for name in ('hooks.json', 'codex-hooks.json'):
+            path = self.root / 'hooks' / name
+            manifest = json.loads(path.read_text())
+            first, second = manifest['hooks']['PreToolUse'][:2]
+            del first['matcher']
+            second['hooks'][0]['timeout'] = 0
+            path.write_text(json.dumps(manifest))
+        errors = self.check()['errors']
+        for name in ('hooks.json', 'codex-hooks.json'):
+            self.assertIn(name + ': PreToolUse[0] needs a matcher', errors)
+            self.assertIn(name + ': PreToolUse[1] needs a positive timeout', errors)
+
+    def test_fmt_3_hooks_reject_unscoped_additional_tool_events(self):
+        for name in ('hooks.json', 'codex-hooks.json'):
+            path = self.root / 'hooks' / name
+            manifest = json.loads(path.read_text())
+            manifest['hooks']['PostToolUse'] = [{'hooks': manifest['hooks']['PreToolUse'][0]['hooks']}]
+            path.write_text(json.dumps(manifest))
+        errors = self.check()['errors']
+        for name in ('hooks.json', 'codex-hooks.json'):
+            self.assertIn(name + ': PostToolUse[0] needs a matcher', errors)
+
+    def test_fmt_3_hooks_reject_broad_or_invalid_matchers_and_missing_prompt_hook(self):
+        path = self.root / 'hooks/codex-hooks.json'
+        manifest = json.loads(path.read_text())
+        del manifest['hooks']['UserPromptSubmit']
+        first, second = manifest['hooks']['PreToolUse']
+        first['matcher'], second['matcher'] = '^.*$', '[bad'
+        path.write_text(json.dumps(manifest))
+        errors = ' '.join(self.check()['errors'])
+        self.assertIn('codex-hooks.json: missing UserPromptSubmit', errors)
+        for index in range(2):
+            self.assertIn(f'codex-hooks.json: PreToolUse[{index}] needs a scoped matcher', errors)
+
+    def test_fmt_5_invocation_detects_stale_policy_and_missing_skill(self):
+        root = self.root / 'codex/skills'
+        policy = root / 'fix/agents/openai.yaml'
+        policy.parent.mkdir()
+        policy.write_text('policy:\n  allow_implicit_invocation: false\n')
+        path = self.root / 'skills/learn/SKILL.md'
+        path.rename(path.with_suffix('.old'))
+        result = subprocess.run([sys.executable, self.root / 'scripts/build_codex_skills.py', '--check'],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('fix/agents/openai.yaml', result.stderr)
+        self.assertIn('learn/SKILL.md', result.stderr)
+
     def test_a_shipped_file_that_nothing_names_fails(self):
         # CONTRIBUTING: references/ is never auto-loaded, so a file nothing names is dead weight in every
         # install. A skill's sibling file counts when its own folder names it.

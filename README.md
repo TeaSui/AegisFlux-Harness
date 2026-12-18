@@ -4,7 +4,7 @@
 
 Codex installation, hooks, migration, and runtime limits: [CODEX.md](CODEX.md). Claude Code remains supported through its existing plugin manifest and marketplace.
 
-[How it works (one page)](HOW-IT-WORKS.md) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
+[How it works (one page)](HOW-IT-WORKS.md) · [Authoring formats](CONTRIBUTING.md#authoring-formats) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
 
 A workflow starts when you run one of its commands. The skills are model-invocable (their one-line descriptions are in every session): `aidlc` invokes each stage with the Skill tool, the stage skills say they run only when you asked for that stage or `aidlc` runs it, and the two docs commands stay user-started. Every stage ends at an `aidlc` gate. The hooks are on in every session: the secret scan, the spec guard and the integrate gate with the approve guard.
 
@@ -24,8 +24,12 @@ A workflow starts when you run one of its commands. The skills are model-invocab
 ### From a local clone (development)
 
 ```bash
-claude --plugin-dir /path/to/aegisops-harness
+claude --plugin-dir /path/to/aegisops-harness/plugins/aegisops-harness
 ```
+
+### DeepSeek
+
+[Run Claude Code or Codex CLI with DeepSeek](DEEPSEEK.md) for a single session. Choose Flash or V4 Pro for the writer and reviewer independently. The host still runs the same skills, hooks and AIDLC gates.
 
 ### Codex
 
@@ -94,7 +98,7 @@ The six stages are the book's loop (ch. 6), one skill each, and a spec's status 
 
 Verify is the book's two layers (ch. 8), kept in one stage because both must pass before integration begins; a failure goes back to Execute. The book's human review belongs to Integrate: a person reads the diff with the spec, and what they reject goes back to Specify or Plan.
 
-The spec is the book's one-to-three-page shape (Goal, Context, Constraints, Acceptance Criteria, Non-Goals); the plan is `plan.md` (approach, trade-offs, files affected, sequencing) plus `tasks.md` (one task per agent session). Two approvals (`approved_by` for the spec, `plan_approved_by` for the plan), each delegable by a request that hands the decisions over; merge and deploy always need your words. Verify is the book's two layers (ch. 8): the pinned full suite, then one reviewer (`aegisops-harness:code-reviewer`) walking a pass/fail/n.a. checklist in a fresh context, at most two rounds; you filter its findings before fixing. `advance ... verified` re-runs the suite itself (nothing stored about a past run is trusted), checks `review.md` and ticks the spec's `Verify: test` criteria it proved. It runs on `sonnet`: when you write the code with Sonnet too, change `model:` in `plugins/aegisops-harness/agents/code-reviewer.md` (the book's rule of thumb: review on a different model than the one that wrote the code). `pr.py create` warns over 2000 changed lines unless the PR body has a `Size:` line. Integrate ends with the PR green and a GO in `integrate.md`; after the merge, Learn answers five questions in `learn.md`, amends the spec and writes the lesson to a rule; every escaped defect becomes a regression test. State is plain files in `docs/specs/<feature>/` (README, spec.md, plan.md, tasks.md, review.md, integrate.md, learn.md), so a fresh session resumes from them. Stop-and-ask: three failed attempts at one cause, data deletion or a migration, code that contradicts the spec, and migrations, auth, payments, infra, CI files or destructive SQL.
+The spec is the book's one-to-three-page shape (Goal, Context, Constraints, Acceptance Criteria, Non-Goals); the plan is `plan.md` (approach, trade-offs, files affected, sequencing) plus `tasks.md` (one task per agent session). The spec and plan need separate approvals (`approved_by` and `plan_approved_by`). Claude Code supports explicit delegation. Codex requires standalone `$approve <slug>` and `$approve <slug> --plan` prompts. Merge and deploy each require an explicit request. Verify is the book's two layers (ch. 8): the pinned full suite, then one reviewer (`aegisops-harness:code-reviewer`) walking a pass/fail/n.a. checklist in a fresh context, at most two rounds; you filter its findings before fixing. `advance ... verified` re-runs the suite itself (nothing stored about a past run is trusted), checks `review.md` and ticks the spec's `Verify: test` criteria it proved. In a standard Claude Code session it runs on `sonnet`: when you write the code with Sonnet too, change `model:` in `plugins/aegisops-harness/agents/code-reviewer.md` (the book's rule of thumb: review on a different model than the one that wrote the code). `pr.py create` warns over 2000 changed lines unless the PR body has a `Size:` line. Integrate ends with the PR green and a GO in `integrate.md`; after the merge, Learn answers five questions in `learn.md`, amends the spec and writes the lesson to a rule; every escaped defect becomes a regression test. State is plain files in `docs/specs/<feature>/` (README, spec.md, plan.md, tasks.md, review.md, integrate.md, learn.md), so a fresh session resumes from them. Stop-and-ask: three failed attempts at one cause, data deletion or a migration, code that contradicts the spec, and migrations, auth, payments, infra, CI files or destructive SQL.
 
 ## 🔒 Enforce it in CI
 

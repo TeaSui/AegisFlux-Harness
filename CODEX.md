@@ -1,17 +1,19 @@
 # Codex adapter
 
-Codex packages 12 runtime-adapted skill entry points and Codex hook wiring. Skill logic is generated from the existing Claude skill sources by `plugins/aegisops-harness/scripts/build_codex_skills.py`; `plugins/aegisops-harness/scripts/aidlc.py` remains the one shared lifecycle and verification engine. Claude's manifest, skills, hooks, and install path remain available.
+Codex packages the [shared skills](HOW-IT-WORKS.md#situation--command--what-it-loads) with Codex hook wiring. `plugins/aegisops-harness/scripts/build_codex_skills.py` generates the Codex instructions from the Claude skill sources. Both hosts use `plugins/aegisops-harness/scripts/aidlc.py` for the lifecycle and verification.
 
 ## Install the local plugin
 
-From this repository, register its repo-scoped marketplace:
+Build the Codex marketplace from a committed revision into a new directory. Use the native bundle even if the portable marketplace is already installed. Codex CLI can resolve the portable manifest's default skill directory before the compatibility adapter. The bundle keeps the adapter manifest, generated skills, hooks and shared engine together. The source checkout and Claude package remain unchanged.
 
 ```sh
-codex plugin marketplace add .
-codex plugin marketplace list
+catalog="$HOME/.local/share/aegisops-harness/$(git rev-parse HEAD)"
+python3 tools/package-codex.py "$catalog"
+codex plugin marketplace add "$catalog"
+codex plugin add aegisops-harness@aegisops-harness-local
 ```
 
-Then restart the Codex desktop app, open the **Plugins Directory**, select the repository marketplace, and install **AegisOps-Harness**. The repository marketplace is `.agents/plugins/marketplace.json`; it points to `plugins/aegisops-harness/`. To refresh the marketplace source after an update, run `codex plugin marketplace upgrade`, then restart the app. The CLI registers and refreshes marketplace sources; plugin installation and runtime testing happen in the desktop app.
+Restart Codex, inspect the local installation and review the three hooks in `/hooks`. Verify the skill source ends in `codex/skills/aidlc/SKILL.md`. A different package with the same skill name can shadow it. To update, rebuild at the new revision and replace only the local marketplace installation. Recheck hook trust after every change.
 
 The skill shell commands need the installed engine path. Set `AEGISOPS_HARNESS_PLUGIN_ROOT` to the absolute path of the `plugins/aegisops-harness` directory in your shell environment. For a checkout at `/work/aegisops-harness`, for example:
 
@@ -43,9 +45,21 @@ The approve skill disables implicit invocation. Type `$approve <slug>` or `$appr
 
 The secret hook requires `gitleaks` on `PATH`. It fails closed when the scanner is missing or the scan fails. CI must run on the pull request head and its status checks must be required before merging. Keep `.aidlc.json`, lifecycle evidence, hook scripts, and workflow files under normal repository review and ownership controls.
 
+## DeepSeek
+
+After installing the bundle, follow [DeepSeek setup](DEEPSEEK.md) to select the provider for a CLI session and its read-only reviews. The launcher sets `AEGISOPS_HARNESS_PLUGIN_ROOT` automatically.
+
 ## Read-only reviewer
 
-The verify and readiness skills call `scripts/codex-review.py`. It starts a fresh ephemeral Codex process with `--sandbox read-only`, captures the final report outside the repository, and fails if Codex is missing, exits unsuccessfully, times out, or omits the required verdict. The Codex CLI must be installed and authenticated. The review process is separate from the writer; its read-only sandbox limits writes but does not hide files or credentials the local Codex installation can otherwise read.
+The plan and verify skills call `scripts/codex-review.py`. Each run starts an authenticated, ephemeral Codex process with `--sandbox read-only` and captures the final report outside the repository. The sandbox limits writes. It can still read files and credentials available to the local Codex installation.
+
+| Mode | Review input | Report |
+|---|---|---|
+| `--mode readiness` | Spec, plan and tasks before implementation | [Readiness checklist](plugins/aegisops-harness/references/readiness-review.md), `READY` or `NOT_READY` |
+| `--mode review` (default) | Spec and committed diff from `--base` | [Code checklist](plugins/aegisops-harness/agents/code-reviewer.md), `APPROVE` or `REQUEST_CHANGES` |
+| `--mode fix --bug "summary"` | Unused slug, short non-sensitive bug description and committed diff from `--base` | Code checklist with acceptance based on the bug and its regression test |
+
+Exit zero means the helper received a well-formed report. Read the verdict before proceeding. A failed process, missing evidence field, conflicting verdict or approval with an open blocker stops the helper. Cite a file and line (`src/api.py:12`) or a named test (`test_payment` or `TestPayment`) on each code check. Readiness accepts file and line, criterion IDs or task IDs. Each finding needs a location and a proposed fix. The caller must still check that the cited evidence supports the conclusions.
 
 ## Migration from Claude Code
 
