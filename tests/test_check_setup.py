@@ -183,6 +183,25 @@ class PluginIntegrityTest(unittest.TestCase):
                     'agents/code-reviewer.md', 'references/amend-spec.md'):
             self.assertIn(rel + ': structure', errors)
 
+    def test_fmt_1_sections_recognize_indented_headings_and_tabs(self):
+        skill = self.root / 'skills/plan/SKILL.md'
+        original = skill.read_text()
+        for extra in (' ## Steps', '##\tSteps'):
+            with self.subTest(heading=extra):
+                skill.write_text(original.replace('## Steps\n', f'## Steps\n{extra}\n', 1))
+                errors = list(check_setup.structure_errors(self.root))
+                self.assertTrue(any(e.startswith('skills/plan/SKILL.md: structure') for e in errors), errors)
+
+    def test_fmt_2_public_hints_must_be_nonblank_strings(self):
+        skill = self.root / 'skills/fix/SKILL.md'
+        original = skill.read_text()
+        hint = next(line for line in original.splitlines() if line.startswith('argument-hint:'))
+        for value in ('"   "', 'null', '# missing', 'false', '[]', '"\\t"'):
+            with self.subTest(hint=value):
+                skill.write_text(original.replace(hint, 'argument-hint: ' + value))
+                errors = list(check_setup.structure_errors(self.root))
+                self.assertTrue(any(e.startswith('skills/fix/SKILL.md: structure') for e in errors), errors)
+
     def test_fmt_2_contracts_for_rules_hooks_and_commands(self):
         (self.root / 'rules/evidence.md').write_text('# Evidence\n\n- **Run tests.**\n  - Why this matters.\n')
         (self.root / 'hooks/approval.py').write_text('"""A hook."""\n')
@@ -202,6 +221,17 @@ class PluginIntegrityTest(unittest.TestCase):
         errors = ' '.join(self.check()['errors'])
         self.assertIn('hooks.json: PreToolUse[0] needs a matcher', errors)
         self.assertIn('hooks.json: PreToolUse[1] needs a positive timeout', errors)
+
+    def test_fmt_3_hooks_require_scoped_post_tool_and_permission_events(self):
+        path = self.root / 'hooks/hooks.json'
+        manifest = json.loads(path.read_text())
+        events = ('PostToolUse', 'PostToolUseFailure', 'PermissionRequest', 'PermissionDenied')
+        for event in events:
+            manifest['hooks'][event] = [{'hooks': manifest['hooks']['PreToolUse'][0]['hooks']}]
+        path.write_text(json.dumps(manifest))
+        errors = self.check()['errors']
+        for event in events:
+            self.assertIn(f'hooks.json: {event}[0] needs a matcher', errors)
 
     def test_fmt_3_hooks_reject_broad_or_invalid_matchers_and_missing_prompt_hook(self):
         path = self.root / 'hooks/hooks.json'

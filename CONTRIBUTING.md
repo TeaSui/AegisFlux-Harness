@@ -17,7 +17,7 @@ Keep workflow steps in [Qoder skills](https://docs.qoder.com/cli/Skills), automa
 
 ### Skills and slash commands
 
-Create `skills/<name>/SKILL.md` in the plugin. The directory name is the command name. Keep the description to one line with a distinctive trigger. Use this outline, with one title and the four sections in order. Put optional details under `###` headings. Keep parseable examples in fenced blocks under `### Format` in Output.
+Create `skills/<name>/SKILL.md` in the plugin. The directory name is the command name. Keep the description to one line with a distinctive trigger. Write each public command’s argument hint as a nonblank, quoted string on one line. Use this outline, with one title and the four sections in order. Put optional details under `###` headings. Keep parseable examples in fenced blocks under `### Format` in Output.
 
 ```markdown
 ---
