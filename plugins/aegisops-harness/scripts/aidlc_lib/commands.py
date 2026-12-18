@@ -825,7 +825,8 @@ def cmd_rules(args):
     if runtime == 'codex':
         lines.append('Codex loads AGENTS.md automatically. The managed section contains the full plugin rules; '
                      '`.codex/rules/` holds named copies for reference. Existing AGENTS.md text outside the managed '
-                     'section is preserved. `rules sync --runtime codex` refreshes only the managed section.')
+                     'section is preserved. `rules sync --runtime codex` refreshes the managed section and '
+                     '`.codex/rules/aegisops-*.md` copies.')
     else:
         host = 'Qoder CLI' if runtime == 'qoder' else 'Claude Code'
         lines.append(f'Commit the folder. {host} loads it into every session; `specify`, `plan`, `execute` and the reviewer '

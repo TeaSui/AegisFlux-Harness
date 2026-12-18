@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic cross-runtime lifecycle contract eval; no model/runtime claims."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,7 +13,10 @@ PLUGIN = REPO / 'plugins' / 'aegisops-harness'
 
 
 def run(args, cwd, expected=0):
-    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=30)
+    # Packaging reads HEAD in the checkout, which may belong to the CI runner outside its container.
+    env = dict(HOME=str(cwd), PATH=os.environ['PATH'], GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='safe.directory', GIT_CONFIG_VALUE_0=str(REPO))
+    result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, timeout=30)
     if result.returncode != expected:
         raise AssertionError(f'{args}: expected exit {expected}, got {result.returncode}\n'
                              f'stdout={result.stdout}\nstderr={result.stderr}')

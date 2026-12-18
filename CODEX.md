@@ -35,7 +35,7 @@ For project instructions and rules, run once in the target repository:
 python3 "$AEGISOPS_HARNESS_PLUGIN_ROOT/scripts/aidlc.py" rules init --runtime codex
 ```
 
-This writes rule copies to `.codex/rules/` and appends the full managed AegisOps rule section to `AGENTS.md`. Existing `AGENTS.md` content is preserved; `rules sync --runtime codex` refreshes only the marked AegisOps section. Codex reads `AGENTS.md` automatically. It does not process Claude's `@AGENTS.md` import syntax.
+This writes rule copies to `.codex/rules/` and appends the full managed AegisOps rule section to `AGENTS.md`. `rules sync --runtime codex` refreshes the marked section and the plugin-owned `.codex/rules/aegisops-*.md` copies. It preserves content outside that section and team rule files such as `conventions.md`. Codex reads `AGENTS.md` automatically. It does not process Claude's `@AGENTS.md` import syntax.
 
 ## Security and approvals
 

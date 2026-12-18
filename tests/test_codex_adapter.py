@@ -242,7 +242,13 @@ class CodexInstallationTest(unittest.TestCase):
             self.assertTrue(generated.startswith(original))
             self.assertIn(b'$approve', generated)
             agents.write_bytes(generated.replace(b'### Authority', b'### stale') + suffix)
-            self.assertEqual(rules('sync').returncode, 0)
+            copy = repo / '.codex/rules/aegisops-authority.md'
+            expected = copy.read_bytes()
+            copy.write_text('stale')
+            synced = rules('sync')
+            self.assertEqual(synced.returncode, 0)
+            self.assertEqual(copy.read_bytes(), expected)
+            self.assertIn(b'.codex/rules/aegisops-*.md', synced.stdout)
             self.assertEqual(agents.read_bytes(), generated + suffix)
             ambiguous = generated + suffix + generated
             agents.write_bytes(ambiguous)

@@ -18,8 +18,10 @@ import shlex
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts'))
+from aidlc_lib.core import STAGES, parse_frontmatter
+
 TARGET = re.compile(r'(?:^|/)docs/specs/([^/]+)/(spec|plan)\.md$')
-STAGES = ('proposed', 'specified', 'planned', 'executing', 'verified', 'integrated', 'learned')
 EDITABLE = {'spec': ('proposed', 'integrated'), 'plan': ('proposed', 'specified', 'integrated')}
 BOX = re.compile(r'^(\s*[-*+]\s+\[)[ xX](\])', re.M)
 BACK = {'spec': 'proposed', 'plan': 'specified'}
@@ -30,9 +32,8 @@ def status(readme):
         text = readme.read_text(encoding='utf-8')
     except OSError:
         return None
-    block = re.match(r'\A---\n(.*?)\n---', text, re.S)
-    found = re.search(r'(?m)^status:\s*(\S+)', block.group(1)) if block else None
-    return found.group(1).strip('\'"').lower() if found else 'proposed'
+    meta, _ = parse_frontmatter(text)
+    return ((meta or {}).get('status') or 'proposed').lower()
 
 
 def box_toggle_only(tool, tin, path):

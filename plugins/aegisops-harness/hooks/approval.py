@@ -5,11 +5,13 @@ Decision: Replace the session intent on each prompt. Claim once before checking 
 Failure: Reject approvals with missing, expired, unreadable or mismatched state.
 Limits: Checks stop at PreToolUse. Require protected-branch review of the actual approved diff.
 """
+from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -72,6 +74,21 @@ def binding(event, intent):
     return hashlib.sha256(identity.encode()).hexdigest()
 
 
+@contextmanager
+def prompt_transaction(folder):
+    """Serialize short state changes across hook processes. Never hold this lock while resolving a spec."""
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (folder / '.prompt.lock').open('a+b') as lock:
+        if os.name == 'nt':
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield  # Closing the handle releases the lock, including on exceptions.
+
+
 def record(event, data_dir):
     intent = explicit_intent(event.get('prompt'))
     session = event.get('session_id')
@@ -80,20 +97,29 @@ def record(event, data_dir):
             return 0, ''
         return 2, 'approve-guard: cannot safely record approval intent'
     path = store_path(data_dir, session)
-    path.unlink(missing_ok=True)
-    if not intent:
-        return 0, ''
+    pending = path.with_suffix('.pending')
+    with prompt_transaction(path.parent):
+        path.unlink(missing_ok=True)
+        pending.unlink(missing_ok=True)
+        if not intent:
+            return 0, ''
+        generation = secrets.token_hex(16)
+        with pending.open('x', encoding='ascii') as marker:
+            marker.write(generation)
     key = binding(event, intent)
-    if not key:
-        return 2, 'approve-guard: check the worktree, Git approver and unique unlinked document'
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
         temp = Path(folder) / 'intent'
         with temp.open('x', encoding='utf-8') as stream:
             if hasattr(os, 'fchmod'):
                 os.fchmod(stream.fileno(), 0o600)
             json.dump({**intent, 'binding': key, 'issued_at': time.time()}, stream)
-        os.replace(temp, path)
+        with prompt_transaction(path.parent):
+            if not pending.is_file() or pending.read_text(encoding='ascii') != generation:
+                return 2, 'approve-guard: a later prompt superseded this approval'
+            pending.unlink()
+            if not key:
+                return 2, 'approve-guard: check the worktree, Git approver and unique unlinked document'
+            os.replace(temp, path)
     return 0, ''
 
 
