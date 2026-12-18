@@ -46,8 +46,8 @@ Name blockers, the decision owner and how to resume.
 Name the artifacts, evidence, unresolved risks and next action.
 ```
 
-- A public skill becomes `/aegisops-harness:<name>` in Claude Code and `$<name>` in Codex. Use `disable-model-invocation: true` for user-started commands. For an internal helper, use `user-invocable: false` and omit the argument hint. Keep the existing approval hooks in control of sign-off.
-- Edit canonical skills only. Register the skill in `tools/map.py`. The map reads argument hints from frontmatter. The generator discovers canonical skill directories and owns host-specific paths, prompts and invocation policy. Review any stale generated files it flags after a rename or policy change. Check both host outputs after changing text the adapter matches.
+- A public skill becomes `/aegisops-harness:<name>` in Claude Code or Qoder CLI and `$<name>` in Codex. Use `disable-model-invocation: true` for user-started commands. For an internal helper, use `user-invocable: false` and omit the argument hint. Keep the existing approval hooks in control of sign-off.
+- Edit canonical skills only. Register the skill in `tools/map.py`. The map reads argument hints from frontmatter. The generator discovers canonical skill directories and owns host-specific paths, prompts and invocation policy. Review any stale generated files it flags after a rename or policy change. Check all three hosts after changing a shared instruction.
 
 ### Subagents and references
 
@@ -77,6 +77,14 @@ Failure: <Behavior when input or a dependency is unavailable>.
 Limits: <Unobserved actions and the independent control that covers them>.
 """
 ```
+
+### Host adapters
+
+Keep the engine in `scripts/aidlc_lib/` and edit the shared Markdown under `plugins/aegisops-harness/`. Claude Code reads that directory directly. A named `<!-- host:name -->` block contains the default text and ends with `<!-- /host -->`. For a new block, register the skill and name in [the renderer](plugins/aegisops-harness/scripts/adapters/__init__.py) and test both outputs. Missing, duplicate or unexpected blocks fail generation. Keep lifecycle steps that apply to every host outside the blocks.
+
+- [Codex](CODEX.md) reads generated `codex/skills/`. The local marketplace omits portable `plugin.json` so Codex selects its native manifest. Preserve the Claude entry points used by the bundled [DeepSeek launcher](DEEPSEEK.md).
+- [Qoder](QODER.md) uses the same installation paths as Claude with different metadata, hooks and approval syntax. [The packager](tools/package_host.py) renders those files in an isolated directory. Keep Qoder-specific hook registration in `adapters/qoder/`. The core engine files must match byte for byte.
+- Both packaging commands use committed files. Run packaged tests after committing. Use a fresh destination for every build.
 
 ### Verify a change
 

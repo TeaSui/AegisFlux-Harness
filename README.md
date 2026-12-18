@@ -1,12 +1,18 @@
 # AegisOps-Harness
 
-> The backend engineering lifecycle for Claude Code and Codex: **specify → plan → execute → verify → integrate → learn**, started only by explicit skill commands and held by gates.
+> One plugin for Claude Code, Codex CLI and Qoder CLI. Each runs the same lifecycle of **specify → plan → execute → verify → integrate → learn**.
 
-Codex installation, hooks, migration, and runtime limits: [CODEX.md](CODEX.md). Claude Code remains supported through its existing plugin manifest and marketplace.
+Choose the installation for your host. The 12 skills, project specs and verification engine share a single source. [DeepSeek](DEEPSEEK.md) is an optional model provider for Claude Code and Codex CLI.
+
+| Host | Install | Start a workflow | Project rules |
+|---|---|---|---|
+| Claude Code | [Marketplace or local checkout](#-install) | `/aegisops-harness:aidlc` | `.claude/rules/` |
+| Codex CLI | [Build the Codex marketplace](CODEX.md) | `$aidlc` | Managed section in `AGENTS.md` |
+| Qoder CLI | [Build the Qoder marketplace](QODER.md) | `/aegisops-harness:aidlc` | `.qoder/rules/` |
 
 [How it works (one page)](HOW-IT-WORKS.md) · [Authoring formats](CONTRIBUTING.md#authoring-formats) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
 
-A workflow starts when you run one of its commands. The skills are model-invocable (their one-line descriptions are in every session): `aidlc` invokes each stage with the Skill tool, the stage skills say they run only when you asked for that stage or `aidlc` runs it, and the two docs commands stay user-started. Every stage ends at an `aidlc` gate. The hooks are on in every session: the secret scan, the spec guard and the integrate gate with the approve guard.
+The following walkthrough uses Claude Code commands. A workflow starts when you run one of its commands. The skills are model-invocable (their one-line descriptions are in every session): `aidlc` invokes each stage with the Skill tool, the stage skills say they run only when you asked for that stage or `aidlc` runs it, and the two docs commands stay user-started. Every stage ends at an `aidlc` gate. The hooks are on in every session: the secret scan, the spec guard and the integrate gate with the approve guard.
 
 **What enforces what.** Prompts advise. Hooks and local gates are a guard rail for the default path: they read files the session itself can write. Enforcement is `aidlc ci` as a required status check on a protected branch: it re-runs the pinned suite on the pull request head and trusts no stored log. See [Enforce it in CI](#-enforce-it-in-ci).
 
@@ -14,18 +20,22 @@ A workflow starts when you run one of its commands. The skills are model-invocab
 
 ## 🚀 Install
 
-### From the marketplace (recommended)
+### Claude Code from the marketplace
 
 ```text
 /plugin marketplace add TeaSui/aegisops-harness
 /plugin install aegisops-harness@AegisOps-Harness
 ```
 
-### From a local clone (development)
+### Claude Code from a local clone
 
 ```bash
 claude --plugin-dir /path/to/aegisops-harness/plugins/aegisops-harness
 ```
+
+### Qoder CLI
+
+[Install the generated Qoder marketplace](QODER.md) to load the same skills with native Qoder hooks and the inherited reviewer model. The package uses Qoder's own manifest and preserves team instructions in `AGENTS.md`.
 
 ### DeepSeek
 
