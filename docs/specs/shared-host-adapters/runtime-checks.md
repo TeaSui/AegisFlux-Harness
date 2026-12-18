@@ -1,6 +1,6 @@
 # Hook checks for PR #34
 
-Tested on 2026-12-18 with the v10.2.0 plugin from `8bf5a22`. The spec, tests and probe through `e384b8c` did not change any installed plugin, packaging or hook files. All examples used disposable Git projects, separate homes and synthetic data. No real approval was recorded on the PR.
+Tested on 2026-12-18 with the v10.2.0 plugin from `8bf5a22`. The spec, tests and probe through `e384b8c` did not change any installed plugin, packaging or hook files. All examples used disposable Git projects, separate homes and synthetic data. The probes only approved disposable fixtures.
 
 ## Native CLI results
 
@@ -32,4 +32,10 @@ The [first run](https://github.com/TeaSui/aegisops-harness/actions/runs/50406807
 
 A clean local `aidlc verify shared-host-adapters` at `e384b8c` reported 423 tests, zero failures, zero skips and one passing JUnit test for each of HST-1 through HST-4. HST-1 compares the three installations. HST-2 and HST-3 replay event payloads through the actual registered commands. HST-4 exercises a separate synthetic branch, including failing code after an earlier green run. HST-5 is for independent review of this evidence.
 
-The base config warns that it has no lint, secret or mutation declarations. Gitleaks was run separately. No config, waiver or required status was changed. Neither a successful test run nor this report advances the proposed spec or records a sign-off.
+The base config warns that it has no lint, secret or mutation declarations. Gitleaks was run separately. No config, waiver or required status was changed. Sign-offs and stage transitions are recorded separately in the feature README.
+
+## After plan approval
+
+At `ccc684b`, the Claude Code and Codex CLI probes again denied the protected edit and allowed an ordinary write. Codex also denied an unsolicited approval, accepted the matching fixture once and denied replay. Each probe used a new temporary home. A fresh Qoder installation exposed the namespaced skills and reviewer, ran the engine and preserved project files on uninstall. Qoder agent dispatch remains unverified.
+
+The [check after spec approval](https://github.com/TeaSui/aegisops-harness/actions/runs/50412204427/job/155541215700) selected this spec and rejected the `specified` stage. All four test mappings were present.

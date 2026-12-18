@@ -16,7 +16,7 @@ Files: tests/test_shared_host_adapters.py, plugins/aegisops-harness/hooks/**, ad
 ## T3: Record native hook evidence
 Blocked by: T1
 Covers: HST-5
-- [ ] Record the observed native events per host and flag missing signals.
+- [x] Record the observed native events per host and flag missing signals.
 Test: python3 evals/runtimes/hook_cli.py
 Files: evals/runtimes/**, docs/specs/shared-host-adapters/runtime-checks.md
 
