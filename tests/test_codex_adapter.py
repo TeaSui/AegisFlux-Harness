@@ -45,6 +45,7 @@ class ManifestTest(unittest.TestCase):
         self.assertIn('repository-owned', skills['learn'])
         self.assertIn('loads `AGENTS.md` automatically', skills['upgrade-service-docs'])
         self.assertIn('scripts/codex-review.py"', skills['verify'])
+        self.assertIn('--mode fix --bug', skills['verify'])
         self.assertIn('--mode readiness', skills['plan'])
 
     def test_all_twelve_codex_skills_match_the_single_source_generator(self):
@@ -194,7 +195,9 @@ class ReadOnlyReviewerTest(unittest.TestCase):
             fake.write_text('#!/usr/bin/env python3\nimport pathlib, sys\n'
                             f'pathlib.Path({str(capture)!r}).write_text(" ".join(sys.argv[1:]))\n'
                             'out = pathlib.Path(sys.argv[sys.argv.index("--output-last-message") + 1])\n'
-                            'out.write_text("## Checklist\\nVerdict: APPROVE\\n")\n')
+                            'out.write_text("## Checklist\\n- acceptance: pass — test_payment\\n'
+                            '- standards: pass — api.py:7\\n- tests: pass — test_payment\\n'
+                            '- security: n.a. — internal refactor\\n## Findings\\nNo findings.\\nVerdict: APPROVE\\n")\n')
             fake.chmod(0o755)
             code, report = module.run(repo, 'refunds', 'origin/main', 1, executable=str(fake))
             self.assertEqual(code, 0, report)

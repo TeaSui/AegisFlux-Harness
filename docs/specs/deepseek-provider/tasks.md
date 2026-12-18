@@ -8,7 +8,7 @@ Files: tools/package-codex.py, plugins/aegisops-harness/scripts/deepseek.py, plu
 ## T2: Route the independent reviewer and handle errors
 Blocked by: T1
 Covers: DSK-3, DSK-4
-- [x] Readiness and review use the requested model and preserve verdict checks.
+- [x] Readiness, code review and spec-free fixes use the requested model and reject incomplete or contradictory reports.
 - [x] A failed launch or review cannot silently switch providers or print a key.
 Test: python3 -m unittest discover -s tests -p test_deepseek.py -k ReviewTest
 Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_deepseek.py, DEEPSEEK.md, README.md, CODEX.md

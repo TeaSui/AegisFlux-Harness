@@ -10,4 +10,4 @@ A bundled Codex catalog supplies patch metadata without installing a global prov
 tools/package-codex.py, the plugin's scripts/deepseek.py, codex/deepseek-models.json and scripts/codex-review.py, tests/test_deepseek.py and installation guides.
 
 ## Sequencing
-Implement the session launcher and catalog first, then route the isolated reviewer and verify error handling.
+Implement the session launcher and catalog first, then route the isolated reviewer and verify error handling. Use the readiness reference before implementation and the agent's Steps through Output for code changes. Validate the mode's report before printing it.

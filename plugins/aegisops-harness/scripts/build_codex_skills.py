@@ -69,8 +69,9 @@ def adapt(text):
     text = text.replace('dispatch the reviewer on the fix diff with `round: 2`',
                         f'run `{review} --base <default-branch-ref> --round 2`')
     text = text.replace('dispatch `$code-reviewer` once on the diff',
-                        'request one independent read-only review of the diff using '
-                        '`${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md`')
+                        'commit the fix and run '
+                        f'`{review} --mode fix --bug "<short non-sensitive summary>" --base <default-branch-ref>` '
+                        'with an unused slug in a fresh read-only process')
     return approval_instructions(text)
 
 

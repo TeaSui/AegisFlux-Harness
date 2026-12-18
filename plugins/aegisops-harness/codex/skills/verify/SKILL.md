@@ -41,7 +41,7 @@ argument-hint: "[spec slug]"
 
 ### 2. Without a spec (`$fix`)
 
-Run the full suite and read exit code and counts; the regression test was seen failing before the fix. Then request one independent read-only review of the diff using `${AEGISOPS_HARNESS_PLUGIN_ROOT}/agents/code-reviewer.md` (checklist item acceptance = the bug and its regression test); filter, fix or clear each finding as above, one re-review of the fix diff at most. Open blockers go to the user.
+Run the full suite and read exit code and counts; the regression test was seen failing before the fix. Then commit the fix and run `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/codex-review.py" <slug> --mode fix --bug "<short non-sensitive summary>" --base <default-branch-ref>` with an unused slug in a fresh read-only process (checklist item acceptance = the bug and its regression test); filter, fix or clear each finding as above, one re-review of the fix diff at most. Open blockers go to the user.
 
 ### 3. Review comments that arrive later
 

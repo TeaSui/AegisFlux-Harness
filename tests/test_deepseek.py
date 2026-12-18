@@ -149,6 +149,53 @@ class ReviewTest(ProviderCase):
             self.env['REPORT'] = 'No verdict'
             self.invoke(REVIEW, 'demo', '--mode', mode, expected=2)
 
+    def test_dsk_3_review_prompts_are_specific_to_the_stage(self):
+        for mode, verdict in (('readiness', 'READY'), ('review', 'APPROVE')):
+            with self.subTest(mode=mode):
+                self.env['REPORT'] = self.report(mode, verdict)
+                args, _ = self.invoke(REVIEW, 'demo', '--mode', mode)
+                prompt = args[-1]
+                if mode == 'readiness':
+                    self.assertIn('## Readiness', prompt)
+                    self.assertIn('NOT_READY', prompt)
+                    self.assertNotIn('git diff', prompt)
+                    self.assertNotIn('REQUEST_CHANGES', prompt)
+                else:
+                    self.assertIn('git diff origin/main...HEAD', prompt)
+                    self.assertIn('## Checklist', prompt)
+                    self.assertIn(str(PLUGIN / 'references/security-review/checklist.md'), prompt)
+                self.assertIn('AGENTS.md', prompt)
+                for token in ('CLAUDE_PLUGIN_ROOT', '.claude/rules/', 'model: sonnet'):
+                    self.assertNotIn(token, prompt)
+
+    def test_dsk_3_review_fix_without_a_spec(self):
+        self.env[SELECTOR] = PRO
+        self.env['REPORT'] = self.report('review', 'APPROVE')
+        bug = 'Preserve the final newline'
+        for slug, value in (('demo', bug), ('trim', ''), ('trim', 'one\ntwo')):
+            self.assertIsNone(self.invoke(REVIEW, slug, '--mode', 'fix', '--bug', value, expected=2))
+        args, _ = self.invoke(REVIEW, 'trim', '--mode', 'fix', '--bug', bug)
+        self.assert_provider(args, PRO)
+        self.assertIn(bug, args[-1])
+        self.assertIn('regression test', args[-1])
+        self.assertNotIn('docs/specs/trim', args[-1])
+        self.assertEqual(args[args.index('--sandbox') + 1], 'read-only')
+
+    def test_dsk_3_review_rejects_inconsistent_evidence(self):
+        for mode, verdict, negative, label in (('readiness', 'READY', 'NOT_READY', 'P'),
+                                               ('review', 'APPROVE', 'REQUEST_CHANGES', 'R')):
+            good = self.report(mode, verdict)
+            blocker = f'- [ ] {label}1 (blocker): spec.md:1 — missing requirement'
+            bad = good.replace('No findings.', blocker).replace('pass', 'fail', 1)
+            self.env['REPORT'] = bad.replace(verdict, negative)
+            self.invoke(REVIEW, 'demo', '--mode', mode)
+            for report in (bad, good.replace('No findings.', blocker), good.replace('pass', 'fail'),
+                           good.replace(' — spec.md:1', ''), good.replace('pass', 'n.a.'),
+                           good + '\nmore', f'Verdict: {negative}\n' + good, f'Verdict: {verdict}'):
+                with self.subTest(mode=mode, report=report):
+                    self.env['REPORT'] = report
+                    self.invoke(REVIEW, 'demo', '--mode', mode, expected=2)
+
     def test_dsk_4_errors(self):
         for host in ('claude', 'codex'):
             self.assertIsNone(self.invoke(LAUNCH, host, '--model', 'invalid', expected=2))

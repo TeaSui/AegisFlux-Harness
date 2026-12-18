@@ -51,7 +51,15 @@ After installing the bundle, follow [DeepSeek setup](DEEPSEEK.md) to select the 
 
 ## Read-only reviewer
 
-The verify and readiness skills call `scripts/codex-review.py`. It starts a fresh ephemeral Codex process with `--sandbox read-only`, captures the final report outside the repository, and fails if Codex is missing, exits unsuccessfully, times out, or omits the required verdict. The Codex CLI must be installed and authenticated. The review process is separate from the writer; its read-only sandbox limits writes but does not hide files or credentials the local Codex installation can otherwise read.
+The plan and verify skills call `scripts/codex-review.py`. Each run starts an authenticated, ephemeral Codex process with `--sandbox read-only` and captures the final report outside the repository. The sandbox limits writes. It can still read files and credentials available to the local Codex installation.
+
+| Mode | Review input | Report |
+|---|---|---|
+| `--mode readiness` | Spec, plan and tasks before implementation | [Readiness checklist](plugins/aegisops-harness/references/readiness-review.md), `READY` or `NOT_READY` |
+| `--mode review` (default) | Spec and committed diff from `--base` | [Code checklist](plugins/aegisops-harness/agents/code-reviewer.md), `APPROVE` or `REQUEST_CHANGES` |
+| `--mode fix --bug "summary"` | Unused slug, short non-sensitive bug description and committed diff from `--base` | Code checklist with acceptance based on the bug and its regression test |
+
+Exit zero means the helper received a well-formed report. Read the verdict before proceeding. A failed process, missing evidence field, conflicting verdict or approval with an open blocker stops the helper. The caller must still check that the cited evidence supports the conclusions.
 
 ## Migration from Claude Code
 
