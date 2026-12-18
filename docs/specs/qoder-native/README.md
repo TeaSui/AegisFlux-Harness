@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: planned
 key: QDR
 branch:
 security: required
-approved_by:
-plan_approved_by:
+approved_by: TeaSui (2026-12-18)
+plan_approved_by: TeaSui (2026-12-18)
 updated: 2026-12-18
 ---
 # qoder-native
