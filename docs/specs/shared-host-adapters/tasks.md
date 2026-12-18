@@ -1,7 +1,7 @@
 ## T1: Check the three installations
 Blocked by: none
 Covers: HST-1
-- [ ] Compare skill sets and shared engine behavior, including rejection before approval.
+- [x] Compare skill sets and shared engine behavior, including rejection before approval.
 Test: python3 -m unittest discover -s tests -p test_shared_host_adapters.py -k test_hst_1
 Files: tests/test_shared_host_adapters.py, evals/runtimes/run.py
 
