@@ -1,11 +1,11 @@
 ---
-status: proposed
+status: specified
 key: DSK
 branch:
 security: required
-approved_by:
+approved_by: TeaSui (2026-12-18)
 plan_approved_by:
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # deepseek-provider
 
