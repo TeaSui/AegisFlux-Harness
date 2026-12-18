@@ -8,8 +8,8 @@ Files: tests/test_shared_host_adapters.py, evals/runtimes/run.py
 ## T2: Check hook decisions and native dispatch
 Blocked by: T1
 Covers: HST-2, HST-3
-- [ ] Check permitted and denied edits.
-- [ ] Check document-bound approvals.
+- [x] Check permitted and denied edits.
+- [x] Check document-bound approvals.
 Test: python3 -m unittest discover -s tests -p test_shared_host_adapters.py -k registered -k approval
 Files: tests/test_shared_host_adapters.py, plugins/aegisops-harness/hooks/**, adapters/qoder/hooks/**
 
