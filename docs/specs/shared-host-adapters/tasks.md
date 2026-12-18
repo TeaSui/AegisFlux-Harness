@@ -23,7 +23,7 @@ Files: evals/runtimes/**, docs/specs/shared-host-adapters/runtime-checks.md
 ## T4: Enforce the feature lifecycle
 Blocked by: T2, T3
 Covers: HST-4
-- [ ] Check branch selection, stage failure and fresh JUnit evidence.
-- [ ] Confirm the current branch selects shared-host-adapters in the real CI command.
+- [x] Check branch selection, stage failure and fresh JUnit evidence.
+- [x] Confirm the current branch selects shared-host-adapters in the real CI command.
 Test: python3 -m unittest discover -s tests -p test_shared_host_adapters.py -k test_hst_4
 Files: tests/test_shared_host_adapters.py, docs/specs/shared-host-adapters/**
