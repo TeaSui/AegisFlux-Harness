@@ -17,11 +17,11 @@ Assets include team instructions, pinned configuration, approved documents, loca
 - SEC-4: Keep branch protection, independent review, required stages and the pinned test command intact.
 
 ## Acceptance Criteria
-- [ ] HST-1: All three host layouts expose the same skill set and engine, preserve team files and block stage advancement before approval. Test: test_hst_1_host_contract
-- [ ] HST-2: Registered edit hooks deny protected configuration and approved text changes and allow an ordinary edit. Codex also checks patch moves. Test: test_hst_2_registered_edits
-- [ ] HST-3: Codex and Qoder prompt and tool hooks consume one matching approval and reject mismatched, changed or replayed attempts. Test: test_hst_3_approval
-- [ ] HST-4: The CI command selects the branch-bound spec, rejects an unverified stage and reads its passing tests from a fresh run. Test: test_hst_4_lifecycle
-- [ ] HST-5: Record CLI versions, hook discovery, observed decisions, isolation and any gaps per host. Distinguish events emitted by a CLI from replayed fixtures. (Verify: check — inspect runtime-checks.md and the native probe results)
+- [x] HST-1: All three host layouts expose the same skill set and engine, preserve team files and block stage advancement before approval. Test: test_hst_1_host_contract
+- [x] HST-2: Registered edit hooks deny protected configuration and approved text changes and allow an ordinary edit. Codex also checks patch moves. Test: test_hst_2_registered_edits
+- [x] HST-3: Codex and Qoder prompt and tool hooks consume one matching approval and reject mismatched, changed or replayed attempts. Test: test_hst_3_approval
+- [x] HST-4: The CI command selects the branch-bound spec, rejects an unverified stage and reads its passing tests from a fresh run. Test: test_hst_4_lifecycle
+- [x] HST-5: Record CLI versions, hook discovery, observed decisions, isolation and any gaps per host. Distinguish events emitted by a CLI from replayed fixtures. (Verify: check — inspect runtime-checks.md and the native probe results)
 
 ## Non-Goals
 Adding telemetry, authenticating external model accounts, changing global settings, approving on someone's behalf, merging or releasing the plugin.

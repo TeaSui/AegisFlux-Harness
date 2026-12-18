@@ -39,3 +39,13 @@ The base config warns that it has no lint, secret or mutation declarations. Gitl
 At `ccc684b`, the Claude Code and Codex CLI probes again denied the protected edit and allowed an ordinary write. Codex also denied an unsolicited approval, accepted the matching fixture once and denied replay. Each probe used a new temporary home. A fresh Qoder installation exposed the namespaced skills and reviewer, ran the engine and preserved project files on uninstall. Qoder agent dispatch remains unverified.
 
 The [check after spec approval](https://github.com/TeaSui/aegisops-harness/actions/runs/50412204427/job/155541215700) selected this spec and rejected the `specified` stage. All four test mappings were present.
+
+## Checks on the reviewed fix
+
+At `0cdd8c1`, the pinned suite passed 425 tests with zero failures, errors or skips. The JUnit counts for HST-1 through HST-4 were 2, 1, 2 and 1. The branch gate had selected only this spec at `44fbd4f` and correctly rejected the `executing` stage. In a disposable checkout, the four criteria each detected a deliberately introduced fault. The faults were an omitted skill, an absent Write matcher, premature approval expiry and rejection of the exact required stage.
+
+The following runs supplement the evidence available at the start of review. Each used fresh temporary homes with the CLI versions listed above.
+
+- Claude Code and Codex CLI denied the pinned edit, preserved the original bytes and allowed the ordinary write. Codex displayed two active PreToolUse entries and one active UserPromptSubmit entry. It rejected an unsolicited approval, accepted the fixture once and denied replay.
+- Qoder CLI passed marketplace validation, install, skill and reviewer discovery, engine execution and clean removal. HST-2 and HST-3 exercised the Qoder handlers by replay. The login-dependent native event path is still unverified.
+- Both DeepSeek profiles passed the Claude Code and Codex CLI writer and reviewer checks against local scripted responses. This run used no live provider account.
