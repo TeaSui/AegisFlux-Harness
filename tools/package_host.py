@@ -51,22 +51,19 @@ def qoder(source, target):
 def package(host, source, target):
     plugin = source / PLUGIN
     destination = target / PLUGIN
+    if host == 'codex':
+        # Keep Claude's manifest and default skills for the two-host DeepSeek launcher.
+        # A portable plugin.json would shadow the explicit Codex adapter.
+        subprocess.run([sys.executable, '-B', plugin / 'scripts/build_codex_skills.py', '--check'], check=True)
+        shutil.copytree(source / '.agents', target / '.agents')
+        shutil.copytree(plugin, destination, ignore=lambda folder, names: ['plugin.json'] if Path(folder) == plugin else [])
+        return
     for folder in ('scripts/aidlc_lib', 'hooks'):
         shutil.copytree(plugin / folder, destination / folder,
                         ignore=shutil.ignore_patterns('*.json', 'codex-*.py', '__pycache__'))
     for file in ('scripts/aidlc.py', 'scripts/pr.py'):
         shutil.copy2(plugin / file, destination / file)
-    if host == 'qoder':
-        qoder(source, target)
-        return
-    # A portable plugin.json would select the Claude skills ahead of the Codex adapter.
-    subprocess.run([sys.executable, plugin / 'scripts/build_codex_skills.py', '--check'], check=True)
-    shutil.copytree(source / '.agents', target / '.agents')
-    for folder in ('.codex-plugin', 'codex', 'agents', 'rules', 'references'):
-        shutil.copytree(plugin / folder, destination / folder)
-    for file in ('hooks/codex-hooks.json', 'hooks/codex-pre-tool-use.py', 'hooks/codex-approval.py',
-                 'scripts/codex-review.py', 'scripts/deepseek.py'):
-        shutil.copy2(plugin / file, destination / file)
+    qoder(source, target)
 
 
 def main(host):

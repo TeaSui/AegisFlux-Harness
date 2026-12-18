@@ -1,4 +1,5 @@
 """Replay Qoder events through the commands registered in the local marketplace package."""
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -173,14 +174,19 @@ class QoderHooksTest(unittest.TestCase):
         expected = {f.parent.name for f in (canonical / 'skills').glob('*/SKILL.md') if f.parent.name != 'synced'}
         skills = {f.parent.name: f.read_text() for f in (self.plugin / 'skills').glob('*/SKILL.md')}
         self.assertEqual(set(skills), expected)
+        spec = importlib.util.spec_from_file_location('check_setup', ROOT / 'tools/check-setup.py')
+        checks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checks)
+        self.assertEqual(list(checks.structure_errors(self.plugin)), [])
+        manifest = self.plugin / 'hooks/hooks.json'
+        self.assertEqual(list(checks.hook_errors(self.plugin, manifest, 'QODER_PLUGIN_ROOT')), [])
+        for path in (self.plugin / 'hooks').glob('*.py'):
+            self.assertTrue(checks.hook_contract(path.read_text()), path)
         for folder in ('skills', 'rules', 'agents', 'references'):
             for path in (self.plugin / folder).rglob('*.md'):
                 body = path.read_text()
                 self.assertNotRegex(body, r'CLAUDE_PLUGIN_ROOT|\.claude/|CLAUDE\.md|\$approve|--delegated|'
                                           r'AskUserQuestion|TaskCreate|TaskUpdate|Atlassian Rovo|Codex|Claude Code', path)
-                if path.name == 'SKILL.md':
-                    self.assertEqual(re.findall('^## (.+)$', body, re.M),
-                                     ['Inputs', 'Steps', 'Stop conditions', 'Output'])
         self.assertIn('disable-model-invocation: true', skills['approve'])
         self.assertIn('model: inherit', (self.plugin / 'agents/code-reviewer.md').read_text())
         self.assertIn('QODER_PLUGIN_ROOT', skills['execute'])

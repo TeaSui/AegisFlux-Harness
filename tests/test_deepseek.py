@@ -105,6 +105,10 @@ class LaunchTest(ProviderCase):
         manifest = json.loads((bundle / '.codex-plugin/plugin.json').read_text())
         self.assertIn('$aidlc', (bundle / manifest['skills'] / 'aidlc/SKILL.md').read_text())
         self.assertTrue((bundle / manifest['hooks']).is_file())
+        # The same DeepSeek launcher also supports Claude from the packaged directory.
+        for relative in ('.claude-plugin/plugin.json', 'skills/aidlc/SKILL.md', 'hooks/hooks.json'):
+            self.assertEqual((bundle / relative).read_bytes(), (PLUGIN / relative).read_bytes())
+        self.assertFalse(list(bundle.rglob('*.pyc')))
 
     def test_dsk_2_codex(self):
         settings = self.root / '.codex' / 'config.toml'

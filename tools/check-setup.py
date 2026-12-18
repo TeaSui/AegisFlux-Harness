@@ -259,7 +259,7 @@ def hook_contract(source):
 
 
 def hook_errors(root, path, variable):
-    """Both adapters run scoped Python commands. The prompt event has no tool matcher."""
+    """Adapters run scoped Python commands. The prompt event has no tool matcher."""
     try:
         manifest = json.loads(path.read_text())
     except (OSError, ValueError) as error:
@@ -269,7 +269,9 @@ def hook_errors(root, path, variable):
     if not isinstance(events, dict) or 'PreToolUse' not in events:
         yield f'{path.name}: missing PreToolUse policies'
         return
-    if variable == 'PLUGIN_ROOT' and 'UserPromptSubmit' not in events:
+    if variable == 'QODER_PLUGIN_ROOT' and 'SessionStart' not in events:
+        yield f'{path.name}: missing SessionStart path hook'
+    if variable in ('PLUGIN_ROOT', 'QODER_PLUGIN_ROOT') and 'UserPromptSubmit' not in events:
         yield f'{path.name}: missing UserPromptSubmit approval hook'
     command = r'python3 "\$\{' + variable + r'\}/hooks/([\w-]+\.py)"'
     for event, groups in events.items():
