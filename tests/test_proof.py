@@ -792,6 +792,34 @@ class TiersTest(ConfigCase):
         self.assertEqual(code, 1, out)
         self.assertIn('verify.tiers.slow', out)
 
+    def run_mutation_only(self, slow_cmd):
+        tiers = {'fast': {'cmd': report_to('ignored/junit.xml', UNIT_PASS), 'junit': 'ignored/junit.xml'},
+                 'slow': {'cmd': slow_cmd, 'junit': 'none — pitest judges by its exit code and writes no JUnit report'}}
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {'tiers': tiers, 'layers': {'unit': r'\.unit\.'}},
+                                              'ci': 'none — fixture'}))
+        self.commit('config')
+        self.ready(spec=SPEC, test_text='# RFD-1\n')
+        return self.cli('verify', 'refunds')
+
+    def test_a_mutation_only_slow_tier_passes_on_its_exit_code_when_its_junit_is_waived(self):
+        code, out, err = self.run_mutation_only('true')
+        self.assertEqual(code, 0, out + err)
+
+    def test_a_mutation_only_slow_tier_that_exits_nonzero_fails_verify(self):
+        code, out, _ = self.run_mutation_only('exit 3')
+        self.assertEqual(code, 1, out)
+        self.assertIn('the slow command exited 3', out)
+
+    def test_a_slow_layer_in_a_tier_whose_junit_is_waived_fails_the_config(self):
+        self.write('.aidlc.json', json.dumps({'schema': 1, 'verify': {
+            'tiers': {'fast': {'cmd': 'true', 'junit': 'x/*.xml'}, 'slow': {'cmd': 'true', 'junit': 'none — mutation'}},
+            'layers': TIERED_LAYERS}}))
+        self.commit('config 3')
+        self.ready(spec=TIERED_SPEC, test_text='# RFD-1\n')
+        code, out, _ = self.cli('verify', 'refunds')
+        self.assertEqual(code, 1, out)
+        self.assertIn('whose JUnit is waived', out)
+
     def test_a_guardrail_tool_may_be_run_by_the_slow_command(self):
         tiers = {'fast': {'cmd': report_to('ignored/junit.xml', UNIT_PASS), 'junit': 'ignored/junit.xml'},
                  'slow': {'cmd': report_to('ignored/slow.xml', PERF_PASS) + ' && echo pitest', 'junit': 'ignored/slow.xml'}}

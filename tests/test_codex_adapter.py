@@ -100,6 +100,30 @@ class CodexHookTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn('approved', result.stderr)
 
+    def test_protect_pinned_config_and_patch_move_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            config = root / '.aidlc.json'
+            def patch(body):
+                data = {'command': '*** Begin Patch\n' + body + '\n*** End Patch\n'}
+                return self.run_hook({'cwd': temp, 'tool_name': 'apply_patch', 'tool_input': data}, root)
+            self.assertEqual(patch('*** Add File: .aidlc.json\n+{}').returncode, 0)
+            config.write_text('{}')
+            (root / 'alias').symlink_to(config)
+            for body in ('*** Update File: .aidlc.json\n@@\n-{}\n+other',
+                         '*** Delete File: .aidlc.json',
+                         '*** Update File: source\n*** Move to: .aidlc.json\n@@\n-old\n+other',
+                         '*** Update File: alias\n@@\n-{}\n+other'):
+                with self.subTest(body=body):
+                    result = patch(body)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn('config-guard', result.stderr)
+            spec = root / 'docs/specs/orders'
+            spec.mkdir(parents=True)
+            (spec / 'README.md').write_text('---\nstatus: verified\n---\n')
+            self.assertEqual(patch('*** Update File: source\n*** Move to: docs/specs/orders/spec.md').returncode, 2)
+            self.assertEqual(patch('*** Update File: docs/specs/orders/spec.md\n@@\n-- [ ] task\n+- [x] task').returncode, 0)
+
     def test_unparseable_apply_patch_is_denied_instead_of_skipped(self):
         with tempfile.TemporaryDirectory() as temp:
             payload = {'cwd': temp, 'tool_name': 'apply_patch', 'tool_input': {'command': '*** Begin Patch\n???'}}

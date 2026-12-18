@@ -240,6 +240,11 @@ def load_config(repo, folders):
                                  'init.defaultBranch there): run `git remote set-head origin -a` so that the config '
                                  'is read from it, not from this branch'))
         source = 'onboarding'
+    from aidlc_lib import detect
+    missing = detect.unpinned_gradle_tasks(folder, [config.get('cmd') or '', (config.get('slow') or {}).get('cmd') or ''])
+    if missing and not failed(findings):
+        findings.append(warn(f'{rel} does not run the Gradle test task(s) {", ".join(missing)} that the build declares: '
+                             'those tests are never verified. A person adds them to the file (an agent does not edit it)'))
     config.update(source=source, ref=trusted, dir=folder, label=rel, findings=findings)
     return config
 
@@ -293,6 +298,9 @@ def parse_config(text, label):
     slow = _slow(tiers.get('slow'), label, findings)
     guardrails = _guardrails(verify.get('guardrails'), f'{cmd} && {slow["cmd"]}' if slow else cmd, label, findings)
     layers, tiers = _layers(verify.get('layers'), label, findings)
+    for name in sorted(n for n, tier in tiers.items() if tier == 'slow') if slow and slow['junit_waiver'] else []:
+        findings.append(fail(f'{label}: "verify.layers.{name}" is in the slow tier, whose JUnit is waived: a layer is proved '
+                             'by a test report'))
     for name in sorted(n for n, tier in tiers.items() if tier == 'slow') if not slow else []:
         findings.append(fail(f'{label}: "verify.layers.{name}" is in the slow tier, which needs "verify.tiers.slow" '
                              '({"cmd": ..., "junit": ...}) to run it'))
@@ -325,13 +333,14 @@ def _slow(value, label, findings):
     """verify.tiers.slow: {"cmd", "junit"} for the costly tests, run only after the fast tier passed; None when absent."""
     if value is None:
         return None
-    ok = isinstance(value, dict) and all(isinstance(value.get(k), str) and value[k].strip() for k in ('cmd', 'junit')) \
-        and not WAIVER.match(value['junit'].strip())
+    ok = isinstance(value, dict) and all(isinstance(value.get(k), str) and value[k].strip() for k in ('cmd', 'junit'))
     if not ok:
         findings.append(fail(f'{label}: "verify.tiers.slow" must be {{"cmd": "<the costly tests>", "junit": "<glob of the '
-                             'reports it writes>"}} (a slow tier whose result nobody reads proves nothing: no waiver)'))
+                             'reports it writes, or \\"none — <reason>\\" for a tool that judges by its exit code>"}}'))
         return None
-    return {'cmd': value['cmd'].strip(), 'junit': value['junit'].strip()}
+    waiver = WAIVER.match(value['junit'].strip())
+    return {'cmd': value['cmd'].strip(), 'junit': '' if waiver else value['junit'].strip(),
+            'junit_waiver': waiver.group(1).strip() if waiver else None}
 
 
 def _layers(value, label, findings):

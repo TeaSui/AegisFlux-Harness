@@ -43,6 +43,7 @@ SUPPORT = (
 # Hook script → what it does to the session (one line each; the script's docstring has the detail).
 GATES = (
     ('spec-guard.py', 'Edit / Write', 'an approved spec.md or plan.md is not edited in place: ask the user, `advance --back`, then approve again (ticking a box and the Learn amendment pass)'),
+    ('config-guard.py', 'Edit / Write', 'an existing `.aidlc.json` is not edited by the agent: a person changes it, in its own commit'),
     ('security-gate.py', 'git commit / push (any spelling)', 'blocked while gitleaks finds a secret'),
     ('integrate-gate.py', 'merging a PR (gh, API call or GitHub MCP)', 'blocked until the branch\'s spec passes the '
      '`integrated` gate'),

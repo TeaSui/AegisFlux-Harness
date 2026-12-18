@@ -5,6 +5,7 @@ from aidlc_lib.graph import *  # noqa: F401,F403
 from aidlc_lib.model import *  # noqa: F401,F403
 from aidlc_lib.gates import *  # noqa: F401,F403
 from aidlc_lib.api import *  # noqa: F401,F403
+from aidlc_lib import detect, install
 
 
 def quoted(text):
@@ -154,6 +155,8 @@ def _waivers(config):
     if config.get('junit_waiver'):
         lines.append(f'JUnit is waived ({config["junit_waiver"]}): criteria are traced by a text search, not by a test '
                      'that ran')
+    if (config.get('slow') or {}).get('junit_waiver'):
+        lines.append(f'the slow tier writes no JUnit report ({config["slow"]["junit_waiver"]}): only its exit code is read')
     lines += _guardrail_waivers(config)
     if config.get('ci_waiver'):
         lines.append(f'CI is waived ({config["ci_waiver"]})')
@@ -518,54 +521,106 @@ def cmd_ci(args):
 CONFIG_SKELETON = {'schema': SCHEMA, 'verify': {'tiers': {'fast': {'cmd': '', 'junit': ''}}}}
 
 
-# `config init --stack`: a starting point per stack, never a verdict. Each pins one command that runs lint, tests with a
-# JUnit report, a secrets scan and mutation testing, names those tools as guardrails, and lists what to install. An
-# explicit flag beats the preset. Edit the result: scope mutation testing to what the team can afford to run.
+# `config init --stack`: a starting point per stack, never a verdict. The fast tier runs lint, tests with a JUnit report and a
+# secrets scan; the slow tier runs mutation testing (never in execute: only `verify` runs it, after the fast tier is green).
+# A mutation tool writes no JUnit report, so its slow tier is judged by its exit code. An explicit flag beats the preset.
+MUTATION_JUNIT = 'none — {tool} judges by its exit code and writes no JUnit report'
 STACKS = {
-    'java': {'cmd': './gradlew spotlessCheck test pitest && gitleaks dir .',
+    'java': {'cmd': './gradlew spotlessCheck test && gitleaks dir .', 'slow': './gradlew pitest',
              'junit': 'build/test-results/**/*.xml', 'lint': 'spotlessCheck', 'secrets': 'gitleaks', 'mutation': 'pitest',
              'needs': 'Gradle plugins spotless and info.solidsoft.pitest; gitleaks'},
-    'node': {'cmd': 'npx eslint . && npx vitest run --reporter=junit --outputFile=reports/junit.xml && gitleaks dir . '
-                    '&& npx stryker run', 'junit': 'reports/junit.xml', 'lint': 'eslint',
+    'node': {'cmd': 'npx eslint . && npx vitest run --reporter=junit --outputFile=reports/junit.xml && gitleaks dir .',
+             'slow': 'npx stryker run', 'junit': 'reports/junit.xml', 'lint': 'eslint',
              'secrets': 'gitleaks', 'mutation': 'stryker',
              'needs': 'eslint, vitest (with jest: jest-junit), @stryker-mutator/core; gitleaks (Next.js and plain Node)'},
-    'go': {'cmd': 'golangci-lint run && gotestsum --junitfile reports/junit.xml ./... && gitleaks dir . '
-                  '&& go-mutesting ./...', 'junit': 'reports/junit.xml', 'lint': 'golangci-lint',
+    'go': {'cmd': 'golangci-lint run && gotestsum --junitfile reports/junit.xml ./... && gitleaks dir .',
+           'slow': 'go-mutesting ./...', 'junit': 'reports/junit.xml', 'lint': 'golangci-lint',
            'secrets': 'gitleaks', 'mutation': 'go-mutesting',
            'needs': 'golangci-lint, gotestsum, go-mutesting; gitleaks'},
-    'rust': {'cmd': 'cargo clippy --all-targets -- -D warnings && cargo nextest run --profile ci && gitleaks dir . '
-                    '&& cargo mutants', 'junit': 'target/nextest/ci/junit.xml',
+    'rust': {'cmd': 'cargo clippy --all-targets -- -D warnings && cargo nextest run --profile ci && gitleaks dir .',
+             'slow': 'cargo mutants', 'junit': 'target/nextest/ci/junit.xml',
              'lint': 'clippy', 'secrets': 'gitleaks', 'mutation': 'cargo mutants',
              'needs': 'cargo-nextest with a `ci` profile that writes junit.xml (.config/nextest.toml), cargo-mutants; gitleaks'},
-    'php': {'cmd': 'vendor/bin/phpstan analyse && vendor/bin/phpunit --log-junit reports/junit.xml && gitleaks dir . '
-                   '&& vendor/bin/infection', 'junit': 'reports/junit.xml',
+    'php': {'cmd': 'vendor/bin/phpstan analyse && vendor/bin/phpunit --log-junit reports/junit.xml && gitleaks dir .',
+            'slow': 'vendor/bin/infection', 'junit': 'reports/junit.xml',
             'lint': 'phpstan', 'secrets': 'gitleaks', 'mutation': 'infection',
             'needs': 'phpstan, phpunit, infection/infection (composer require --dev); gitleaks'},
-    'python': {'cmd': 'ruff check . && pytest --junitxml=reports/junit.xml && gitleaks dir . && mutmut run',
+    'python': {'cmd': 'ruff check . && pytest --junitxml=reports/junit.xml && gitleaks dir .', 'slow': 'mutmut run',
                'junit': 'reports/junit.xml', 'lint': 'ruff', 'secrets': 'gitleaks',
                'mutation': 'mutmut', 'needs': 'ruff, pytest, mutmut; gitleaks'},
 }
 
 
-def cmd_config(args):
-    """init: write the repository config (never overwrites)."""
-    root = repo_arg(args)
-    preset = STACKS[args.stack] if args.stack else {}
+def _auto_config(folder, args):
+    """No --cmd, --junit or --stack: read the build and pin every kind of test it has. (data, notes) or raise UsageError."""
+    stack = detect.stack_of(folder)
+    if stack is None:
+        raise UsageError('config init could not tell the stack (no build.gradle, pom.xml, package.json, go.mod, Cargo.toml, '
+                         'composer.json or pyproject.toml here): pass --stack, or --cmd and --junit')
+    if stack == 'java' and detect.build_file(folder)[0]:
+        plan = detect.gradle_plan(folder)
+        installed, problems = ([], [])
+        if not args.no_install:
+            installed, problems = install.ensure_tools(folder, plan)
+            if problems:  # the suite must run every tool: no file is written with a waiver the install could have avoided
+                raise UsageError('config init could not install what the suite needs, so it wrote nothing:\n  - ' +
+                                 '\n  - '.join(problems) + '\nFix the cause (for the Gradle plugins: run `./gradlew testClasses` '
+                                 'and read its error; the repository token and network must work), then run `config init` again. '
+                                 '`--no-install` writes the file with those tools waived instead.')
+            if installed:
+                plan = detect.gradle_plan(folder)  # the command now runs what was just installed
+        data = json.loads(json.dumps(CONFIG_SKELETON))
+        tiers = data['verify']['tiers']
+        tiers['fast'] = plan['fast']
+        if plan['slow']:
+            tiers['slow'] = plan['slow']
+        data['verify']['layers'] = plan['layers']
+        data['verify']['guardrails'] = plan['guardrails']
+        suggest = [f'INSTALLED {name}' for name in installed]
+        if args.no_install and plan['suggest']:
+            suggest += [f'SUGGEST {hint}' for hint in plan['suggest']]
+            suggest.append('SUGGEST install what is missing, then delete this uncommitted file and run `config init` '
+                           'again: the file is not edited once it exists')
+        return data, suggest + [f'NOTE detected Gradle test tasks: {", ".join(plan["tasks"])}; every one is run '
+                      f'(fast: {plan["fast"]["cmd"].split(" && ")[0]}' +
+                      (f'; slow, only when fast is green: {plan["slow"]["cmd"]}' if plan['slow'] else '') + ').']
+    preset = STACKS[stack]
     for name in ('cmd', 'junit', *GUARDRAILS):
-        if getattr(args, name) is None and name in preset:
-            setattr(args, name, preset[name])
+        setattr(args, name, preset[name])
+    args.stack = stack
+    return None, [f'NOTE detected stack {stack}: the preset is a starting point: install {preset["needs"]}.']
+
+
+def cmd_config(args):
+    """init: write the repository config (never overwrites). With no --cmd, --junit or --stack it reads the build and
+    pins every kind of test it finds; an existing file is never touched."""
+    root = repo_arg(args)
     folder = (root / args.dir).resolve() if args.dir else root
     path = folder / CONFIG_NAME
     if path.exists():
-        raise UsageError(f'{path} already exists: edit it (in its own change, read by a person)')
-    if not args.cmd or not args.junit:
+        raise UsageError(f'{path} already exists and is not changed by an agent: it is edited by a person, in its own change')
+    preset = STACKS[args.stack] if args.stack else {}
+    auto_notes, data = [], None
+    if not (args.stack or args.cmd or args.junit):
+        data, auto_notes = _auto_config(folder, args)
+        preset = STACKS[args.stack] if args.stack else {}
+    for name in ('cmd', 'junit', *GUARDRAILS):
+        if getattr(args, name) is None and name in preset:
+            setattr(args, name, preset[name])
+    if data is None and (not args.cmd or not args.junit):
         raise UsageError('config init needs --cmd "<full test suite>" and --junit "<report glob>" '
                          '(or --junit "none — <reason>")')
-    data = json.loads(json.dumps(CONFIG_SKELETON))
-    data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
-    guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
-    if guardrails:
-        data['verify']['guardrails'] = guardrails
+    guardrails = {}
+    if data is None:
+        data = json.loads(json.dumps(CONFIG_SKELETON))
+        data['verify']['tiers']['fast'].update(cmd=args.cmd, junit=args.junit)
+        if preset.get('slow') and args.cmd == preset['cmd']:  # the preset's own command: its mutation step is the slow tier
+            data['verify']['tiers']['slow'] = {'cmd': preset['slow'], 'junit': MUTATION_JUNIT.format(tool=preset['mutation'])}
+        guardrails = {name: getattr(args, name) for name in GUARDRAILS if getattr(args, name) is not None}
+        if guardrails:
+            data['verify']['guardrails'] = guardrails
+    else:
+        guardrails = data['verify']['guardrails']
     text = json.dumps(data, indent=2, ensure_ascii=False) + '\n'
     _, findings = parse_config(text, CONFIG_NAME)
     if failed(findings):
@@ -576,7 +631,8 @@ def cmd_config(args):
     absent = [name for name in GUARDRAILS if name not in guardrails]
     notes = [f'WARN guardrails not declared: {", ".join(absent)} (--lint, --secrets, --mutation: a tool the command '
              'runs, or "none — <reason>")'] if absent else []
-    if preset:
+    notes = auto_notes + notes
+    if preset and not auto_notes:  # an explicit --stack
         notes.insert(0, f'NOTE stack {args.stack} is a starting point: install {preset["needs"]}; edit the command '
                         '(scope mutation testing to what you can afford) before merging it.')
     return 0, {'path': rel, 'config': data}, [

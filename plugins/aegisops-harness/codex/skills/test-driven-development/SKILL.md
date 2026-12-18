@@ -14,7 +14,7 @@ Use the behavior, its acceptance criterion and the narrow `Test:` command from E
 
 **Hard rule:** red, green, refactor. Before any production edit, run the new test in this session and show it failing for the expected reason: it fails, not errors; the behavior is missing, not a typo. A written but unrun test is not evidence.
 
-No hook enforces the order of edits. At `verify` the pinned suite checks each test criterion. Mutation testing, when configured, detects tests that survive changes to the behavior.
+No hook enforces the order of edits. At `verify` the pinned suite checks each test criterion. Mutation testing runs only in the slow tier of `verify` after the fast tier passes. Never run mutations or change production code to simulate a failing test during this loop.
 
 ### Evidence per change
 

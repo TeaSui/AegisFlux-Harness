@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aegisops-harness",
-  "version": "10.0.0",
+  "version": "10.2.0",
   "description": "Human-gated AIDLC lifecycle and verification for Claude Code and Codex"
 }

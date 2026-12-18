@@ -19,11 +19,11 @@ Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite 
 1. The spec is `executing`, every task done, the code committed. Review scope is the diff against the default branch.
 2. **Layer 1, green before any review.** `aidlc verify <f>` runs the pinned full suite once (the third and last test run; red and green ran only the new tests), shows each `Verify: test` criterion with its passing tests and the run's totals, and writes nothing.
    - A criterion with no passing test: write it test-first.
-   - Tests that stay green without the change prove nothing: run mutation testing on the touched files inside the pinned command.
+   - Tests that stay green without the change prove nothing: mutation testing is the slow tier of the pinned command, run here and nowhere else (never in `execute`), after the fast tier is green.
    - Integration or contract tests that need no new service: run them. One that needs a service you cannot start is BLOCKED, named in the report.
 3. **Locate the pinned command.** Use `.aidlc.json` on the default branch. See `${CLAUDE_PLUGIN_ROOT}/references/verify-config.md` for report paths and guardrails.
-   - If missing, start with `aidlc config init --stack java|node|go|rust|php|python`. Scope mutation testing to what can run and write reports into a git-ignored directory.
-   - Commit the new file and name it first in the report for human review before merge.
+   - If missing, run `aidlc config init` with no flags. It detects the build and pins every Gradle `Test` task. It can edit `build.gradle` and run `brew install`. Explain changes before running. Fix a failed installation and retry. Never select `--no-install` yourself.
+   - Commit the new configuration and name it first in the report for human review. Never edit an existing file (`hooks/config-guard.py`). Report missing test tasks to the user. Run every declared tier and layer.
 4. **Layer 2: dispatch one `aegisops-harness:code-reviewer`** in the foreground, fresh context, with the spec folder path, the diff command (`git diff <default>...HEAD`) and the round (1).
    - Use the checklist and report format in `agents/code-reviewer.md`. Keep the reviewer independent of your conclusions.
    - A review with no findings is accepted only when every checklist `pass` names its evidence (file:line or test); otherwise it goes back to the reviewer once for it. Never fill the evidence in yourself.

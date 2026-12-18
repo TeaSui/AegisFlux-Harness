@@ -27,6 +27,7 @@ Use the spec folder or slug for `<f>`. Resuming: read `tasks.md` and `git log`; 
      - PHP `test_rfd_1_…`, never `testRfd1`
      - Python `test_rfd_1_…`.
    - Run it with the task's `Test:` command (narrowed to the new test, never the full suite), see it fail for the expected reason, make it pass, run it again green, refactor. The code follows `AGENTS.md`. The full suite runs once, at `verify`.
+   - **No mutation testing here**, by a tool or by hand (no `sed` flip of the code to see a test go red): it is the slow tier of `.aidlc.json` and runs once, at `verify`. A test that cannot go red because the behavior already exists: show it failing against the code as it was before the change (`${AEGISOPS_HARNESS_PLUGIN_ROOT}/references/tdd-edge-cases.md`), or say it is a gap.
    - Tick each done check (`- [ ]` to `- [x]`) once a test shows it. The task is done when all its checks are ticked; `aidlc next <f>` lists the next.
    - Commit after each task. Never tick the spec's acceptance criteria: the engine does at `advance ... verified`.
 4. **Subagents** only for read-heavy or independent work (a wide search, a lookup). You read what they return and check the diff; never delegate the decision of what to build.

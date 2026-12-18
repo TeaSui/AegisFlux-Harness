@@ -22,10 +22,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_GUARD = ROOT / 'hooks' / 'spec-guard.py'
+CONFIG_GUARD = ROOT / 'hooks' / 'config-guard.py'
 SECURITY_GATE = ROOT / 'hooks' / 'security-gate.py'
 INTEGRATE_GATE = ROOT / 'hooks' / 'integrate-gate.py'
 APPROVAL_GATE = ROOT / 'hooks' / 'codex-approval.py'
-PATCH_PATH = re.compile(r'^\*\*\* (?:Update|Add|Delete) File: (.+?)\s*$', re.M)
+PATCH_PATH = re.compile(r'^\*\*\* (Update|Add|Delete) File: (.+)')
 APPROVE_CALL = re.compile(r'(?<![\w./-])(?:[\w./-]+/)?aidlc\.py["\']?\s+approve\b')
 
 
@@ -56,6 +57,64 @@ def translated(payload, tool, tool_input):
             'tool_name': tool, 'tool_input': tool_input}
 
 
+def edit_pairs(lines):
+    """Keep every contiguous change separate so a moved line cannot look like a box toggle."""
+    old, new, edits = [], [], []
+    for line in [*lines, '']:
+        if line.startswith('-'):
+            old.append(line[1:])
+        elif line.startswith('+'):
+            new.append(line[1:])
+        elif line.startswith(('@@', ' ')) or line in ('', '*** End of File'):
+            if old or new:
+                edits.append({'old_string': '\n'.join(old), 'new_string': '\n'.join(new)})
+                old, new = [], []
+        else:
+            raise ValueError('unexpected patch operation')
+    return edits
+
+
+def patch_targets(patch, cwd):
+    lines = patch.replace('\r\n', '\n').rstrip('\n').split('\n')
+    if lines[0] != '*** Begin Patch' or lines[-1] != '*** End Patch' or '\r' in patch.replace('\r\n', ''):
+        return
+    pending = set()
+    index = 1
+    while index < len(lines) - 1:
+        match = PATCH_PATH.fullmatch(lines[index])
+        if not match:
+            raise ValueError('missing patch path')
+        kind, source = match.groups()
+        paths = [source]
+        index += 1
+        if kind == 'Update' and lines[index].startswith('*** Move to: '):
+            paths.append(lines[index][len('*** Move to: '):])
+            index += 1
+        start = index
+        while index < len(lines) - 1 and not PATCH_PATH.fullmatch(lines[index]):
+            index += 1
+        body = lines[start:index]
+        if kind == 'Update':
+            edits = edit_pairs(body)
+            if not edits and len(paths) == 1:
+                raise ValueError('empty update')
+        elif kind == 'Delete' and body or kind == 'Add' and any(not line.startswith('+') for line in body):
+            raise ValueError('invalid file operation')
+        for name in paths:
+            if not name or name != name.strip() or '\x00' in name:
+                raise ValueError('ambiguous path')
+            path = Path(cwd) / name
+            resolved = path.resolve()
+            if resolved in pending:
+                raise ValueError('duplicate patch path')
+            pending.add(resolved)
+            for target in dict.fromkeys((os.path.abspath(path), str(resolved))):
+                if kind == 'Update' and len(paths) == 1:
+                    yield 'MultiEdit', {'file_path': target, 'edits': edits}
+                else:
+                    yield 'Write', {'file_path': target}
+
+
 def main():
     try:
         payload = json.load(sys.stdin)
@@ -81,17 +140,18 @@ def main():
             patch = payload['tool_input'].get('command')
             if not isinstance(patch, str) or not patch.startswith('*** Begin Patch'):
                 return deny('unrecognized apply_patch payload; refusing to edit')
-            paths = PATCH_PATH.findall(patch)
+            paths = list(patch_targets(patch, cwd))
             if not paths:
                 return deny('apply_patch contains no parseable file paths; refusing to edit')
-            for path in paths:
-                event = translated(payload, 'Write', {'file_path': path})
-                code, message = invoke(SPEC_GUARD, event, cwd)
-                if code:
-                    return deny(message.strip() or f'spec guard denied {path}')
+            for tool, change in paths:
+                event = translated(payload, tool, change)
+                for script in (CONFIG_GUARD, SPEC_GUARD):
+                    code, message = invoke(script, event, cwd)
+                    if code:
+                        return deny(message.strip() or f'{script.name} denied the edit')
             return 0
         return 0
-    except (json.JSONDecodeError, OSError, TypeError, ValueError) as error:
+    except (json.JSONDecodeError, OSError, RuntimeError, TypeError, ValueError) as error:
         return deny(f'{type(error).__name__}; refusing the tool call')
 
 
