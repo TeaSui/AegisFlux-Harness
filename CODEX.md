@@ -59,7 +59,7 @@ The plan and verify skills call `scripts/codex-review.py`. Each run starts an au
 | `--mode review` (default) | Spec and committed diff from `--base` | [Code checklist](plugins/aegisops-harness/agents/code-reviewer.md), `APPROVE` or `REQUEST_CHANGES` |
 | `--mode fix --bug "summary"` | Unused slug, short non-sensitive bug description and committed diff from `--base` | Code checklist with acceptance based on the bug and its regression test |
 
-Exit zero means the helper received a well-formed report. Read the verdict before proceeding. A failed process, missing evidence field, conflicting verdict or approval with an open blocker stops the helper. The caller must still check that the cited evidence supports the conclusions.
+Exit zero means the helper received a well-formed report. Read the verdict before proceeding. A failed process, missing evidence field, conflicting verdict or approval with an open blocker stops the helper. Cite a file and line (`src/api.py:12`) or a named test (`test_payment` or `TestPayment`) on each code check. Readiness accepts file and line, criterion IDs or task IDs. Each finding needs a location and a proposed fix. The caller must still check that the cited evidence supports the conclusions.
 
 ## Migration from Claude Code
 

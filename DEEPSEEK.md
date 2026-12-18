@@ -27,7 +27,7 @@ Check the startup model, then try `/aegisops-harness:aidlc` in Claude Code or `$
 
 ## How routing works
 
-- **Claude Code** uses DeepSeek's [Anthropic endpoint](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/). The session maps the reviewer's Sonnet alias and the host's subagent model together. This also affects other Sonnet or inherited subagents. Haiku background work uses Flash.
+- **Claude Code** uses DeepSeek's [Anthropic endpoint](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/). The launcher clears inherited Anthropic API credentials and `ANTHROPIC_CUSTOM_HEADERS` for this process. The session maps the reviewer's Sonnet alias and the host's subagent model together. This also affects other Sonnet or inherited subagents. Haiku background work uses Flash.
 - **Codex CLI** uses the [Responses endpoint](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) and a [bundled catalog](plugins/aegisops-harness/codex/deepseek-models.json) with coding instructions, shell and patch tools. The launcher uses `--no-daemon` to start a fresh session and disables web search for this profile. It requires a CLI with that flag and custom catalog support.
 - **Codex review** starts a separate ephemeral, read-only CLI. The launcher sets `AEGISOPS_DEEPSEEK_REVIEW_MODEL` for this process. Exporting the API key alone leaves ordinary Codex reviews on the existing provider. To run just a DeepSeek review from a terminal with the key exported, use the following command in the target repository.
 

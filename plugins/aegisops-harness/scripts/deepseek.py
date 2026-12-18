@@ -35,7 +35,7 @@ def codex_options(model):
 
 def claude_session(env, model, review_model):
     validate(model)
-    for name in ('ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK',
+    for name in ('ANTHROPIC_API_KEY', 'ANTHROPIC_CUSTOM_HEADERS', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK',
                  'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'):
         env.pop(name, None)
     # The bundled reviewer names the sonnet alias. Cover both that and inherited subagents.

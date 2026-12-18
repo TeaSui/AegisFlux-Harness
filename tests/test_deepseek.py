@@ -50,6 +50,7 @@ class ProviderCase(unittest.TestCase):
             self.called.unlink()
         result = subprocess.run([sys.executable, *args], env=self.env, cwd=self.root,
                                 capture_output=True, text=True, timeout=15)
+        self.result = result
         self.assertNotIn(KEY, result.stdout + result.stderr)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         if not self.called.exists():
@@ -75,6 +76,11 @@ class ProviderCase(unittest.TestCase):
 
 
 class LaunchTest(ProviderCase):
+    def test_dsk_1_claude_drops_inherited_provider_headers(self):
+        self.env['ANTHROPIC_CUSTOM_HEADERS'] = 'x-api-key: previous-provider'
+        _, env = self.invoke(LAUNCH, 'claude')
+        self.assertNotIn('ANTHROPIC_CUSTOM_HEADERS', env)
+
     def test_dsk_1_claude(self):
         self.env.update(ANTHROPIC_API_KEY='unrelated', CLAUDE_CODE_OAUTH_TOKEN='unrelated',
                         CLAUDE_CODE_USE_BEDROCK='1', ANTHROPIC_BASE_URL='https://example.invalid')
@@ -196,6 +202,33 @@ class ReviewTest(ProviderCase):
                     self.env['REPORT'] = report
                     self.invoke(REVIEW, 'demo', '--mode', mode, expected=2)
 
+    def test_dsk_3_review_requires_citations_fixes_and_a_consistent_verdict(self):
+        for mode in ('readiness', 'review', 'fix'):
+            args = ('trim', '--mode', mode, '--bug', 'Preserve whitespace') if mode == 'fix' else ('demo', '--mode', mode)
+            positive, negative, label = (('READY', 'NOT_READY', 'P') if mode == 'readiness'
+                                         else ('APPROVE', 'REQUEST_CHANGES', 'R'))
+            report = self.report(mode, positive)
+            prefix = f'- [ ] {label}1 (warning): '
+            warning = report.replace('No findings.', prefix + 'spec.md:1 — clarify intent')
+            self.env['REPORT'] = warning
+            self.invoke(REVIEW, *args)
+            for bad in (report.replace('spec.md:1', '...'), report.replace('spec.md:1', 'looks good'),
+                        warning.replace('spec.md:1 — clarify intent', '...'),
+                        warning.replace('clarify intent', '...'), warning.replace(positive, negative)):
+                with self.subTest(mode=mode, report=bad):
+                    self.env['REPORT'] = bad
+                    self.invoke(REVIEW, *args, expected=2)
+
+    def test_dsk_4_default_review_rejects_an_echoed_deepseek_key(self):
+        self.env['REPORT'] = self.report('review', 'APPROVE').replace('spec.md:1', 'spec.md:1 ' + KEY)
+        self.invoke(REVIEW, 'demo', expected=2)
+
+    def test_dsk_4_unusable_executable_fails_without_a_traceback(self):
+        (self.root / 'codex').chmod(0o644)
+        self.assertIsNone(self.invoke(REVIEW, 'demo', expected=2))
+        self.assertNotIn('Traceback', self.result.stderr)
+        self.assertIn('cannot start', self.result.stderr)
+
     def test_dsk_4_errors(self):
         for host in ('claude', 'codex'):
             self.assertIsNone(self.invoke(LAUNCH, host, '--model', 'invalid', expected=2))
@@ -209,9 +242,12 @@ class ReviewTest(ProviderCase):
         self.env[SELECTOR] = 'invalid'
         self.assertIsNone(self.invoke(REVIEW, 'demo', expected=2))
         self.env[SELECTOR] = FLASH
-        self.env['REPORT'] = self.report('review', 'APPROVE').replace('spec.md:1', KEY)
+        self.env['REPORT'] = self.report('review', 'APPROVE').replace('spec.md:1', 'spec.md:1 ' + KEY)
         self.invoke(REVIEW, 'demo', expected=2)
+        self.env['REPORT'] = self.report('review', 'APPROVE')
         self.env['FAIL'] = '1'
         self.assertIsNotNone(self.invoke(REVIEW, 'demo', expected=2))
+        self.assertEqual(self.result.stdout, '')
+        self.assertIn('exit 17', self.result.stderr)
         del self.env['DEEPSEEK_API_KEY']
         self.assertIsNone(self.invoke(REVIEW, 'demo', expected=2))
