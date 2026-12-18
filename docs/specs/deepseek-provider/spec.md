@@ -17,10 +17,10 @@ Assets include provider credentials, repository content and review output. Risks
 - SEC-3: Fail a misconfigured DeepSeek review without retrying against another provider.
 
 ## Acceptance Criteria
-- [ ] DSK-1: Claude Code loads the plugin with DeepSeek for the writer and reviewer, without forwarding conflicting Anthropic credentials. Test: test_dsk_1_claude
-- [ ] DSK-2: Codex uses Responses with model metadata for patch tools, preserving the project and host settings across separate launches. Test: test_dsk_2_codex
-- [ ] DSK-3: Review uses the selected model and read-only sandbox for readiness, code and spec-free fixes. Each mode requires its own checklist, evidence, findings and consistent final verdict. A normal review retains its default provider even with a key present. Test: test_dsk_3_review
-- [ ] DSK-4: Invalid selection, absent credentials and process failures are observable without printing secrets or falling back. Test: test_dsk_4_errors
+- [x] DSK-1: Claude Code loads the plugin with DeepSeek for the writer and reviewer, without forwarding conflicting Anthropic credentials. Test: test_dsk_1_claude
+- [x] DSK-2: Codex uses Responses with model metadata for patch tools, preserving the project and host settings across separate launches. Test: test_dsk_2_codex
+- [x] DSK-3: Review uses the selected model and read-only sandbox for readiness, code and spec-free fixes. Each mode requires its own checklist, evidence, findings and consistent final verdict. A normal review retains its default provider even with a key present. Test: test_dsk_3_review
+- [x] DSK-4: Invalid selection, absent credentials and process failures are observable without printing secrets or falling back. Test: test_dsk_4_errors
 
 ## Non-Goals
 A separate workflow engine, new approval semantics, a provider proxy, global client reconfiguration and unattended installation.

@@ -1,5 +1,5 @@
 ---
-status: executing
+status: verified
 key: DSK
 branch: feat/deepseek-provider
 security: required
