@@ -57,6 +57,16 @@ class QoderCLI(unittest.TestCase):
             self.assertEqual((project / 'AGENTS.md').read_bytes(), b'# Team\r\n')
             print('OK installed engine, project rules and existing AGENTS.md', flush=True)
 
+            spec = project / 'docs/specs/orders/spec.md'
+            spec.parent.mkdir(parents=True)
+            spec.write_text('# Orders\n')
+            owned = [project / 'AGENTS.md', spec, *(project / '.qoder/rules').glob('*.md')]
+            before = {path: path.read_bytes() for path in owned}
+            run(cli, 'plugins', 'uninstall', f'{NAME}@{NAME}')
+            run(cli, 'plugins', 'marketplace', 'remove', NAME)
+            self.assertEqual({path: path.read_bytes() for path in owned}, before)
+            print('OK uninstall preserved project memory, specs and rules', flush=True)
+
 
 if __name__ == '__main__':
     unittest.main()

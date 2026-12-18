@@ -18,7 +18,7 @@ Use the verified spec slug or folder for `<f>`. For a fix, use the branch and re
 
 ### 1. Spec stage
 
-1. **PR.** Spec at `verified`. Push, then `pr create --title … --body-file <file>`.
+1. **PR.** With the spec at `verified`, commit its `review.md`, updated `README.md` and checked `spec.md` together. Inspect the committed files for every spec bound to the branch. Push that commit, then run `pr create --title … --body-file <file>` or update the existing PR.
    - Summarize the change and link the spec and `review.md`. Map changes to acceptance criteria.
    - Include assumptions and decisions from the spec and task commits. Point the reviewer to the most important files.
    - If the push or PR fails, report BLOCKED with the error, remedy and prepared description.
