@@ -1,5 +1,5 @@
 ---
-status: executing
+status: verified
 key: FMT
 branch: feat/deepseek-provider
 security: required
