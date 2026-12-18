@@ -1,7 +1,5 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "aegisops-harness",
-  "description": "Claude Code marketplace for aegisops-harness: enterprise SDLC agents, skills, commands, rules, and security gates.",
   "owner": {
     "name": "Tea Nguyen",
     "email": "nguyenminhtung.developer@gmail.com",
@@ -12,8 +10,10 @@
       "name": "aegisops-harness",
       "description": "Slash-command driven backend lifecycle: specify → plan → execute → verify → integrate → learn (the book's loop), with a pinned verify command, three test runs per task and a CI gate that recomputes the evidence on the pull request head.",
       "source": "./plugins/aegisops-harness",
-      "category": "development",
-      "homepage": "https://github.com/TeaSui/aegisops-harness"
+      "category": "development"
     }
-  ]
+  ],
+  "metadata": {
+    "description": "AegisOps backend lifecycle for Qoder CLI."
+  }
 }

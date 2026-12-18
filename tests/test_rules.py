@@ -1,7 +1,7 @@
-"""8.7.0: project rules live in `.claude/rules/` (Claude Code's own folder), and spec.md has no Contracts section.
+"""8.7.0: project rules live in `.qoder/rules/` (Qoder CLI's own folder), and spec.md has no Contracts section.
 
 `aidlc rules init` writes the skeleton once and never overwrites; `aidlc init` says so when the repo has no rule file;
-the reviewer and the stage skills read `.claude/rules/`. Run: python3 -m unittest tests.test_rules -v
+the reviewer and the stage skills read `.qoder/rules/`. Run: python3 -m unittest tests.test_rules -v
 """
 import pathlib
 import sys
@@ -23,16 +23,16 @@ def read(*parts):
 
 class RulesInitTest(Base):
     def rules(self):
-        return self.repo / '.claude' / 'rules'
+        return self.repo / '.qoder' / 'rules'
 
-    def test_writes_the_skeleton_in_claude_rules(self):
+    def test_writes_the_skeleton_in_qoder_rules(self):
         code, payload = self.cli_json('rules', 'init')
         self.assertEqual(code, 0, payload)
         self.assertEqual(sorted(p.name for p in self.rules().glob('*.md')), list(FILES))
         self.assertEqual(sorted(payload['files']), list(FILES))
 
     def test_never_overwrites_a_rule_the_team_wrote(self):
-        self.write('.claude/rules/conventions.md', '# mine\n')
+        self.write('.qoder/rules/conventions.md', '# mine\n')
         code, payload = self.cli_json('rules', 'init')
         self.assertEqual(code, 0)
         self.assertEqual((self.rules() / 'conventions.md').read_text(), '# mine\n')
@@ -54,16 +54,16 @@ class RulesInitTest(Base):
         self.assertNotIn('aidlc rules init', out)
 
     def test_a_rules_folder_with_a_rule_file_counts_as_present(self):
-        self.write('.claude/rules/anything.md', '# x\n')
+        self.write('.qoder/rules/anything.md', '# x\n')
         code, out, err = self.cli('init', 'refunds', '--key', 'RFD')
         self.assertNotIn('aidlc rules init', out)
 
 
 class RulesCopyTest(Base):
-    """The plugin's rules reach a project as files in its own `.claude/rules/`, which Claude Code loads by itself."""
+    """The plugin's rules reach a project as files in its own `.qoder/rules/`, which Qoder CLI loads by itself."""
 
     def rules(self):
-        return self.repo / '.claude' / 'rules'
+        return self.repo / '.qoder' / 'rules'
 
     def test_init_copies_each_plugin_rule_with_its_text_and_a_pointer_to_sync(self):
         self.cli('rules', 'init')
@@ -75,7 +75,7 @@ class RulesCopyTest(Base):
             self.assertIn(source.read_text().split('\n', 1)[1].strip(), copy, source.name)
 
     def test_init_does_not_overwrite_a_copy_a_team_edited(self):
-        self.write('.claude/rules/aegisops-authority.md', '# mine\n')
+        self.write('.qoder/rules/aegisops-authority.md', '# mine\n')
         code, payload = self.cli_json('rules', 'init')
         self.assertEqual((self.rules() / 'aegisops-authority.md').read_text(), '# mine\n')
         self.assertNotIn('aegisops-authority.md', payload['files'])
@@ -116,14 +116,14 @@ class RulesCopyTest(Base):
 
 
 class RulesAreReadTest(unittest.TestCase):
-    def test_reviewer_reads_claude_rules_not_a_review_md_it_never_created(self):
+    def test_reviewer_reads_qoder_rules_not_a_review_md_it_never_created(self):
         text = read('agents', 'code-reviewer.md')
-        self.assertIn('.claude/rules/', text)
-        self.assertNotIn('`REVIEW.md`, `CLAUDE.md`', text)
+        self.assertIn('.qoder/rules/', text)
+        self.assertNotIn('`REVIEW.md`, `AGENTS.md`', text)
 
     def test_stage_skills_name_the_rules_folder(self):
         for stage in ('specify', 'plan', 'execute'):
-            self.assertIn('.claude/rules/', read('skills', stage, 'SKILL.md'), stage)
+            self.assertIn('.qoder/rules/', read('skills', stage, 'SKILL.md'), stage)
 
     def test_readme_and_usage_document_the_command(self):
         self.assertIn('rules init', (PLUGIN.parent.parent / 'README.md').read_text())

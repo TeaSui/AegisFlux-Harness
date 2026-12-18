@@ -1,5 +1,4 @@
-"""9.1.0: the docs skills keep `AGENTS.md`, the index a session reads first. Claude Code reads `CLAUDE.md`, not
-`AGENTS.md`, so a one-line `@AGENTS.md` in CLAUDE.md carries it. Run: python3 -m unittest tests.test_agents_md -v"""
+"""Qoder reads the project index directly."""
 import pathlib
 import re
 import unittest
@@ -15,7 +14,6 @@ class AgentsMdTest(unittest.TestCase):
     def test_generate_writes_the_index_last_and_keeps_it_short_and_made_of_pointers(self):
         gen = text('skills', 'generate-service-docs', 'SKILL.md')
         self.assertIn('AGENTS.md', gen)
-        self.assertIn('@AGENTS.md', gen)
         self.assertRegex(gen, r'(?i)at most 80 lines')
         self.assertRegex(gen, r'(?i)pointers, not copies|links, never copies')
         # it indexes the other files, so it is written after them
@@ -33,12 +31,12 @@ class AgentsMdTest(unittest.TestCase):
         self.assertRegex(up, r'(?i)never (touch|edit|rewrite)s? `## Notes`|`## Notes`.*(kept|untouched|never)')
         self.assertIn('Open work', up)
 
-    def test_claude_md_gets_one_import_line_and_nothing_else(self):
+    def test_qoder_reads_the_project_index_without_imports(self):
         for skill in ('generate-service-docs', 'upgrade-service-docs'):
             body = text('skills', skill, 'SKILL.md')
-            self.assertIn('@AGENTS.md', body, skill)
-        gen = text('skills', 'generate-service-docs', 'SKILL.md')
-        self.assertRegex(gen, r'(?i)adds? (that|the) one line|appends? (that|the) one line|only that line')
+            self.assertIn('Qoder CLI reads `AGENTS.md` directly', body)
+            self.assertNotIn('@AGENTS.md', body)
+            self.assertIn('Preserve existing team instructions', body)
 
     def test_learn_points_at_the_index_when_a_spec_is_learned(self):
         self.assertIn('AGENTS.md', text('skills', 'learn', 'SKILL.md'))

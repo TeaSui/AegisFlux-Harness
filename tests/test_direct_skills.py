@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / 'plugins' / 'aegisops-harness'
 STAGES = ('specify', 'plan', 'execute', 'verify', 'integrate', 'learn')  # the book's loop (ch. 6)
 SKILLS = sorted((PLUGIN / 'skills').glob('*/SKILL.md'))
-DOCS_COMMANDS = ('generate-service-docs', 'upgrade-service-docs')
+USER_COMMANDS = ('approve', 'generate-service-docs', 'upgrade-service-docs')
 
 
 def head(path):
@@ -20,14 +20,14 @@ def description(path):
 
 
 class DirectSkillsTest(unittest.TestCase):
-    def test_no_skill_disables_model_invocation(self):
+    def test_workflow_skills_allow_model_invocation(self):
         self.assertTrue(SKILLS)
         for path in SKILLS:
-            if path.parent.name not in DOCS_COMMANDS:
+            if path.parent.name not in USER_COMMANDS:
                 self.assertNotIn('disable-model-invocation', head(path), path.parent.name)
 
-    def test_the_docs_commands_stay_user_started(self):
-        for name in DOCS_COMMANDS:
+    def test_approval_and_docs_commands_stay_user_started(self):
+        for name in USER_COMMANDS:
             self.assertIn('disable-model-invocation: true', head(PLUGIN / 'skills' / name / 'SKILL.md'), name)
         self.assertFalse((PLUGIN / 'commands').exists(), 'commands/ is the legacy format: user-started commands are skills')
 
@@ -79,7 +79,8 @@ class DirectSkillsTest(unittest.TestCase):
         spec = (PLUGIN / 'skills' / 'specify' / 'SKILL.md').read_text()
         aidlc = (PLUGIN / 'skills' / 'aidlc' / 'SKILL.md').read_text()
         step6 = spec[spec.index('5. **Approval stop'):spec.index('Next: `/aegisops-harness:plan`')]
-        self.assertNotIn('AskUserQuestion', step6.split('Then `Approve spec')[0])
+        self.assertIn('/aegisops-harness:approve <slug>', step6)
+        self.assertNotIn('--delegated', step6)
         self.assertIn('`specify` steps 3 and 5', aidlc)
         self.assertNotIn('`specify` step 5,', aidlc)
 

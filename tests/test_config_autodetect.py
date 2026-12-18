@@ -176,7 +176,7 @@ class ConfigGuardTest(Base):
 
     def test_cad_11_it_is_registered_on_the_file_edit_tools(self):
         hooks = json.loads((PLUGIN / 'hooks' / 'hooks.json').read_text())['hooks']['PreToolUse']
-        entry = [e for e in hooks if e['matcher'] == 'Edit|Write|MultiEdit'][0]
+        entry = [e for e in hooks if e['matcher'] == '^(Edit|Write|MultiEdit)$'][0]
         self.assertTrue(any('config-guard.py' in h['command'] for h in entry['hooks']))
 
 

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""PreToolUse hook (Edit|Write|MultiEdit): spec.md and plan.md are not edited in place once approved.
+"""Event: PreToolUse for Edit, Write and MultiEdit.
 
-`spec.md` is editable while the spec is `proposed` (or `integrated`, see below); `plan.md` while it is `proposed`,
-`specified` or `integrated`. Later, a change goes through the gate: ask the user, then `aidlc advance <spec> proposed|specified
---back --reason "..."`, edit, approve again (rules/spec-integrity.md). Two things pass at any stage: ticking an acceptance
-box (`- [ ]` to `- [x]`, verify step 6), and the Learn amendment at `integrated`, which `aidlc approve` records
-again (skills/learn). An unknown status fails open (the engine reports it). A guard rail for the default path: it reads the README the session can also write, and it does not
-see a shell redirect. Off with AEGISOPS_HARNESS_SPEC_GUARD=off. Fails open on anything it cannot read.
+Inputs: Read the target path and edits from tool_input and the stage from the spec README.
+
+Decision: Exit 2 for changes to approved spec or plan text. Exit 0 for unrelated files, editable stages, spec
+    checkbox toggles and amendments at integrated. Follow rules/spec-integrity.md to reopen approval.
+
+Failure: Unreadable input and unknown status pass. Require independent CI checks.
+
+Limits: The session can edit the README or write through a shell. AEGISOPS_HARNESS_SPEC_GUARD=off disables the
+    guard.
 """
 import json
 import os
@@ -65,7 +68,7 @@ def main():
         return 0
     sys.stderr.write(
         f'spec-guard: {kind}.md of {slug} is approved ({current}); an approval covers the text it approved. To change it, '
-        f'ask the user, then run python3 "${{CLAUDE_PLUGIN_ROOT}}/scripts/aidlc.py" advance {slug} {BACK[kind]} --back --reason "<why>", edit, '
+        f'ask the user, then run python3 "${{QODER_PLUGIN_ROOT}}/scripts/aidlc.py" advance {slug} {BACK[kind]} --back --reason "<why>", edit, '
         f'approve again (rules/spec-integrity.md). Off with AEGISOPS_HARNESS_SPEC_GUARD=off.\n')
     return 2
 

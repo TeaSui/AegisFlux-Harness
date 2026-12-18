@@ -1,54 +1,75 @@
 {
-  "description": "AegisOps-Harness gates: secret scan on commit and push, spec guard (an approved spec or plan is not edited in place), integrate gate (no merge before the integrated gate; the approve guard).",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "^Bash$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/security-gate.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/security-gate.py\"",
             "timeout": 200
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
             "timeout": 60
           }
         ]
       },
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "^(Edit|Write|MultiEdit)$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/spec-guard.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/spec-guard.py\"",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/config-guard.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/config-guard.py\"",
             "timeout": 5
           }
         ]
       },
       {
-        "matcher": "mcp__.*__(merge_pull_request|enable_pr_auto_merge)",
+        "matcher": "^(mcp__.*__(merge_pull_request|enable_pr_auto_merge))$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
             "timeout": 60
           }
         ]
       },
       {
-        "matcher": "Skill",
+        "matcher": "^Skill$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/integrate-gate.py\"",
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/approval.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${QODER_PLUGIN_ROOT}/hooks/session-start.py\"",
+            "timeout": 5
           }
         ]
       }

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse hook (Edit|Write|MultiEdit): an existing `.aidlc.json` is not edited by the agent.
-
-The file pins the command every gate trusts, so the session that is judged by it does not rewrite it. Writing a file that
-does not exist yet (`aidlc config init` creates it from the build, with no agent in the loop) is allowed; changing one
-that exists is a person's change, made in its own commit. A guard rail for the default path: it does not see a shell
-redirect (`sed -i`, `>`), and the gates read the file from the default branch anyway, so a local edit is only a warning
-there. Off with AEGISOPS_HARNESS_CONFIG_GUARD=off. Fails open on anything it cannot read.
+"""Event: PreToolUse for Edit, Write and MultiEdit.
+Inputs: Read tool_input.file_path and check whether the target exists.
+Decision: Exit 2 before changing an existing .aidlc.json. Initial creation is allowed.
+Failure: Unreadable events fail open. AEGISOPS_HARNESS_CONFIG_GUARD=off disables this guard.
+Limits: Shell redirects are invisible. CI reads the pinned configuration from the base branch.
 """
 import json
 import os

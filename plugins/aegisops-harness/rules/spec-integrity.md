@@ -1,4 +1,13 @@
 # Spec integrity
-- **After approval, `spec.md` and `plan.md` change only through the gate:** `aidlc advance <f> proposed --back --reason "..."` (for the plan: `specified`), edit, approve again. Why: an approval covers the text that was approved. The `spec-guard` hook refuses the edit otherwise. Instead of editing around a blocker, report it and ask. One exception: in `learn`, a yes amends them and `aidlc approve` records the approval again.
-- **What the request did not say and you add carries `Assumption:` or `(added)`.** Why: a reader must tell the owner's words from yours, and the review may not use yours to clear a finding.
-- **Leave the spec's acceptance boxes to the engine** (`advance ... verified`); you tick only the `Verify: check|manual` boxes, in verify, and a task's done checks as tests show them. Why: they record proof, not intent. Instead of ticking by hand, run the command that proves it.
+
+- **Reopen approved text before changing it.**
+  - Why — Approval covers the exact spec or plan.
+  - How — Ask, run `aidlc advance <f> proposed --back --reason "..."` (`specified` for plans), edit and reapprove. At `integrated`, Learn amendments use `aidlc approve` again.
+
+- **Identify additions to the request.**
+  - Why — A reviewer needs to distinguish your choices from the owner's words.
+  - How — Mark them `Assumption:` or `(added)`.
+
+- **Leave test acceptance boxes to the engine.**
+  - Why — They record proof.
+  - How — Run `advance ... verified`. Tick only confirmed `Verify: check|manual` items and task checks proven by tests.

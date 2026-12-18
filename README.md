@@ -1,38 +1,65 @@
-# AegisOps-Harness
+# AegisOps Harness for Qoder CLI
 
-> The backend engineering lifecycle for Claude Code: **specify → plan → execute → verify → integrate → learn**, started only by slash commands and held by gates.
+Run a backend change through **specify → plan → execute → verify → integrate → learn**. Project files hold the state. Qoder loads the skills, reviewer and hooks from one native plugin.
 
-[How it works (one page)](HOW-IT-WORKS.md) · [Changelog](CHANGELOG.md) (the version is in `plugins/aegisops-harness/.claude-plugin/plugin.json`) · MIT
+[Command map](HOW-IT-WORKS.md) · [Authoring guide](CONTRIBUTING.md#authoring-formats) · [Plugin manifest](plugins/aegisops-harness/.qoder-plugin/plugin.json) · [Changelog](CHANGELOG.md) · MIT
 
-A workflow starts when you run one of its commands. The skills are model-invocable (their one-line descriptions are in every session): `aidlc` invokes each stage with the Skill tool, the stage skills say they run only when you asked for that stage or `aidlc` runs it, and the two docs commands stay user-started. Every stage ends at an `aidlc` gate. The hooks are on in every session: the secret scan, the spec guard and the integrate gate with the approve guard.
+## Install
 
-**What enforces what.** Prompts advise. Hooks and local gates are a guard rail for the default path: they read files the session itself can write. Enforcement is `aidlc ci` as a required status check on a protected branch: it re-runs the pinned suite on the pull request head and trusts no stored log. See [Enforce it in CI](#-enforce-it-in-ci).
+Use [Qoder CLI](https://docs.qoder.com/cli/installation) with plugin support, Git and Python 3.9+. These examples use the `qodercli` executable from `@qoder-ai/qodercli` 1.2.1. Use `qoder` on installations where `qoder plugins --help` opens the CLI plugin manager. Review the [hook commands](plugins/aegisops-harness/hooks/hooks.json) before installation.
 
----
+### Install from this branch
 
-## 🚀 Install
+From a directory outside your target project, clone the Qoder branch and register the local [marketplace](.qoder-plugin/marketplace.json).
 
-### From the marketplace (recommended)
+```sh
+git clone --branch feat/qoder-native --single-branch https://github.com/TeaSui/aegisops-harness.git aegisops-qoder
+cd aegisops-qoder
+qodercli plugins validate "$PWD/plugins/aegisops-harness"
+qodercli plugins marketplace add "$PWD"
+qodercli plugins install aegisops-harness@aegisops-harness
+qodercli plugins list --json
+qodercli skills list
+qodercli agents list
+```
+
+Look for `aegisops-harness:aidlc` and `aegisops-harness:code-reviewer`. Note the enabled plugin's `installPath` in the JSON output. Restart the CLI or use `/plugins reload` after installation.
+
+For a single development session, skip the marketplace installation and run `qodercli --plugin-dir /absolute/path/to/aegisops-qoder/plugins/aegisops-harness` from the target repository. Avoid loading both copies.
+
+### Set up each project
+
+Run these commands at the root of the repository you want to work on. Replace the example path with `installPath` or the absolute plugin directory for a development session.
+
+```sh
+export QODER_PLUGIN_ROOT="/absolute/path/to/plugins/aegisops-harness"
+python3 "$QODER_PLUGIN_ROOT/scripts/aidlc.py" rules init
+python3 "$QODER_PLUGIN_ROOT/scripts/aidlc.py" status
+qodercli
+```
+
+In Qoder, run `/aegisops-harness:aidlc` with no argument. An empty project has no specs yet. To begin a feature, enter `/aegisops-harness:aidlc Add CSV export for completed orders`. The [SessionStart hook](plugins/aegisops-harness/hooks/session-start.py) supplies absolute paths to the model. Qoder sets `QODER_PLUGIN_ROOT` and `QODER_PLUGIN_DATA` for plugin hooks. If that context is unavailable, verify the installed path before invoking any bundled script.
+
+Qoder reads [project memory](https://docs.qoder.com/cli/memory) from `AGENTS.md` and `.qoder/rules/`. Commit the project rules. Initializing rules preserves existing files and leaves `AGENTS.md` alone. After an update, `rules sync` refreshes only plugin-owned `aegisops-*.md` copies. Keep team conventions and incidents in their own files.
+
+### Approve one document at a time
+
+Submit a standalone command after reading the document. For example, to approve the spec and later its plan, send the following commands **in separate turns**, each at its own stop.
 
 ```text
-/plugin marketplace add TeaSui/aegisops-harness
-/plugin install aegisops-harness@AegisOps-Harness
+/aegisops-harness:approve csv-export
+/aegisops-harness:approve csv-export --plan
 ```
 
-### From a local clone (development)
+The [prompt hook](plugins/aegisops-harness/hooks/approval.py) records one attempt for five minutes, scoped to the session, Git worktree, `git config user.name`, slug and document. Another prompt in that session clears the intent. The [tool hook](plugins/aegisops-harness/hooks/integrate-gate.py) consumes it before checking the exact command. A conversational answer or delegated request cannot grant approval in Qoder.
 
-```bash
-claude --plugin-dir /path/to/aegisops-harness
-```
+If your client does not deliver the literal slash command to `UserPromptSubmit`, the agent must stop. The person who reviewed the document can use their own terminal to run `python3 "$QODER_PLUGIN_ROOT/scripts/aidlc.py" approve csv-export` (add `--plan` only for a plan), then resume with `/aegisops-harness:aidlc csv-export`. Check hook trust and status in Qoder. Local hooks cover matching events only. Keep CI and independent human review required on protected branches.
 
-### Updating
+### Update or remove
 
-Releases are driven by `version` in `plugins/aegisops-harness/.claude-plugin/plugin.json`; pushing commits without bumping it does not reach installed users. Third-party marketplaces do not auto-update by default:
+Update the local checkout, run `qodercli plugins marketplace update aegisops-harness` and `qodercli plugins update aegisops-harness@aegisops-harness`, then verify the installed version and path. Local edits at an unchanged version are best tested with `--plugin-dir`. To remove the installation, run `qodercli plugins uninstall aegisops-harness@aegisops-harness` and `qodercli plugins marketplace remove aegisops-harness`. Project rules and specs remain in the target repository.
 
-```text
-/plugin marketplace update AegisOps-Harness
-/reload-plugins
-```
+Official references include [plugins](https://docs.qoder.com/cli/plugins), [the manifest](https://docs.qoder.com/cli/plugins-reference), [skills](https://docs.qoder.com/cli/Skills), [subagents](https://docs.qoder.com/cli/subagent) and [hook events](https://docs.qoder.com/cli/hooks-reference).
 
 ### Requirements
 
@@ -41,13 +68,13 @@ Releases are driven by `version` in `plugins/aegisops-harness/.claude-plugin/plu
 | `python3` | All hooks and `scripts/` |
 | [`gitleaks`](https://github.com/gitleaks/gitleaks) | Secret gate on `git commit` / `git push` (fails closed when missing) |
 | `gh` (GitHub) or Bitbucket Cloud credentials | Opening, checking and merging PRs (`scripts/pr.py`), the integrate gate |
-| `.claude/rules/` in the target repository | The project's rules, in Claude Code's own folder (`aidlc rules init` writes `conventions.md`, `incidents.md`, `do-not-review.md` and a copy of each plugin rule as `aegisops-<name>.md`; never overwrites; `aidlc rules sync` refreshes the copies). Claude Code loads them into every session; `spec`, `plan`, `build` and the reviewer hold the work to them. Write each rule as a lesson (what, why, what instead). `CLAUDE.md` is Claude Code's own `/init`. |
+| `.qoder/rules/` | Project conventions and plugin rules installed with `aidlc rules init` |
 | `.aidlc.json` in the target repository | Pins the verify command the gates trust (`aidlc config init`, `--stack java|node|go|rust|php|python` for a starting point, with `--lint`, `--secrets` and `--mutation` naming the guardrails the command runs); without it `aidlc verify` stops |
 | `ruby` (optional) | Full YAML parsing in `tools/check-setup.py` (when PyYAML is absent) |
 
 ### Bitbucket Cloud
 
-`scripts/pr.py` picks Bitbucket when `origin` is on `bitbucket.org` (SSH or HTTPS). Pushing uses your git credentials, as today. The API calls (create, checks, merge) read these from the environment, for example in `~/.claude/settings.json` under `env` or your shell profile:
+`scripts/pr.py` chooses Bitbucket for a `bitbucket.org` origin. Git handles the push. Provide API access for PR operations through your shell or a secret manager.
 
 | Variable | Value |
 |---|---|
@@ -88,7 +115,9 @@ The six stages are the book's loop (ch. 6), one skill each, and a spec's status 
 
 Verify is the book's two layers (ch. 8), kept in one stage because both must pass before integration begins; a failure goes back to Execute. The book's human review belongs to Integrate: a person reads the diff with the spec, and what they reject goes back to Specify or Plan.
 
-The spec is the book's one-to-three-page shape (Goal, Context, Constraints, Acceptance Criteria, Non-Goals); the plan is `plan.md` (approach, trade-offs, files affected, sequencing) plus `tasks.md` (one task per agent session). Two approvals (`approved_by` for the spec, `plan_approved_by` for the plan), each delegable by a request that hands the decisions over; merge and deploy always need your words. Verify is the book's two layers (ch. 8): the pinned full suite, then one reviewer (`aegisops-harness:code-reviewer`) walking a pass/fail/n.a. checklist in a fresh context, at most two rounds; you filter its findings before fixing. `advance ... verified` re-runs the suite itself (nothing stored about a past run is trusted), checks `review.md` and ticks the spec's `Verify: test` criteria it proved. It runs on `sonnet`: when you write the code with Sonnet too, change `model:` in `plugins/aegisops-harness/agents/code-reviewer.md` (the book's rule of thumb: review on a different model than the one that wrote the code). `pr.py create` warns over 2000 changed lines unless the PR body has a `Size:` line. Integrate ends with the PR green and a GO in `integrate.md`; after the merge, Learn answers five questions in `learn.md`, amends the spec and writes the lesson to a rule; every escaped defect becomes a regression test. State is plain files in `docs/specs/<feature>/` (README, spec.md, plan.md, tasks.md, review.md, integrate.md, learn.md), so a fresh session resumes from them. Stop-and-ask: three failed attempts at one cause, data deletion or a migration, code that contradicts the spec, and migrations, auth, payments, infra, CI files or destructive SQL.
+`spec.md` records intent and acceptance criteria. `plan.md` and `tasks.md` document the approach and the test for each task. `aidlc advance <slug> verified` reruns the pinned suite, checks `review.md` and ticks the test criteria it proved. The Qoder reviewer runs in a fresh context and inherits the session model. Its instructions limit Bash to read-only inspection. Enforce permissions separately. A human authorizes merge and deployment.
+
+For changes over 2,000 lines, include a `Size:` line in the PR body explaining the scope. Stop for three failed attempts at the same cause, data deletion or migration, a conflict with the spec, or a change to a protected path.
 
 ## 🔒 Enforce it in CI
 
@@ -120,13 +149,13 @@ Trust model: prompts advise, and hooks guard the default path (a session that fo
 
 ## 📏 Rules, skills, hooks, agents: what goes where
 
-Claude Code has no `rules/` component for a plugin (only a project's own `.claude/rules/`, which it loads into every session by itself). So the plugin's rules are files in `plugins/aegisops-harness/rules/`, and `aidlc rules init` copies them into the project's `.claude/rules/` as `aegisops-<name>.md`; `aidlc rules sync` refreshes the copies after a plugin update, and `aidlc init` warns when they are missing or stale. Each piece of the plugin lives where its job is:
+The plugin stores rule sources under `rules/`. Installation into each project is described in [project setup](#set-up-each-project).
 
 | Kind | Holds | Here |
 |---|---|---|
 | `rules/` | What is always true, in any stage; short, each rule with its why and what to do instead (4 KB budget) | authority, evidence, execution, spec-integrity, stop-and-ask |
 | `skills/` | A procedure with steps, one stage or task; user-started ones (`disable-model-invocation`) are the former commands | the six stages, `aidlc`, `approve`, `fix`, `test-driven-development`, `generate-service-docs`, `upgrade-service-docs` |
-| `hooks/` | What a script can refuse deterministically | secrets, spec guard, integrate and approve guard |
+| `hooks/` | What a script can refuse deterministically | session paths, approvals, secrets, spec and config edits, merges |
 | `agents/` | A role that needs its own context | `aegisops-harness:code-reviewer` (review and readiness) |
 | `references/` | Data read on demand | documentation layout, security checklist |
 | `scripts/` | Code the skills run | `aidlc`, `pr.py`, ... |
@@ -137,7 +166,7 @@ A rule a hook can enforce is a hook (the spec guard); a rule only judgement can 
 
 | Agent | Used in | Model |
 |---|---|---|
-| `aegisops-harness:code-reviewer` | review: the one reviewer, with a checklist (every `pass` names its evidence); plan, on delegated input: its readiness check | sonnet |
+| `aegisops-harness:code-reviewer` | review: the one reviewer, with a checklist (every `pass` names its evidence); plan, on delegated input: its readiness check | inherit |
 
 ## ✅ Validating changes
 
@@ -146,7 +175,8 @@ python3 tools/check-setup.py                                            # manife
 python3 -m unittest discover -s tests          # gitleaks on PATH runs the secret-gate tests too
 python3 plugins/aegisops-harness/scripts/aidlc.py ci --base origin/main # this repository's own lifecycle gate (.aidlc.json)
 python3 tools/map.py                                                    # regenerate HOW-IT-WORKS.md after changing skills, agents or hooks
-python3 evals/descriptions/run.py              # description lint, free
+python3 evals/descriptions/run.py              # description lint
+python3 evals/qoder_cli.py                     # optional installation test with Qoder CLI on PATH
 ```
 
 CI runs the unit tests, `check-setup.py` and the description lint on Python 3.9 and 3.12, and on pull requests the lifecycle gate.

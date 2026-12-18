@@ -427,7 +427,7 @@ def _move_back(spec, current, target, reason, payload):
 
 def cmd_approve(args):
     """Record who approved the spec (or, with --plan, the plan) in the README. A person's act: hooks/integrate-gate.py
-    refuses it to the model unless the user typed it or the request delegated the decisions."""
+    requires a matching single-use intent when the agent requests it through Qoder."""
     spec = spec_arg(args)
     name = 'plan.md' if args.plan else 'spec.md'
     if not (spec.dir / name).is_file():
@@ -710,16 +710,16 @@ def cmd_init(args):
     return 0, {'path': rel, 'files': written}, lines
 
 
-RULES_DIR = '.claude/rules'  # Claude Code loads every *.md here into each session; the stage skills and the reviewer read it too
+RULES_DIR = '.qoder/rules'  # Qoder CLI loads unscoped rules here on startup
 RULE_SKELETONS = {
     'conventions.md': '''# Conventions
 
-<!-- One rule = one small lesson, not a ban: what to do, why, and what to do instead. A flat "do not X" is often
-     ignored; the reason and the alternative are what the model can apply to a case you did not list.
-     Example:
-     - Money is `BigDecimal` with an explicit scale. Why: a `double` rounded a refund by one cent in 2024.
-       Instead of `double`, use `Money.of(amount, currency)`.
-     Add `paths:` frontmatter (a list of globs) to load a rule only for those files. -->
+<!-- Give each rule an action, why it matters and how to apply it.
+- **Give money an explicit scale.**
+  - Why — Floating-point rounding can change a refund by one cent.
+  - How — Use `Money.of(amount, currency)` instead of `double`.
+
+For Qoder CLI, use `paths:` frontmatter to scope a rule to matching files. -->
 ''',
     'incidents.md': '''# Past incidents
 
@@ -740,13 +740,13 @@ RULE_PREFIX = 'aegisops-'  # the copies carry it, so `rules sync` never touches 
 
 def _plugin_version():
     try:
-        return json.loads((HERE.parent / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8')).get('version', '?')
+        return json.loads((HERE.parent / '.qoder-plugin' / 'plugin.json').read_text(encoding='utf-8')).get('version', '?')
     except (OSError, ValueError):
         return '?'
 
 
 def _plugin_rule_copies():
-    """{file name in .claude/rules/: text}: each rule of the plugin, with a line saying where it comes from."""
+    """{file name in .qoder/rules/: text}: each rule of the plugin, with a line saying where it comes from."""
     copies = {}
     for path in sorted(PLUGIN_RULES.glob('*.md')):
         title, _, body = path.read_text(encoding='utf-8').partition('\n')
@@ -770,7 +770,7 @@ def stale_plugin_rules(root):
 
 
 def cmd_rules(args):
-    """`rules init`: the skeleton of the project's own rules plus a copy of each plugin rule, in .claude/rules/ (Claude Code's
+    """`rules init`: the skeleton of the project's own rules plus a copy of each plugin rule, in .qoder/rules/ (Qoder CLI's
     own folder, loaded into every session); never overwrites a file that exists. `rules sync`: refresh the plugin's copies
     (the `aegisops-` files) to the plugin's current text; the team's own files are not touched."""
     root = repo_arg(args)
@@ -801,7 +801,7 @@ def cmd_rules(args):
     lines = [f'OK wrote {RULES_DIR}/: {", ".join(written)}' if written else f'OK {RULES_DIR}/ has every file: nothing written']
     if updated:
         lines.append(f'OK refreshed from the plugin: {", ".join(updated)}')
-    lines.append('Commit the folder. Claude Code loads it into every session; `specify`, `plan`, `execute` and the reviewer '
+    lines.append('Commit the folder. Qoder CLI loads it into every session; `specify`, `plan`, `execute` and the reviewer '
                  'hold the work to it. Your own rules go in `conventions.md` and `incidents.md`; `aidlc rules sync` refreshes '
                  f'the `{RULE_PREFIX}` files after a plugin update.')
     return 0, {'path': RULES_DIR, 'files': written, 'updated': updated}, lines
