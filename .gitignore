@@ -17,11 +17,12 @@ Thumbs.db
 
 # Test / Scratch files
 .test_probe
-# Claude Code worktrees: `claude --worktree` and EnterWorktree put them here, one folder per branch
-/.claude/worktrees/
+# Local Qoder worktrees and per-machine settings
+/.qoder/worktrees/
+/.qoder/settings.local.json
 
 # JUnit report of the pinned verify command (.aidlc.json): a report in a tracked path would change the code fingerprint
 /reports/
 
-# Skills synced in by the Claude app; not part of this plugin
+# Local skill mirrors are outside the package
 plugins/aegisops-harness/skills/synced/

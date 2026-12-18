@@ -6,8 +6,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 class WorktreeIgnoreTest(unittest.TestCase):
-    def test_the_repository_ignores_claude_worktrees(self):
-        self.assertIn('/.claude/worktrees/', (ROOT / '.gitignore').read_text().splitlines())
+    def test_the_repository_ignores_qoder_worktrees(self):
+        self.assertIn('/.qoder/worktrees/', (ROOT / '.gitignore').read_text().splitlines())
 
 
 if __name__ == '__main__':

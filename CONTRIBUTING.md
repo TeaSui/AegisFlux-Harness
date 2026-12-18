@@ -2,6 +2,95 @@
 
 Maintainer guide for editing this plugin's instruction artifacts. It is not loaded into agent sessions.
 
+## Authoring formats
+
+Keep workflow steps in [Qoder skills](https://docs.qoder.com/cli/Skills), automatic checks in [hooks](https://docs.qoder.com/cli/hooks-reference), and persistent conventions in [project rules](https://docs.qoder.com/cli/memory). These outlines are repository conventions.
+
+| Component | Write it here | What the reader needs |
+|---|---|---|
+| Skill | [skills/execute/SKILL.md](plugins/aegisops-harness/skills/execute/SKILL.md) | Trigger, inputs, procedure, stop conditions and evidence |
+| Slash command | [skills/generate-service-docs/SKILL.md](plugins/aegisops-harness/skills/generate-service-docs/SKILL.md) | The same skill format, plus argument syntax and invocation policy |
+| Hook | [hooks/security-gate.py](plugins/aegisops-harness/hooks/security-gate.py) | Event, input, allow or block decision, errors and blind spots |
+| Rule | [rules/evidence.md](plugins/aegisops-harness/rules/evidence.md) | A short action, rationale and concrete application |
+| Subagent | [agents/code-reviewer.md](plugins/aegisops-harness/agents/code-reviewer.md) | Tool boundary, independent task and exact return format |
+| Knowledge base | [references/tdd-edge-cases.md](plugins/aegisops-harness/references/tdd-edge-cases.md) | When to consult it, the authoritative guidance and how to check the result |
+
+### Skills and slash commands
+
+Create `skills/<name>/SKILL.md` in the plugin. The directory name is the command name. Keep the description to one line with a distinctive trigger. Write each public command’s argument hint as a nonblank, quoted string on one line. Use this outline, with one title and the four sections in order. Put optional details under `###` headings. Keep parseable examples in fenced blocks under `### Format` in Output.
+
+```markdown
+---
+name: <name>
+description: "<When to use it and what it produces>"
+argument-hint: "<required> [optional]"
+---
+
+# <Task>
+
+## Inputs
+
+Identify the arguments, their defaults, required state and sources to read.
+
+## Steps
+
+1. Resolve the target and check prerequisites.
+2. Perform the work and run the check that proves it.
+
+## Stop conditions
+
+Name blockers, the decision owner and how to resume.
+
+## Output
+
+Name the artifacts, evidence, unresolved risks and next action.
+```
+
+- A public skill becomes `/aegisops-harness:<name>` in Qoder CLI. Use `disable-model-invocation: true` for approval and user-started documentation commands. For an internal helper, use `user-invocable: false` and omit the argument hint.
+- Keep one skill tree. Register the situation in `tools/map.py`. The map reads argument hints from frontmatter. Refer to the install directory as `${QODER_PLUGIN_ROOT}` and resolve it from the session context for shell commands.
+
+### Subagents and references
+
+A subagent uses the workflow outline with `## Permissions` before Inputs. Set `name`, `description`, `tools`, and `model: inherit` in frontmatter. List only necessary tools. Define what the reviewer can read or change, how missing evidence affects its verdict and the exact report the caller accepts.
+
+A knowledge article starts with one title, followed by `## Use when`, `## Guidance` and `## Verification`. Name the decision that needs the article, keep the detailed procedure or schema here and end with a concrete check. Link the article from its consumer as described under [Reachability](#reachability).
+
+### Rules and hooks
+
+Rules are loaded every session. Use a title and a blank line between lessons. Keep the action, Why and How on separate lines.
+
+```markdown
+# <Scope>
+
+- **<Action>.**
+  - Why — <Failure or risk this prevents>.
+  - How — <Concrete action or safe alternative>.
+```
+
+For hooks, put the following fields in the Python module docstring. Register each entry point in the host's hook manifest with its event, applicable matcher, plugin-relative command and timeout. Shared helpers describe their callers. Test allowed, denied and malformed inputs. Keep expensive suite runs in verification.
+
+```python
+"""Event: <Host event or calling gate>.
+Inputs: <Fields and durable state read>.
+Decision: <Allowed and blocked cases, exit codes and side effects>.
+Failure: <Behavior when input or a dependency is unavailable>.
+Limits: <Unobserved actions and the independent control that covers them>.
+"""
+```
+
+### Verify a change
+
+Run from the repository root. Review the generated diff before committing. Test one normal invocation and one stop condition in a temporary Qoder project when available.
+
+```sh
+python3 tools/map.py
+python3 tools/check-setup.py
+python3 evals/descriptions/run.py
+python3 evals/qoder_cli.py  # requires Qoder CLI
+python3 -m unittest discover -s tests
+```
+
+
 ## Single Source of Truth (No Harmful Duplication)
 
 **Scope:** Authoring or editing any instruction / reference artifact — skills, `docs/`, rule files, READMEs, ADRs, agent definitions. Governs when you may restate content that already lives in another file.
@@ -34,11 +123,11 @@ Rare. If you must restate, add a provenance marker so drift is detectable: `sync
 
 ## Reachability
 
-`references/` is never auto-loaded. Every file in them must be named from a skill or command, an agent, or a hook message (as `${CLAUDE_PLUGIN_ROOT}/…` in agents, commands and `SKILL.md`; plugin-root-relative inside `references/`). Prefer one hop; a `rules/` stub that only points to a reference is a smell. `python3 tools/check-setup.py` verifies that every `aegisops-harness:<name>` and bundled path resolves.
+`references/` is never auto-loaded. Every file in them must be named from a skill or command, an agent, or a hook message (as `${QODER_PLUGIN_ROOT}/…` in agents, commands and `SKILL.md`; plugin-root-relative inside `references/`). Prefer one hop; a `rules/` stub that only points to a reference is a smell. `python3 tools/check-setup.py` verifies that every `aegisops-harness:<name>` and bundled path resolves.
 
 ## This repository runs its own lifecycle
 
-A change to the engine, a hook, a stage skill or the evals goes through the plugin itself, loaded from the checkout (`claude --plugin-dir plugins/aegisops-harness`): `/aegisops-harness:aidlc <request>`, with the spec in `docs/specs/<slug>/`. `.aidlc.json` pins the verify command (`tests/junit_runner.py`, which writes the JUnit report the gates read), and CI runs `aidlc ci` on every pull request (`lifecycle gate`).
+A change to the engine, a hook, a stage skill or the evals goes through the plugin itself, loaded from the checkout (`qodercli --plugin-dir plugins/aegisops-harness`): `/aegisops-harness:aidlc <request>`, with the spec in `docs/specs/<slug>/`. `.aidlc.json` pins the verify command (`tests/junit_runner.py`, which writes the JUnit report the gates read), and CI runs `aidlc ci` on every pull request (`lifecycle gate`).
 
 - **Tests name the criterion they prove** (`test_rfd_1_…`): the gate needs a passing test per acceptance criterion in the pinned run. A gap found by a proof, an eval run or a review becomes a failing test first.
 - **A new gate says what it cannot stop.** A check that reads files the session can write is a guard rail; write that in its docstring and keep the README's trust model (Enforce it in CI) true.

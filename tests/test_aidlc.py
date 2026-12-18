@@ -294,7 +294,9 @@ class DocContractTest(Base):
     def test_learn_amends_spec_and_plan_through_approval(self):
         learn = (PLUGIN / 'skills' / 'learn' / 'SKILL.md').read_text()
         self.assertIn('amends `spec.md` or `plan.md`', learn)
-        self.assertIn('as amended?', learn)
+        self.assertIn('`/aegisops-harness:approve <slug>`', learn)
+        self.assertIn('`/aegisops-harness:approve <slug> --plan`', learn)
+        self.assertIn('without advancing', learn)
 
     def test_the_two_stops_ask_with_recommended_options_and_nothing_else(self):
         root = PLUGIN
@@ -304,14 +306,14 @@ class DocContractTest(Base):
         self.assertNotIn('99%', aidlc)  # the rounds and the checklist live in the stage skills only
         for stage in ('specify', 'plan'):  # run alone, each stage asks in rounds until 99% sure, with its own checklist
             text = (root / 'skills' / stage / 'SKILL.md').read_text()
-            for needle in ('AskUserQuestion', '99% sure', 'Confidence', 'alone or inside'):
+            for needle in ('up to 4 questions', '99% sure', 'Confidence', 'alone or inside'):
                 self.assertIn(needle, text, stage)
         self.assertNotIn('ask the user to type', (root / 'skills' / 'specify' / 'SKILL.md').read_text())
 
     def test_the_run_is_visible_tasks_and_foreground_commands(self):
         root = PLUGIN
-        for stage, needles in (('aidlc', ('TaskCreate', 'TaskUpdate', 'foreground')), ('execute', ('TaskCreate', 'foreground', 'git add -f docs/specs/<slug>')),
-                               ('verify', ('foreground', 'Monitor'))):
+        for stage, needles in (('aidlc', ('visible task', 'completed', 'foreground')), ('execute', ('visible task', 'foreground', 'git add -f docs/specs/<slug>')),
+                               ('verify', ('foreground', 'polling'))):
             text = (root / 'skills' / stage / 'SKILL.md').read_text()
             for needle in needles:
                 self.assertIn(needle, text, stage)

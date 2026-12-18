@@ -1,26 +1,11 @@
 #!/usr/bin/env python3
-"""PreToolUse gate: a PR merge waits until the branch's spec has passed the `integrated` gate.
-
-A merge is read from the command (hooks/invocations.py): `gh pr merge`, `gh api -X PUT …/pulls/N/merge`,
-`scripts/pr.py merge`, a curl call to GitHub's or Bitbucket's merge endpoint; and from the tool: a GitHub MCP
-`merge_pull_request` or `enable_pr_auto_merge` (hooks.json routes them here), which is how a cloud session merges.
-A direct push to the default branch is not a PR merge and is not seen: that is branch protection's job.
-
-A full-workflow change is bound to its branch by `aidlc advance <spec> executing` (README `branch:`). The gate:
-- evaluates the spec as it is on the branch being merged: the current checkout when that branch is checked out,
-  otherwise a temporary detached worktree of the PR head (or the branch);
-- re-checks specs already at `integrated` (code may have changed since);
-- refuses a PR whose head is not the commit checked locally, and a PR named through a variable;
-- a PR number that cannot be resolved to its branch (no gh, as in a cloud session) is judged by the checked-out branch.
-Branches with no bound spec (fast path, chores) are not gated. Blocks only on real findings; an infrastructure error
-(gh unavailable, engine unreadable, branch not fetched) lets the merge through with a note. Off with
-AEGISOPS_HARNESS_INTEGRATE_GATE=off. Spec: `aidlc check <spec>`.
-
-Also the approve guard: `aidlc approve <spec> [--plan]` records a person's approval, so it passes only when the user's
-latest AegisOps-Harness command in the session transcript is `/aegisops-harness:approve` for that spec (with `--plan`
-for a plan), or when the user answered "Approve spec|plan <slug> ..." with an "Approve ..." option (each answer once).
-`--delegated` passes only when the latest work command's text hands the decisions over. A guard rail for
-the default path, not a lock: `aidlc ci` behind branch protection enforces. Off with AEGISOPS_HARNESS_APPROVE_GUARD=off.
+"""Event: Qoder PreToolUse for Bash, Skill and GitHub MCP merges.
+Inputs: Inspect the command, session, working directory, approval intent and branch-bound specs.
+Decision: Exit 2 for an invalid approval, a failed integration gate or a PR head mismatch.
+    Check the current branch or its detached worktree. Unbound branches have no lifecycle gate.
+Failure: Approval errors block. A merge lookup failure can fall back to the checkout or warn and continue.
+Limits: Direct pushes and tools that omit the event require protected branches and independent CI.
+    AEGISOPS_HARNESS_APPROVE_GUARD and AEGISOPS_HARNESS_INTEGRATE_GATE can disable the local checks.
 """
 import importlib.util
 import json
@@ -41,93 +26,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 PLUGIN_ROOT = HERE.parent
 
 # -- approve guard -----------------------------------------------------------------------------------------------
-COMMAND = re.compile(r'<command-name>/?aegisops-harness:([\w-]+)</command-name>')
-ARGS = re.compile(r'<command-args>(.*?)</command-args>', re.S)
-WORK = ('aidlc', 'specify', 'plan', 'execute', 'verify', 'integrate', 'learn', 'fix')
-DELEGATED = re.compile(r"\b(?:do not|don't|dont|never) ask\b|\bnot available for questions\b|\bwithout asking\b"
-                       r"|\bno questions\b|\bend[ -]to[ -]end\b", re.I | re.M)
-VALUE_OPTIONS = ('--by', '--repo')
 SUBCOMMANDS = ('status', 'check', 'advance', 'next', 'verify', 'ci', 'config', 'approve', 'init')
-
-
-def typed_commands(transcript):
-    """[(name, args)] of the AegisOps-Harness commands the user typed in this session, oldest first."""
-    found = []
-    try:
-        lines = pathlib.Path(transcript).read_text(errors='replace').splitlines()
-    except (OSError, TypeError, ValueError):
-        return found
-    for line in lines:
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(entry, dict) or entry.get('type') != 'user':
-            continue
-        content = (entry.get('message') or {}).get('content')
-        text = content if isinstance(content, str) else '\n'.join(
-            str(p.get('text', '')) for p in content or [] if isinstance(p, dict))
-        match = COMMAND.search(text)
-        if match:
-            args = ARGS.search(text)
-            found.append((match.group(1), args.group(1) if args else ''))
-    return found
-
-
-ANSWER = re.compile(r'"Approve (spec|plan) ([\w./-]+)[^"]*"\s*=\s*"Approve\b')
-
-
-def _text(body):
-    return body if isinstance(body, str) else '\n'.join(str(p.get('text', '')) for p in body or [] if isinstance(p, dict))
-
-
-def answered_approval(transcript, slug, plan, session):
-    """True once for each answer in which the user chose "Approve ..." to the question "Approve spec|plan <slug> ...".
-    Only the result of an AskUserQuestion call counts (the text of any other tool result, a file or a web page is not the
-    user), the slug must match exactly, and an answer is spent when used (state per session; unwritable state refuses)."""
-    kind = 'plan' if plan else 'spec'
-    try:
-        lines = pathlib.Path(transcript).read_text(errors='replace').splitlines()
-    except (OSError, TypeError, ValueError):
-        return False
-    entries = []
-    for line in lines:
-        try:
-            entries.append(json.loads(line))
-        except ValueError:
-            entries.append(None)
-    asked = set()  # ids of the AskUserQuestion calls the model made
-    for entry in entries:
-        content = (entry.get('message') or {}).get('content') if isinstance(entry, dict) and entry.get('type') == 'assistant' else None
-        for part in content if isinstance(content, list) else []:
-            if isinstance(part, dict) and part.get('type') == 'tool_use' and part.get('name') == 'AskUserQuestion':
-                asked.add(part.get('id'))
-    latest = -1
-    for number, entry in enumerate(entries):
-        content = (entry.get('message') or {}).get('content') if isinstance(entry, dict) and entry.get('type') == 'user' else None
-        for part in content if isinstance(content, list) else []:
-            if not isinstance(part, dict) or part.get('type') != 'tool_result' or part.get('tool_use_id') not in asked:
-                continue
-            for match in ANSWER.finditer(_text(part.get('content'))):
-                if match.group(1) == kind and pathlib.PurePosixPath(match.group(2).rstrip('/')).name == slug:
-                    latest = number
-    if latest < 0:
-        return False
-    state = pathlib.Path.home() / '.claude' / 'state' / 'aegisops-harness' / 'approve' / (re.sub(r'\W', '_', session or 'none') + '.json')
-    try:
-        spent = json.loads(state.read_text())
-    except (OSError, ValueError):
-        spent = {}
-    if latest <= spent.get(f'{slug}:{kind}', -1):
-        return False
-    try:
-        state.parent.mkdir(parents=True, exist_ok=True)
-        temp = state.with_suffix('.tmp')
-        temp.write_text(json.dumps({**spent, f'{slug}:{kind}': latest}))
-        os.replace(temp, state)
-    except OSError:
-        return False  # an approval that cannot be marked spent is not granted
-    return True
 
 
 def approve_calls(command):
@@ -138,6 +37,8 @@ def approve_calls(command):
         spec.loader.exec_module(inv)
         commands = inv.simple_commands(command.replace('\\\n', ' '))
     except Exception:
+        if 'aidlc.py' in command and 'approve' in command:
+            raise
         commands = []
     calls = []
     for tokens in commands:
@@ -150,40 +51,6 @@ def approve_calls(command):
             if at is not None and rest[at] == 'approve':
                 calls.append(rest[at + 1:])
     return calls
-
-
-def approve_refusal(arguments, transcript, session=''):
-    """Why this `aidlc approve` may not run in the session, or None when it may."""
-    skip, slug = False, ''
-    for word in arguments:
-        if skip:
-            skip = False
-        elif word in VALUE_OPTIONS:
-            skip = True
-        elif not word.startswith('-'):
-            slug = pathlib.PurePosixPath(word.rstrip('/')).name
-            break
-    ask = (f'ask the user "Approve {"plan" if "--plan" in arguments else "spec"} {slug or "<slug>"} as written?" '
-           f'(AskUserQuestion, option "Approve ...") or to type /aegisops-harness:approve {slug or "<slug>"}' + (' --plan' if '--plan' in arguments else ''))
-    commands = typed_commands(transcript or '')
-    if '--delegated' in arguments:
-        work = [args for name, args in commands if name in WORK]
-        if not work:
-            return ('approve-guard: `--delegated` records that the request handed the decisions over, and this session '
-                    f'shows no work command to read that from. Present the spec and {ask}.')
-        if not DELEGATED.search(work[-1]):
-            return ('approve-guard: `--delegated` records that the request handed the decisions over, and the request '
-                    f'that started this work did not hand the decisions over. Present it and {ask}.')
-        return None
-    latest = commands[-1] if commands else None
-    if latest and latest[0] == 'approve' and slug and slug in re.split(r'[\s/]+', latest[1].strip()) \
-            and ('--plan' in arguments) == ('--plan' in latest[1].split()):
-        return None
-    if slug and answered_approval(transcript, slug, '--plan' in arguments, session):
-        return None
-    return (f'approve-guard: an approval is the user\'s act. Present the {"plan" if "--plan" in arguments else "spec"}, '
-            f'then {ask} (typed by them it lets this through; they can also run `aidlc approve` in their own terminal). '
-            'If the request delegated every decision, record that instead with `--delegated`.')
 
 
 def run(args, cwd, timeout=20):
@@ -324,15 +191,18 @@ def main():
     if payload.get('tool_name') == 'Skill':
         name = str((payload.get('tool_input') or {}).get('skill', '')).strip().lower()
         if name.split(':')[-1] == 'approve' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
-            return deny(['approve-guard: a person\'s sign-off is typed or answered by the user, never invoked by the model. '
-                         'Ask the user to answer "Approve spec|plan <slug> as written?" or to type '
-                         '/aegisops-harness:approve <slug> [--plan].'])
+            return deny(['approve-guard: the user must type /aegisops-harness:approve <slug> [--plan].'])
         return 0
     if payload.get('tool_name') == 'Bash' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
-        for arguments in approve_calls(str((payload.get('tool_input') or {}).get('command', ''))):
-            refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
-            if refusal:
-                return deny([refusal])
+        try:
+            calls = approve_calls(str((payload.get('tool_input') or {}).get('command', '')))
+            if calls:
+                import approval
+                code, reason = approval.consume(payload, os.environ.get('QODER_PLUGIN_DATA'), calls)
+                if code:
+                    return deny([reason])
+        except Exception:
+            return deny(['approve-guard: could not validate the Qoder approval command'])
     if os.environ.get('AEGISOPS_HARNESS_INTEGRATE_GATE', '').lower() == 'off':
         return 0
     merging, target = merge_of(payload)

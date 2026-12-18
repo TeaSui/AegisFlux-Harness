@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Structural checks for the AegisOps-Harness plugin: manifests, frontmatter, bundled path
-references and the SessionStart hook. No model, network or plugin-runtime calls.
+references and native Qoder hooks. No model, network or plugin-runtime calls.
 When --project (default: the current directory) is a git repository other than the
 plugin, also warns about repository setup that hides instructions or docs from
 worktrees and agents. Those warnings never change the status."""
 import argparse
+import ast
 import json
 import os
 from pathlib import Path
@@ -13,19 +14,18 @@ import shutil
 import subprocess
 import sys
 
-MODELS = {'haiku', 'sonnet', 'opus', 'fable', 'inherit'}
-EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}
+MODELS = {'inherit'}
 BUNDLED_DIRS = ('rules', 'references', 'skills', 'templates', 'scripts', 'hooks', 'commands', 'agents')
 # Prose that the plugin authors and loads; vendored/synced skill docs are excluded.
 SCANNED = ('agents', 'commands', 'rules', 'references', 'skills', 'hooks', 'scripts')
 EXCLUDED = ('skills/synced/',)
-# ~/.claude paths that legitimately belong to the user's install, not the plugin.
-USER_PATHS = ('settings.json', 'CLAUDE.md', 'state/', 'projects/', 'agent-memory/')
-BUNDLED_REF = re.compile(r'(?<![\w./~-])(\$\{CLAUDE_PLUGIN_ROOT\}/)?((?:%s)/[A-Za-z0-9_./-]+\.(?:md|py|sh|json|mjs))'
+# ~/.qoder paths that legitimately belong to the user's install, not the plugin.
+USER_PATHS = ('settings.json', 'AGENTS.md', 'state/', 'projects/', 'agent-memory/')
+BUNDLED_REF = re.compile(r'(?<![\w./~-])(\$\{QODER_PLUGIN_ROOT\}/)?((?:%s)/[A-Za-z0-9_./-]+\.(?:md|py|sh|json|mjs))'
                          % '|'.join(BUNDLED_DIRS))
-USER_REF = re.compile(r'~/\.claude/([A-Za-z0-9_./-]+)')
+USER_REF = re.compile(r'~/\.qoder/([A-Za-z0-9_./-]+)')
 FRONTMATTER = re.compile(r'\A---\r?\n(.*?)\r?\n---', re.S)
-INSTRUCTION_FILES = ('CLAUDE.md', '.claude/CLAUDE.md')
+INSTRUCTION_FILES = ('AGENTS.md',)
 DOC_PROBES = ('docs/README.md', 'docs/specs/x/README.md', 'docs/plans/x.md')
 
 
@@ -48,11 +48,11 @@ def project_warnings(project):
         if blob.returncode == 0 and not blob.stdout.strip():
             warnings.append('%s is tracked but empty at HEAD; worktrees and fresh checkouts get no project '
                             'instructions. Commit its content.' % name)
-    rules = [p for p in (top / '.claude' / 'rules').rglob('*') if p.is_file()]
-    if rules and not git(['ls-files', '--', '.claude/rules'], top).stdout.strip():
+    rules = [p for p in (top / '.qoder' / 'rules').rglob('*') if p.is_file()]
+    if rules and not git(['ls-files', '--', '.qoder/rules'], top).stdout.strip():
         probe = rules[0].relative_to(top).as_posix()
         state = 'ignored' if git(['check-ignore', '-q', '--', probe], top).returncode == 0 else 'untracked'
-        warnings.append('.claude/rules/ is %s; its rules exist only in this checkout, not in worktrees or '
+        warnings.append('.qoder/rules/ is %s; its rules exist only in this checkout, not in worktrees or '
                         'clones. Track them, or cite their absolute paths in dispatch prompts.' % state)
     ignored = git(['check-ignore', '--', *DOC_PROBES], top).stdout.split()
     if ignored:
@@ -111,7 +111,7 @@ def repo_root(root):
     """The repository that holds this plugin folder (it carries the marketplace manifest), or None for an installed
     copy, where the README, changelog and evals do not exist."""
     top = root.parent.parent
-    return top if (top / '.claude-plugin' / 'marketplace.json').is_file() else None
+    return top if (top / '.qoder-plugin' / 'marketplace.json').is_file() else None
 
 
 def scanned_files(root):
@@ -161,6 +161,153 @@ puts JSON.generate(errors)
     return ['YAML diagnostics failed: exit %d' % result.returncode] if result.returncode else json.loads(result.stdout)
 
 
+WORKFLOW = ('Inputs', 'Steps', 'Stop conditions', 'Output')
+REFERENCE = ('Use when', 'Guidance', 'Verification')
+HOOK_FIELDS = ('Event', 'Inputs', 'Decision', 'Failure', 'Limits')
+
+
+def outline_errors(body, expected):
+    """Read top-level headings only. Spec and report examples have their own headings."""
+    headings, empty = [], []
+    titles = 0
+    fence = None
+    for line in body.splitlines():
+        if fence:
+            if re.fullmatch(r' {0,3}' + fence + fence[0] + r'*\s*', line):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening[1]
+            continue
+        heading = re.match(r' {0,3}(#{1,6})(?:[ \t]+|$)(.*)', line)
+        if heading and heading[1] == '#':
+            titles += 1
+            if headings or titles > 1 or not heading[2].strip():
+                yield 'use one title before the sections'
+        elif heading and heading[1] == '##':
+            headings.append(heading[2].strip())
+            empty.append(True)
+        elif headings and line.strip() and not heading:
+            empty[-1] = False
+    if fence:
+        yield 'unclosed example fence'
+    if not re.match(r'# \S', body):
+        yield 'start with a title'
+    if tuple(headings) != expected:
+        yield 'expected ' + ' → '.join(expected) + ', found ' + ' → '.join(headings)
+    for name, blank in zip(headings, empty):
+        if blank:
+            yield 'empty section ' + name
+
+
+def valid_hint(block):
+    """Use the single-line quoted scalar in the command template, even without a YAML parser."""
+    hints = re.findall(r'^argument-hint:[ \t]*(.*)$', block, re.M)
+    if len(hints) != 1:
+        return False
+    raw = hints[0].strip()
+    if re.fullmatch(r"'(?:[^']|'')*'", raw):
+        return bool(raw[1:-1].strip())
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return False
+    return isinstance(value, str) and bool(value.strip())
+
+
+def structure_errors(root):
+    """Validate authored and generated files without importing code from the plugin."""
+    for pattern, expected in (('skills/*/SKILL.md', WORKFLOW),
+                              ('agents/*.md', ('Permissions', *WORKFLOW)), ('references/**/*.md', REFERENCE)):
+        for path in sorted(root.glob(pattern)):
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith(EXCLUDED):
+                continue
+            prefix = rel + ': structure — '
+            text = path.read_text()
+            if expected != REFERENCE:
+                match = FRONTMATTER.match(text)
+                if not match:
+                    yield prefix + 'missing frontmatter'
+                    continue
+                fields = simple_fields(match[1])
+                text = text[match.end():].strip()
+                if path.name == 'SKILL.md':
+                    if fields.get('name') != path.parent.name:
+                        yield prefix + 'name must match the skill directory'
+                    if fields.get('user-invocable') != 'false' and not valid_hint(match[1]):
+                        yield prefix + 'a slash command needs a nonblank quoted argument-hint'
+                elif fields.get('name') != path.stem or not fields.get('tools'):
+                    yield prefix + 'use the filename as name and list the allowed tools'
+            for error in outline_errors(text, expected):
+                yield prefix + error
+
+    for path in sorted((root / 'rules').glob('*.md')):
+        blocks = path.read_text().strip().split('\n\n')
+        lesson = r'- \*\*\S.*\*\*\n  - Why — \S.*\n  - How — \S.*'
+        if (not re.fullmatch(r'# \S.*', blocks[0]) or len(blocks) < 2
+                or any(not re.fullmatch(lesson, block) for block in blocks[1:])):
+            yield f'{path.relative_to(root)}: structure — use a title and separate action, Why and How bullets'
+
+
+def hook_contract(source):
+    doc = ast.get_docstring(ast.parse(source), clean=False) or ''
+    fields = re.findall(r'^([A-Za-z]+): \S', doc, re.M)
+    return tuple(fields) == HOOK_FIELDS
+
+
+def hook_errors(root, path):
+    """Validate native Qoder command registrations without executing any plugin code."""
+    try:
+        manifest = json.loads(path.read_text())
+    except (OSError, ValueError) as error:
+        yield f'{path.name} unreadable: {type(error).__name__}'
+        return
+    events = manifest.get('hooks') if isinstance(manifest, dict) else None
+    if not isinstance(events, dict) or 'PreToolUse' not in events:
+        yield f'{path.name}: missing PreToolUse policies'
+        return
+    variable = 'QODER_PLUGIN_ROOT'
+    for event in ('UserPromptSubmit', 'SessionStart'):
+        if event not in events:
+            yield f'{path.name}: missing {event} hook'
+    command = r'python3 "\$\{' + variable + r'\}/hooks/([\w-]+\.py)"'
+    for event, groups in events.items():
+        if not isinstance(groups, list) or not groups:
+            yield f'{path.name}: {event} needs hook groups'
+            continue
+        for index, group in enumerate(groups):
+            label = f'{path.name}: {event}[{index}]'
+            handlers = group.get('hooks') if isinstance(group, dict) else None
+            if not isinstance(handlers, list) or not handlers:
+                yield label + ' needs handlers'
+                continue
+            matcher = group.get('matcher')
+            if event == 'UserPromptSubmit' and matcher is not None:
+                yield label + ' must omit matcher'
+            if event in ('PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest', 'PermissionDenied'):
+                if not isinstance(matcher, str) or not matcher.strip():
+                    yield label + ' needs a matcher'
+                else:
+                    try:
+                        pattern = re.compile(matcher)
+                        if pattern.search('') or pattern.search('unrelated_tool'):
+                            yield label + ' needs a scoped matcher'
+                    except re.error:
+                        yield label + ' needs a scoped matcher with valid syntax'
+            for handler in handlers:
+                if not isinstance(handler, dict) or handler.get('type') != 'command':
+                    yield label + ' needs a command hook'
+                    continue
+                timeout = handler.get('timeout')
+                if type(timeout) is not int or timeout <= 0:
+                    yield label + ' needs a positive timeout'
+                target = re.fullmatch(command, str(handler.get('command', '')))
+                if not target or not (root / 'hooks' / target[1]).is_file():
+                    yield label + f' needs a bundled Python hook under {variable}/hooks'
+
+
 def version_drift(repo, version):
     """plugin.json holds the version. A copy in the README, or a changelog that leads with another release, is an
     error: 5.0.0 shipped a README that still said 4.0.0."""
@@ -202,9 +349,9 @@ def main():
         if folder is None:  # an installed copy carries no marketplace manifest
             continue
         try:
-            manifests[name] = json.loads((folder / '.claude-plugin' / name).read_text())
+            manifests[name] = json.loads((folder / '.qoder-plugin' / name).read_text())
         except (OSError, ValueError) as error:
-            errors.append('.claude-plugin/%s unreadable: %s' % (name, type(error).__name__))
+            errors.append('.qoder-plugin/%s unreadable: %s' % (name, type(error).__name__))
     map_script = root.parent.parent / 'tools' / 'map.py'
     if map_script.is_file():  # HOW-IT-WORKS.md is generated; stale or a skill in no phase is an error
         result = subprocess.run([sys.executable, str(map_script), '--check'], capture_output=True, text=True,
@@ -219,13 +366,12 @@ def main():
             errors.append('marketplace.json version differs from plugin.json')
     if repo:
         errors.extend(version_drift(repo, str(plugin.get('version', ''))))
-    try:
-        hooks = json.loads((root / 'hooks/hooks.json').read_text())
-        for command in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([^"\s]+)', json.dumps(hooks)):
-            if not (root / command.replace('\\', '')).exists():
-                errors.append('hooks.json references missing ' + command)
-    except (OSError, ValueError) as error:
-        errors.append('hooks/hooks.json unreadable: ' + type(error).__name__)
+    if repo:
+        entries = manifests.get('marketplace.json', {}).get('plugins', [])
+        if not any(e.get('name') == plugin.get('name') and e.get('source') == './plugins/' + root.name
+                   for e in entries):
+            errors.append('Qoder marketplace must point to the matching local plugin')
+    errors.extend(hook_errors(root, root / 'hooks/hooks.json'))
 
     # Frontmatter
     agents = sorted((root / 'agents').glob('*.md'))
@@ -244,9 +390,7 @@ def main():
             errors.append(rel + ': missing name')
         if path in agents:
             if fields.get('model') not in MODELS:
-                errors.append(rel + ': model must be a family alias (latest release), got %r' % fields.get('model'))
-            if fields.get('effort', 'high') not in EFFORTS:
-                errors.append(rel + ': unsupported effort %r' % fields.get('effort'))
+                errors.append(rel + ': model must be inherit, got %r' % fields.get('model'))
     parsed = yaml_errors(agents + skills + commands)
     if parsed is None:
         warnings.append('Ruby unavailable; full YAML parsing skipped.')
@@ -260,11 +404,11 @@ def main():
         for match in USER_REF.finditer(text):
             target = match[1].rstrip('.')
             if not target.startswith(USER_PATHS):
-                errors.append('%s: user-home path ~/.claude/%s — bundled files must be plugin-relative' % (rel, target))
-        # ${CLAUDE_PLUGIN_ROOT} is substituted only in agent/command bodies and SKILL.md files.
+                errors.append('%s: user-home path ~/.qoder/%s — bundled files must be plugin-relative' % (rel, target))
+        # SessionStart tells Qoder where to resolve references in skills and agents.
         substituted = rel.startswith(('agents/', 'commands/')) or path.name == 'SKILL.md'
-        if '${CLAUDE_PLUGIN_ROOT}' in text and not substituted and rel.endswith('.md') and rel != 'README.md':
-            errors.append('%s: ${CLAUDE_PLUGIN_ROOT} is not substituted in Read-loaded files; use plugin-relative paths' % rel)
+        if '${QODER_PLUGIN_ROOT}' in text and not substituted and rel.endswith('.md') and rel != 'README.md':
+            errors.append('%s: ${QODER_PLUGIN_ROOT} is not substituted in Read-loaded files; use plugin-relative paths' % rel)
         for match in BUNDLED_REF.finditer(text):
             prefixed, target = bool(match[1]), match[2].rstrip('.')
             if re.search(r'[<>{}*]|YYYY|NNNN', target):
@@ -272,7 +416,7 @@ def main():
             checked += 1
             if prefixed:
                 if not (root / target).exists():
-                    errors.append('%s: ${CLAUDE_PLUGIN_ROOT}/%s does not exist at the plugin root' % (rel, target))
+                    errors.append('%s: ${QODER_PLUGIN_ROOT}/%s does not exist at the plugin root' % (rel, target))
             elif not (root / target).exists() and not (path.parent / target).exists():
                 errors.append('%s: missing bundled reference %s' % (rel, target))
 
@@ -280,7 +424,7 @@ def main():
     # release while it still works in the author's checkout. Only meaningful when the root is its own repository.
     top = git(['rev-parse', '--show-toplevel'], root)
     if top.returncode == 0 and Path(top.stdout.strip()).resolve() in (root, repo):
-        shipped = [p.relative_to(root).as_posix() for d in SCANNED + ('.claude-plugin',) for p in (root / d).rglob('*')
+        shipped = [p.relative_to(root).as_posix() for d in SCANNED + ('.qoder-plugin',) for p in (root / d).rglob('*')
                    if p.is_file() and '__pycache__' not in p.parts and p.name != '.DS_Store'
                    and not p.relative_to(root).as_posix().startswith(EXCLUDED)]
         ignored = git(['check-ignore', '--no-index', '--', *shipped], root).stdout.split() if shipped else []
@@ -289,11 +433,15 @@ def main():
                           'exception to the repository .gitignore' % (rel, rel))
 
     errors.extend(package_findings(root))
+    errors.extend(structure_errors(root))
 
     # Hooks compile, and every skill/command name the autopilot can point the session to exists in the plugin.
     for path in sorted((root / 'hooks').glob('*.py')):
         try:
-            compile(path.read_text(), str(path), 'exec')
+            source = path.read_text()
+            compile(source, str(path), 'exec')
+            if not hook_contract(source):
+                errors.append(f'{path.relative_to(root)}: structure — expected docstring fields ' + ', '.join(HOOK_FIELDS))
         except (SyntaxError, ValueError, OSError) as error:
             errors.append('%s does not compile: %s' % (path.relative_to(root).as_posix(), error))
     invocable = {p.parent.name for p in skills} | {p.stem for p in commands}

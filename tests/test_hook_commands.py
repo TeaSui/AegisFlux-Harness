@@ -60,7 +60,7 @@ class ParsingTest(unittest.TestCase):
                         'for r in a b; do git -C "$r" commit -m x; done',
                         'while read f; do git commit -m "$f"; done < list', 'until git commit -m x; do sleep 1; done',
                         '{ git commit -m x; }', '! git commit -m x', 'function save { git commit -m x; }; save',
-                        'save() { git commit -m x; }; save', 'find . -name "*.txt" -exec git commit -m x {} \;',
+                        'save() { git commit -m x; }; save', r'find . -name "*.txt" -exec git commit -m x {} \;',
                         'find . -type d -execdir git commit -m x +', 'watch -n 5 git commit -m x',
                         'su -c "cd repo && git commit -m x"', 'su dev -c "git commit"',
                         'flock /tmp/lock sh -c "git commit -m x"', 'bash -c "if true; then git commit -m x; fi"',

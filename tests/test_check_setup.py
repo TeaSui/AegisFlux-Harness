@@ -71,40 +71,40 @@ class ProjectWarningsTest(unittest.TestCase):
         excludes.write_text(patterns)
         self.git('config', 'core.excludesFile', str(excludes))
 
-    # CLAUDE.md tracked but empty at HEAD
-    def test_empty_tracked_claude_md_warns(self):
-        self.write('CLAUDE.md', '')
-        self.commit('CLAUDE.md')
-        self.write('CLAUDE.md', '# Rules\n')  # uncommitted content does not reach worktrees
-        self.assert_warns('CLAUDE.md')
+    # AGENTS.md tracked but empty at HEAD
+    def test_empty_tracked_agents_md_warns(self):
+        self.write('AGENTS.md', '')
+        self.commit('AGENTS.md')
+        self.write('AGENTS.md', '# Rules\n')  # uncommitted content does not reach worktrees
+        self.assert_warns('AGENTS.md')
 
-    def test_non_empty_claude_md_is_silent(self):
-        self.write('CLAUDE.md', '# Rules\n')
-        self.commit('CLAUDE.md')
-        self.assert_silent('CLAUDE.md')
+    def test_non_empty_agents_md_is_silent(self):
+        self.write('AGENTS.md', '# Rules\n')
+        self.commit('AGENTS.md')
+        self.assert_silent('AGENTS.md')
 
-    def test_untracked_claude_md_is_silent(self):
+    def test_untracked_agents_md_is_silent(self):
         self.write('README.md', 'x\n')
         self.commit('README.md')
-        self.assert_silent('CLAUDE.md')
+        self.assert_silent('AGENTS.md')
 
-    # .claude/rules untracked or ignored
+    # .qoder/rules untracked or ignored
     def test_ignored_rules_dir_warns(self):
-        self.write('.gitignore', '.claude\n')
-        self.write('.claude/rules/backward-compatible.md', '# rule\n')
+        self.write('.gitignore', '.qoder\n')
+        self.write('.qoder/rules/backward-compatible.md', '# rule\n')
         self.commit('.gitignore')
-        self.assert_warns('.claude/rules/ is ignored')
+        self.assert_warns('.qoder/rules/ is ignored')
 
     def test_untracked_rules_dir_warns(self):
-        self.write('.claude/rules/backward-compatible.md', '# rule\n')
+        self.write('.qoder/rules/backward-compatible.md', '# rule\n')
         self.write('README.md', 'x\n')
         self.commit('README.md')
-        self.assert_warns('.claude/rules/ is untracked')
+        self.assert_warns('.qoder/rules/ is untracked')
 
     def test_tracked_rules_dir_is_silent(self):
-        self.write('.claude/rules/backward-compatible.md', '# rule\n')
-        self.commit('.claude/rules/backward-compatible.md')
-        self.assert_silent('.claude/rules')
+        self.write('.qoder/rules/backward-compatible.md', '# rule\n')
+        self.commit('.qoder/rules/backward-compatible.md')
+        self.assert_silent('.qoder/rules')
 
     # docs/ ignored, e.g. by a personal core.excludesFile
     def test_docs_ignored_by_excludes_file_warns(self):
@@ -132,15 +132,15 @@ class CheckSetupCliTest(unittest.TestCase):
             repo = Path(tmp).resolve()
             env = dict(os.environ, **ISOLATED_ENV)
             subprocess.run(['git', 'init', '-q'], cwd=repo, check=True, env=env)
-            (repo / 'CLAUDE.md').write_text('')
-            subprocess.run(['git', 'add', 'CLAUDE.md'], cwd=repo, check=True, env=env)
+            (repo / 'AGENTS.md').write_text('')
+            subprocess.run(['git', 'add', 'AGENTS.md'], cwd=repo, check=True, env=env)
             subprocess.run(['git', 'commit', '-q', '-m', 'empty'], cwd=repo, check=True, env=env)
             result = subprocess.run([sys.executable, str(SCRIPT), '--project', str(repo)],
                                     capture_output=True, text=True, env=env, timeout=120)
         report = json.loads(result.stdout)
         self.assertEqual('PASS', report['status'], report['errors'])
         self.assertEqual(0, result.returncode)
-        self.assertTrue(any('CLAUDE.md' in w for w in report['warnings']), report['warnings'])
+        self.assertTrue(any('AGENTS.md' in w for w in report['warnings']), report['warnings'])
 
 
 
@@ -165,6 +165,85 @@ class PluginIntegrityTest(unittest.TestCase):
 
     def test_clean_copy_passes(self):
         self.assertEqual(self.check()['errors'], [])
+
+    def test_fmt_1_sections_ignore_headings_in_examples(self):
+        for name, broken in [
+            ('skills/plan/SKILL.md', '# Plan\n## Inputs\nrequest\n## Steps\nrun\n'
+                                    '```markdown\n## Stop conditions\nwait\n```\n## Output\nplan'),
+            ('agents/code-reviewer.md', '# Review\n## Permissions\n## Inputs\ndiff\n## Steps\nread\n'
+                                        '## Stop conditions\nstop\n## Output\nreport'),
+            ('references/amend-spec.md', '# Amend\n## Use when\nblocked\n## Guidance\nedit\n'
+                                         '## Verification\ncheck\n## Verification\ncheck'),
+        ]:
+            path = self.root / name
+            meta, separator, _ = path.read_text().partition('\n---\n')
+            path.write_text(meta + separator + broken if separator else broken)
+        errors = ' '.join(self.check()['errors'])
+        for rel in ('skills/plan/SKILL.md',
+                    'agents/code-reviewer.md', 'references/amend-spec.md'):
+            self.assertIn(rel + ': structure', errors)
+
+    def test_fmt_1_sections_recognize_indented_headings_and_tabs(self):
+        skill = self.root / 'skills/plan/SKILL.md'
+        original = skill.read_text()
+        for extra in (' ## Steps', '##\tSteps'):
+            with self.subTest(heading=extra):
+                skill.write_text(original.replace('## Steps\n', f'## Steps\n{extra}\n', 1))
+                errors = list(check_setup.structure_errors(self.root))
+                self.assertTrue(any(e.startswith('skills/plan/SKILL.md: structure') for e in errors), errors)
+
+    def test_fmt_2_public_hints_must_be_nonblank_strings(self):
+        skill = self.root / 'skills/fix/SKILL.md'
+        original = skill.read_text()
+        hint = next(line for line in original.splitlines() if line.startswith('argument-hint:'))
+        for value in ('"   "', 'null', '# missing', 'false', '[]', '"\\t"'):
+            with self.subTest(hint=value):
+                skill.write_text(original.replace(hint, 'argument-hint: ' + value))
+                errors = list(check_setup.structure_errors(self.root))
+                self.assertTrue(any(e.startswith('skills/fix/SKILL.md: structure') for e in errors), errors)
+
+    def test_fmt_2_contracts_for_rules_hooks_and_commands(self):
+        (self.root / 'rules/evidence.md').write_text('# Evidence\n\n- **Run tests.**\n  - Why this matters.\n')
+        (self.root / 'hooks/approval.py').write_text('"""A hook."""\n')
+        skill = self.root / 'skills/fix/SKILL.md'
+        skill.write_text(skill.read_text().replace('argument-hint:', 'typo:'))
+        errors = ' '.join(self.check()['errors'])
+        for rel in ('rules/evidence.md', 'hooks/approval.py', 'skills/fix/SKILL.md'):
+            self.assertIn(rel + ': structure', errors)
+
+    def test_fmt_3_hooks_require_scoped_commands_with_timeouts(self):
+        path = self.root / 'hooks/hooks.json'
+        manifest = json.loads(path.read_text())
+        first, second = manifest['hooks']['PreToolUse'][:2]
+        del first['matcher']
+        second['hooks'][0]['timeout'] = 0
+        path.write_text(json.dumps(manifest))
+        errors = ' '.join(self.check()['errors'])
+        self.assertIn('hooks.json: PreToolUse[0] needs a matcher', errors)
+        self.assertIn('hooks.json: PreToolUse[1] needs a positive timeout', errors)
+
+    def test_fmt_3_hooks_require_scoped_post_tool_and_permission_events(self):
+        path = self.root / 'hooks/hooks.json'
+        manifest = json.loads(path.read_text())
+        events = ('PostToolUse', 'PostToolUseFailure', 'PermissionRequest', 'PermissionDenied')
+        for event in events:
+            manifest['hooks'][event] = [{'hooks': manifest['hooks']['PreToolUse'][0]['hooks']}]
+        path.write_text(json.dumps(manifest))
+        errors = self.check()['errors']
+        for event in events:
+            self.assertIn(f'hooks.json: {event}[0] needs a matcher', errors)
+
+    def test_fmt_3_hooks_reject_broad_or_invalid_matchers_and_missing_prompt_hook(self):
+        path = self.root / 'hooks/hooks.json'
+        manifest = json.loads(path.read_text())
+        del manifest['hooks']['UserPromptSubmit']
+        first, second = manifest['hooks']['PreToolUse'][:2]
+        first['matcher'], second['matcher'] = '^.*$', '[bad'
+        path.write_text(json.dumps(manifest))
+        errors = ' '.join(self.check()['errors'])
+        self.assertIn('hooks.json: missing UserPromptSubmit', errors)
+        for index in range(2):
+            self.assertIn(f'hooks.json: PreToolUse[{index}] needs a scoped matcher', errors)
 
     def test_a_shipped_file_that_nothing_names_fails(self):
         # CONTRIBUTING: references/ is never auto-loaded, so a file nothing names is dead weight in every
@@ -192,7 +271,7 @@ class PluginIntegrityTest(unittest.TestCase):
         self.assertIn('no-such-skill', errors)
 
     def test_bare_agent_name_fails(self):
-        # Claude Code registers plugin agents as aegisops-harness:<name>; a bare subagent_type is "not found".
+        # Qoder CLI registers plugin agents as aegisops-harness:<name>; a bare subagent_type is "not found".
         rule = self.root / 'references' / 'security-review' / 'checklist.md'
         rule.write_text(rule.read_text() + '\nDispatch `code-reviewer` for the API.\n')
         errors = ' '.join(self.check()['errors'])
@@ -216,7 +295,7 @@ class PluginIntegrityTest(unittest.TestCase):
 
     def test_eta_14_version_drift_fails(self):
         # 5.0.0 shipped a README that said 4.0.0 while check-setup said PASS.
-        version = json.loads((self.root / '.claude-plugin' / 'plugin.json').read_text())['version']
+        version = json.loads((self.root / '.qoder-plugin' / 'plugin.json').read_text())['version']
         readme = self.copy / 'README.md'
         readme.write_text(readme.read_text() + '\n**Version 0.0.1** of the plugin.\n')
         self.assertIn('README.md names version 0.0.1; plugin.json says ' + version, ' '.join(self.check()['errors']))
@@ -249,7 +328,7 @@ class PluginIntegrityTest(unittest.TestCase):
 
     def test_check_setup_does_not_touch_the_real_state_dir(self):
         home = self.root.parent / 'home'
-        stale = home / '.claude' / 'state' / 'tdd' / 'old.json'
+        stale = home / '.qoder' / 'state' / 'tdd' / 'old.json'
         stale.parent.mkdir(parents=True)
         stale.write_text('{}')
         os.utime(stale, (0, 0))

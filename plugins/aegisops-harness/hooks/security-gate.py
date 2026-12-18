@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""PreToolUse gate for Bash: block git commit/push unless gitleaks reports no secrets.
+"""Event: PreToolUse for Bash commits and pushes.
 
-Fails closed: missing gitleaks, scanner errors, or unreadable hook input block the command.
-The git call is read from the command (hooks/invocations.py): `git -C dir commit`, `/usr/bin/git push`,
-`bash -c "git commit"`, `if …; then git commit; fi` are scanned, in the folder the call runs in. What the parser does
-not know (`chronic git push`) falls to a text match on the unquoted command, which scans everything a commit or a
-push could take. Text that mentions a commit inside a string or a written file (`echo "run git commit"`) is no commit.
-  commit   the staged content; with -a/--all or paths on the line, also tracked changes that were never staged.
-  push     the commits the upstream does not have; on a branch without an upstream, the commits no remote has
-           (`@{u}` does not exist there, and 5.0.0 reported that scanner error as a secret on every first push).
-Not covered: other refs named on the push line, aliases, and commits made by another tool; CI is the backstop.
+Inputs: Read the command and working directory from stdin. Parse Git calls with hooks/invocations.py.
+
+Decision: Exit 0 for other commands or clean scans. Scan staged content and any additional tracked changes
+    included by the commit. For a push, scan commits beyond upstream or all commits absent from remotes on
+    first push.
+
+Failure: Exit 2 on invalid JSON, a missing scanner, a timeout, a scan error or a potential secret. Report the
+    reason on stderr.
+
+Limits: Aliases, other tools and other refs named in the push may escape detection. Require a secrets scan in
+    CI.
 """
 import importlib.util
 import json

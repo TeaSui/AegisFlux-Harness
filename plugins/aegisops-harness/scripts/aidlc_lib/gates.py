@@ -9,8 +9,7 @@ from aidlc_lib.model import *  # noqa: F401,F403
 def _signed(spec, field, command):
     value = spec.meta.get(field, '')
     if not value or re.search(r'<[^>]*>', value):
-        return [fail(f'{spec.label("README.md")}: {field}: is not set ({command}: a person approves, or the request '
-                     'delegated it and `--delegated` says so)')]
+        return [fail(f'{spec.label("README.md")}: {field}: is not set ({command} requires the user\'s approval)')]
     return []
 
 

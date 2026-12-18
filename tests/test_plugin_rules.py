@@ -46,11 +46,6 @@ class RulesFilesTest(unittest.TestCase):
             self.assertRegex(text, r'(?i)why|instead|because', path.name)
 
 
-class NoLoaderTest(unittest.TestCase):
-    """8.8.0 loaded the rules with a SessionStart hook; 9.0.0 copies them into the project's `.claude/rules/`, which Claude
-    Code loads on its own (a plugin has no rules component), so the hook, its 4 KB in every repository and the
-    "ignore them elsewhere" header are gone."""
-
 class SpecGuardTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -140,7 +135,7 @@ class SpecGuardTest(unittest.TestCase):
 
     def test_it_is_registered_on_the_file_edit_tools(self):
         hooks = json.loads((PLUGIN / 'hooks' / 'hooks.json').read_text())['hooks']['PreToolUse']
-        entry = [e for e in hooks if e['matcher'] == 'Edit|Write|MultiEdit'][0]
+        entry = [e for e in hooks if e['matcher'] == '^(Edit|Write|MultiEdit)$'][0]
         self.assertTrue(any('spec-guard.py' in h['command'] for h in entry['hooks']))
 
 
