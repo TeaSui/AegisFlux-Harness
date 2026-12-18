@@ -12,3 +12,11 @@ Covers: DSK-3, DSK-4
 - [x] A failed launch or review cannot silently switch providers or print a key.
 Test: python3 -m unittest discover -s tests -p test_deepseek.py -k ReviewTest
 Files: plugins/aegisops-harness/scripts/codex-review.py, tests/test_deepseek.py, DEEPSEEK.md, README.md, CODEX.md
+
+## T3: Check the packaged plugin with installed CLIs
+Blocked by: T2
+Covers: DSK-1, DSK-2, DSK-3
+- [x] Both models reach the loopback fixture from each host with the right skill and tools.
+- [x] The selected review model returns a synthetic readiness report through the read-only CLI.
+Test: python3 evals/runtimes/deepseek_cli.py
+Files: evals/runtimes/deepseek_cli.py, evals/README.md, DEEPSEEK.md

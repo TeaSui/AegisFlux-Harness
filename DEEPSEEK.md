@@ -40,4 +40,6 @@ The launcher sets the non-secret selector in the Codex shell policy for this ses
 
 ## Verification scope
 
-`python3 -m unittest discover -s tests -p test_deepseek.py` uses stand-in CLIs and synthetic credentials. It checks routing and failure handling offline. A live check requires a permitted test project, a funded key and trusted hooks. Confirm the selected model, inspect the skill source, verify that an unapproved spec stays blocked and run a review on a test change. The launcher targets the CLIs. It does not configure desktop or IDE sessions.
+`python3 -m unittest discover -s tests -p test_deepseek.py` uses stand-in CLIs and synthetic credentials. It checks routing and failure handling offline. With both CLIs installed, run the [loopback smoke test](evals/README.md#optional-deepseek-cli-smoke-test) to check the committed plugin without a funded key.
+
+A live check requires a permitted test project, a funded key and trusted hooks. Confirm the selected model, inspect the skill source, verify that an unapproved spec stays blocked and run a review on a test change. The launcher targets the CLIs. It does not configure desktop or IDE sessions.
