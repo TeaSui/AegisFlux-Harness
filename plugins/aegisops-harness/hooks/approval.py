@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Event: Qoder UserPromptSubmit and the PreToolUse approval check in integrate-gate.py.
-Inputs: A standalone user command, session, working directory and the plugin data directory.
+Inputs: A standalone user command, session, unique document, working directory and plugin data directory.
 Decision: Replace the session intent on each prompt. Claim once before checking the exact command.
 Failure: Reject approvals with missing, expired, unreadable or mismatched state.
-Limits: Local process state is not independent proof of identity. Require protected-branch review.
+Limits: Checks stop at PreToolUse. Require protected-branch review of the actual approved diff.
 """
 import hashlib
 import json
@@ -33,7 +33,11 @@ def explicit_intent(prompt):
     return {'slug': match.group(1), 'plan': bool(match.group(2))} if match else None
 
 
-def binding(event):
+def binding(event, intent):
+    """Recompute the same fingerprint at prompt time and immediately before the tool runs."""
+    sys.path.insert(0, str(HERE.parent / 'scripts'))
+    from aidlc_lib.api import resolve_spec
+
     cwd = event.get('cwd')
     if not isinstance(cwd, str) or not Path(cwd).is_absolute():
         return None
@@ -45,13 +49,21 @@ def binding(event):
         root = git(cwd, 'rev-parse', '--show-toplevel')
         if not root:
             return None
-        root = str(Path(root).resolve(strict=True))
+        root = Path(root).resolve(strict=True)
         user = git(root, 'config', 'user.name')
-    except (OSError, subprocess.SubprocessError, ValueError):
+        folder, error = resolve_spec(root, intent['slug'])
+        if error:
+            return None
+        document = folder / ('plan.md' if intent['plan'] else 'spec.md')
+        if (not document.is_file() or document.resolve(strict=True) != document
+                or (folder / 'README.md').is_symlink()):
+            return None
+        digest = hashlib.sha256(document.read_bytes()).hexdigest()
+    except (OSError, subprocess.SubprocessError, ValueError, RuntimeError):
         return None
     if not user or not event.get('session_id'):
         return None
-    identity = json.dumps([root, user, event['session_id']])
+    identity = json.dumps([str(root), user, event['session_id'], str(document), digest])
     return hashlib.sha256(identity.encode()).hexdigest()
 
 
@@ -66,9 +78,9 @@ def record(event, data_dir):
     path.unlink(missing_ok=True)
     if not intent:
         return 0, ''
-    key = binding(event)
+    key = binding(event, intent)
     if not key:
-        return 2, 'approve-guard: cannot determine worktree and Git approver'
+        return 2, 'approve-guard: check the worktree, Git approver and unique unlinked document'
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
         temp = Path(folder) / 'intent'
@@ -121,12 +133,12 @@ def consume(event, data_dir, calls):
     except (OSError, ValueError, RecursionError):
         return 2, 'approve-guard: type /aegisops-harness:approve <slug> [--plan] yourself before recording approval'
     call = normalized_call(event['tool_input']['command'], calls)
-    age = time.time() - intent['issued_at']
-    key = binding(event)
-    if not key or intent['binding'] != key or not 0 <= age <= APPROVAL_TTL_SECONDS:
-        return 2, 'approve-guard: approval binding is invalid or has expired'
     if not call or (call['slug'], call['plan']) != (intent['slug'], intent['plan']):
         return 2, 'approve-guard: approval intent does not match the requested spec or plan'
+    age = time.time() - intent['issued_at']
+    key = binding(event, call)
+    if not key or intent['binding'] != key or not 0 <= age <= APPROVAL_TTL_SECONDS:
+        return 2, 'approve-guard: document or session changed, or the approval expired'
     return 0, ''
 
 

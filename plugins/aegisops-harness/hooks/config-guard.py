@@ -18,7 +18,8 @@ def main():
     if payload.get('tool_name') not in ('Edit', 'Write', 'MultiEdit'):
         return 0
     path = str((payload.get('tool_input') or {}).get('file_path', ''))
-    if pathlib.PurePath(path.replace('\\', '/')).name != '.aidlc.json' or not pathlib.Path(path).exists():
+    target = pathlib.Path(path.replace('\\', '/'))
+    if not target.exists() or '.aidlc.json' not in (target.name, target.resolve().name):
         return 0
     sys.stderr.write(
         f'config-guard: {path} already exists and pins the command that verifies this work: an agent does not edit it. '

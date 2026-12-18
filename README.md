@@ -51,9 +51,11 @@ Submit a standalone command after reading the document. For example, to approve 
 /aegisops-harness:approve csv-export --plan
 ```
 
-The [prompt hook](plugins/aegisops-harness/hooks/approval.py) records one attempt for five minutes, scoped to the session, Git worktree, `git config user.name`, slug and document. Another prompt in that session clears the intent. The [tool hook](plugins/aegisops-harness/hooks/integrate-gate.py) consumes it before checking the exact command. A conversational answer or delegated request cannot grant approval in Qoder.
+The [prompt hook](plugins/aegisops-harness/hooks/approval.py) records one attempt for five minutes, scoped to the session, Git worktree, `git config user.name`, slug, document path and content digest. The document must exist and its slug must resolve uniquely. If it changes before the tool call, reread it and approve again. The check covers the moment of tool invocation. Another prompt in that session clears the intent. The [tool hook](plugins/aegisops-harness/hooks/integrate-gate.py) consumes it before checking the exact command. A conversational answer or delegated request cannot grant approval in Qoder.
 
 If your client does not deliver the literal slash command to `UserPromptSubmit`, the agent must stop. The person who reviewed the document can use their own terminal to run `python3 "$QODER_PLUGIN_ROOT/scripts/aidlc.py" approve csv-export` (add `--plan` only for a plan), then resume with `/aegisops-harness:aidlc csv-export`. Check hook trust and status in Qoder. Local hooks cover matching events only. Keep CI and independent human review required on protected branches.
+
+Rule installation and sync refuse symlinked directories, linked rule destinations and files with multiple hard links. Review the links before replacing them with regular project files.
 
 ### Update or remove
 

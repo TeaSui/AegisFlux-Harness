@@ -57,6 +57,17 @@ def main():
     if payload.get('tool_name') not in ('Edit', 'Write', 'MultiEdit'):
         return 0
     path = str((payload.get('tool_input') or {}).get('file_path', '')).replace('\\', '/')
+    # Qoder runs the hook in the event working directory. Protect either end of a link.
+    target = pathlib.Path(path)
+    requested = pathlib.Path(os.path.abspath(target)).as_posix()
+    result = check_path(requested, payload)
+    if result:
+        return result
+    resolved = target.resolve().as_posix()
+    return check_path(resolved, payload) if resolved != requested else 0
+
+
+def check_path(path, payload):
     match = TARGET.search(path)
     if not match:
         return 0

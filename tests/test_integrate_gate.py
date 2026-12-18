@@ -217,6 +217,9 @@ class ApproveGuardTest(ShipGateTest):
     def setUp(self):
         super().setUp()
         self.git('config', 'user.name', 'Example Approver')
+        self.folder = self.spec('proposed', branch='')
+        for name in ('spec.md', 'plan.md'):
+            (self.folder / name).write_text('# Refunds\n')
         self.data = self.home / 'plugin data'
         self.env = {**GIT_ENV, 'PATH': os.environ['PATH'], 'HOME': str(self.home),
                     'QODER_PLUGIN_DATA': str(self.data), 'QODER_PLUGIN_ROOT': str(PLUGIN)}
@@ -279,6 +282,30 @@ class ApproveGuardTest(ShipGateTest):
             self.assertEqual(self.approve(AIDLC + ' approve refunds' + ('' if flag else ' --plan')).returncode, 2)
         self.prompt()
         self.assertEqual(self.approve(f'python3 "{PLUGIN}/scripts/aidlc.py" approve refunds').returncode, 0)
+
+    def test_qdr_2_approval_requires_the_same_unique_document(self):
+        for name, flag in (('spec.md', ''), ('plan.md', ' --plan')):
+            prompt = '/aegisops-harness:approve refunds' + flag
+            command = AIDLC + ' approve refunds' + flag
+            path = self.folder / name
+            with self.subTest(document=name):
+                path.unlink()
+                self.assertEqual(self.prompt(prompt).returncode, 2)
+                path.write_bytes(b'# Original\n')
+                self.assertEqual(self.prompt(prompt).returncode, 0)
+                path.write_bytes(b'# Changed\n')
+                self.assertEqual(self.approve(command).returncode, 2)
+                path.write_bytes(b'# Original\n')
+                self.assertEqual(self.approve(command).returncode, 2)
+        self.assertEqual(self.prompt().returncode, 0)
+        other = self.repo / 'backend/docs/specs/refunds'
+        other.parent.mkdir(parents=True)
+        self.folder.rename(other)
+        self.assertEqual(self.approve().returncode, 2)
+        self.assertEqual(self.prompt().returncode, 0)
+        self.spec('proposed', branch='')
+        self.assertEqual(self.approve().returncode, 2)
+        self.assertEqual(self.prompt().returncode, 2)
 
     def test_other_sessions_and_worktrees_cannot_consume_approval(self):
         self.prompt()

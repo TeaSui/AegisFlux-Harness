@@ -775,6 +775,12 @@ def cmd_rules(args):
     (the `aegisops-` files) to the plugin's current text; the team's own files are not touched."""
     root = repo_arg(args)
     folder = root / RULES_DIR
+    copies = _plugin_rule_copies()
+    # Check every destination before the first write, including dangling links.
+    targets = [folder / name for name in (*RULE_SKELETONS, *copies)]
+    for path in (folder.parent, folder, *targets):
+        if path.is_symlink() or (path.is_file() and path.stat().st_nlink > 1):
+            raise UsageError(f'refusing linked rule destination {path.relative_to(root)}')
     folder.mkdir(parents=True, exist_ok=True)
     written, updated = [], []
     if args.action == 'init':
@@ -782,7 +788,7 @@ def cmd_rules(args):
             if not (folder / name).exists():
                 (folder / name).write_text(text, encoding='utf-8')
                 written.append(name)
-    for name, text in _plugin_rule_copies().items():
+    for name, text in copies.items():
         target = folder / name
         if not target.exists():
             target.write_text(text, encoding='utf-8')
