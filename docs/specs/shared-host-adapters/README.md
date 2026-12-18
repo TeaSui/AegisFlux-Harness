@@ -1,5 +1,5 @@
 ---
-status: verified
+status: integrated
 key: HST
 branch: feat/codex-native-adapter
 security: required
