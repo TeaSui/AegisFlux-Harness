@@ -1,5 +1,5 @@
 ---
-status: integrated
+status: learned
 key: FMT
 branch: feat/deepseek-provider
 security: required

@@ -1,5 +1,5 @@
 ---
-status: integrated
+status: learned
 key: DSK
 branch: feat/deepseek-provider
 security: required
