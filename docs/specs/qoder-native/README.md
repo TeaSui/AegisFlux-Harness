@@ -1,5 +1,5 @@
 ---
-status: executing
+status: verified
 key: QDR
 branch: feat/qoder-native
 security: required

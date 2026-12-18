@@ -17,11 +17,11 @@ Project files and approval records are protected assets. An impersonated user, s
 - SEC-3: Preserve team notes and existing rules. Keep configuration and approved-spec checks on file tools, and the secret and integration checks on shell commands.
 
 ## Acceptance Criteria
-- [ ] QDR-1: A session started in another checkout receives the installed engine path even when it contains spaces. Test: test_qdr_1_session
-- [ ] QDR-2: An approval requires a matching prompt, succeeds once and refuses replay. Test: test_qdr_2_approval
-- [ ] QDR-3: Registered file hooks refuse edits to approved documents and existing verification configuration while allowing ordinary source writes. Test: test_qdr_3_protected
-- [ ] QDR-4: Rule installation and sync preserve project memory and team conventions while refreshing the versioned rules. Test: test_qdr_4_project
-- [ ] QDR-5: Qoder CLI discovers the skills and reviewer from the local marketplace and the installed engine runs in a temporary project. (Verify: check — python3 evals/qoder_cli.py)
+- [x] QDR-1: A session started in another checkout receives the installed engine path even when it contains spaces. Test: test_qdr_1_session
+- [x] QDR-2: An approval requires a matching prompt, succeeds once and refuses replay. Test: test_qdr_2_approval
+- [x] QDR-3: Registered file hooks refuse edits to approved documents and existing verification configuration while allowing ordinary source writes. Test: test_qdr_3_protected
+- [x] QDR-4: Rule installation and sync preserve project memory and team conventions while refreshing the versioned rules. Test: test_qdr_4_project
+- [x] QDR-5: Qoder CLI discovers the skills and reviewer from the local marketplace and the installed engine runs in a temporary project. (Verify: check — python3 evals/qoder_cli.py)
 
 ## Non-Goals
 Changing provider configuration, publishing a release, modifying global settings during tests or certifying other Qoder clients.
