@@ -1,7 +1,7 @@
 ---
-status: planned
+status: executing
 key: QDR
-branch:
+branch: feat/qoder-native
 security: required
 approved_by: TeaSui (2026-12-18)
 plan_approved_by: TeaSui (2026-12-18)
