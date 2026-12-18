@@ -1,7 +1,7 @@
 ---
-status: planned
+status: executing
 key: FMT
-branch:
+branch: feat/deepseek-provider
 security: required
 approved_by: TeaSui (2026-12-18)
 plan_approved_by: TeaSui (2026-12-18)
