@@ -1,5 +1,5 @@
 ---
-status: planned
+status: executing
 key: DSK
 branch: feat/deepseek-provider
 security: required

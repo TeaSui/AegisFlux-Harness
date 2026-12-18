@@ -11,7 +11,7 @@ import tempfile
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-LOCATION = re.compile(r'[\w./-]+:[1-9]\d*\b')
+LOCATION = re.compile(r'\S:[1-9]\d*\b')
 TEST = re.compile(r'\b(?:test_\w+|[Tt]est[A-Z]\w*)\b')
 PLAN_REF = re.compile(r'\b(?:T[1-9]\d*|[A-Z]{2,6}-[1-9]\d*)\b')
 
@@ -49,9 +49,10 @@ def valid_report(report, mode):
         if not item or item[1] in seen or (readiness and item[2] == 'nit'):
             return False
         location, _, fix = item[3].partition(' — ')
-        if not LOCATION.fullmatch(location.strip('`')) or not re.search(r'\w', fix):
+        path, _, number = location.strip('`').rpartition(':')
+        if not path.strip() or not re.fullmatch(r'[1-9]\d*', number) or not re.search(r'\w', fix):
             return False
-        if readiness and location.strip('`').split(':')[0] not in ('spec.md', 'plan.md', 'tasks.md'):
+        if readiness and path not in ('spec.md', 'plan.md', 'tasks.md'):
             return False
         failed |= item[2] == 'blocker'
         seen.add(item[1])

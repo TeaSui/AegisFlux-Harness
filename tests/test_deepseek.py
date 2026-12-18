@@ -225,6 +225,16 @@ class ReviewTest(ProviderCase):
                     self.env['REPORT'] = bad
                     self.invoke(REVIEW, *args, expected=2)
 
+    def test_dsk_3_review_citations_accept_project_paths_and_require_positive_lines(self):
+        for mode in ('review', 'fix'):
+            args = ('trim', '--mode', mode, '--bug', 'Preserve whitespace') if mode == 'fix' else ('demo',)
+            for location, status in (('src/routes/[id]/page.tsx:6', 0), ('src/Payment Detail.swift:6', 0),
+                                     ('src/Foo[2]:1', 0), (':6', 2), ('foo:0', 2), ('foo:-1', 2), ('foo:', 2)):
+                with self.subTest(mode=mode, location=location):
+                    report = self.report(mode, 'APPROVE').replace('spec.md:1', location)
+                    self.env['REPORT'] = report.replace('No findings.', f'- [ ] R1 (warning): {location} — trim spaces')
+                    self.invoke(REVIEW, *args, expected=status)
+
     def test_dsk_4_default_review_rejects_an_echoed_deepseek_key(self):
         self.env['REPORT'] = self.report('review', 'APPROVE').replace('spec.md:1', 'spec.md:1 ' + KEY)
         self.invoke(REVIEW, 'demo', expected=2)
