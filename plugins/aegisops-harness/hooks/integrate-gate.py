@@ -12,7 +12,8 @@ Failure: An unresolved PR number uses the checked-out branch. Infrastructure fai
     check. The Codex adapter rejects a reported skip.
 
 Limits: Unbound branches and direct pushes require branch protection. AEGISOPS_HARNESS_INTEGRATE_GATE=off and
-    AEGISOPS_HARNESS_APPROVE_GUARD=off disable their respective checks.
+    AEGISOPS_HARNESS_APPROVE_GUARD=off control merge checks and Claude approval checks, respectively.
+    Codex and Qoder require a standalone prompt for agent approval commands.
 """
 import importlib.util
 import json
@@ -318,6 +319,9 @@ def main():
         return 2 if explicit else 0
     if payload.get('tool_name') == 'Skill':
         name = str((payload.get('tool_input') or {}).get('skill', '')).strip().lower()
+        if explicit and name.split(':')[-1] == 'approve':
+            import approval
+            return deny([f'approve-guard: the user must type {approval.COMMAND} <slug> [--plan].'])
         if name.split(':')[-1] == 'approve' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
             return deny(['approve-guard: a person\'s sign-off is typed or answered by the user, never invoked by the model. '
                          'Ask the user to answer "Approve spec|plan <slug> as written?" or to type '

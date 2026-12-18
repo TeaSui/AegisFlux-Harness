@@ -701,8 +701,12 @@ def cmd_init(args):
     lines = [f'OK created {rel}: {", ".join(written)}']
     has_folder_rules = any((repo.root / RULES_DIR).glob('*.md'))
     agents_path = repo.root / 'AGENTS.md'
-    has_codex_rules = (DEFAULT_HOST != 'qoder' and agents_path.is_file()
-                       and CODEX_RULES_BEGIN in agents_path.read_text(encoding='utf-8'))
+    try:
+        has_codex_rules = (DEFAULT_HOST != 'qoder' and agents_path.is_file()
+                           and CODEX_RULES_BEGIN in agents_path.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError):
+        has_codex_rules = False
+        lines.append('WARN cannot read optional AGENTS.md rules')
     if not has_folder_rules and not has_codex_rules:
         where = RULES_DIR + ('/' if DEFAULT_HOST == 'qoder' else '/ or managed Codex AGENTS.md section')
         lines.append(f'WARN no project rules in {where}: run `aidlc rules init`, '

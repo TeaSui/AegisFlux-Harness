@@ -204,3 +204,45 @@ class QoderHooksTest(unittest.TestCase):
         command = 'python3 ' + shlex.quote(str(self.plugin / 'scripts/aidlc.py')) + ' approve orders --plan'
         codes = [h.returncode for h in self.fire('PreToolUse', tool_name='Bash', tool_input={'command': command})]
         self.assertEqual(sorted(codes), [0, 2])
+
+    def test_qoder_skill_denial_only_suggests_the_standalone_command(self):
+        result, = self.fire('PreToolUse', tool_name='Skill', tool_input={'skill': 'aegisops-harness:approve'})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('/aegisops-harness:approve', result.stderr)
+        self.assertNotIn('answer', result.stderr)
+
+    def test_qoder_approval_cannot_be_replayed_or_transferred(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        folder = self.repo / 'docs/specs/orders'
+        folder.mkdir(parents=True)
+        (folder / 'README.md').write_text('---\nstatus: proposed\n---\n')
+        (folder / 'spec.md').write_text('# Orders\n')
+        command = 'python3 ' + shlex.quote(str(self.plugin / 'scripts/aidlc.py')) + ' approve orders'
+
+        def grant():
+            result, = self.fire('UserPromptSubmit', prompt='/aegisops-harness:approve orders')
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+        def attempt(cwd):
+            results = self.fire('PreToolUse', cwd=cwd, tool_name='Bash', tool_input={'command': command})
+            return max(result.returncode for result in results)
+
+        grant()
+        self.fire('UserPromptSubmit', prompt='another task')
+        self.assertEqual(attempt(self.repo), 2)
+        grant()
+        intent, = (Path(self.env['QODER_PLUGIN_DATA']) / 'approval-intents').glob('*.json')
+        data = json.loads(intent.read_text())
+        data['issued_at'] -= 301
+        intent.write_text(json.dumps(data))
+        self.assertEqual(attempt(self.repo), 2)
+        for args in (['add', 'docs'], ['-c', 'user.email=approver@example.org', 'commit', '-qm', 'spec'],
+                     ['worktree', 'add', '--detach', '-q', '../other', 'HEAD']):
+            subprocess.run(['git', *args], check=True, cwd=self.repo, env=self.env)
+        grant()
+        self.assertEqual(attempt(self.repo.parent / 'other'), 2)
+        self.assertEqual(attempt(self.repo), 2)
+        grant()
+        with ThreadPoolExecutor(3) as workers:
+            self.assertEqual(sorted(workers.map(attempt, [self.repo] * 3)), [0, 2, 2])

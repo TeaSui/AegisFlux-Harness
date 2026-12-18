@@ -207,6 +207,23 @@ class CodexHookTest(unittest.TestCase):
 
 
 class CodexInstallationTest(unittest.TestCase):
+    def test_cai_4_optional_rule_discovery_cannot_break_init(self):
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            repo = Path(temp)
+            agents = repo / 'AGENTS.md'
+            original = b'\xffinvalid'
+            agents.write_bytes(original)
+            command = [sys.executable, PLUGIN / 'scripts/aidlc.py']
+            result = subprocess.run([*command, 'init', 'orders', '--key', 'ORD'], cwd=temp,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('WARN cannot read optional AGENTS.md', result.stdout)
+            self.assertTrue((repo / 'docs/specs/orders/spec.md').is_file())
+            self.assertEqual(subprocess.run([*command, 'rules', 'init', '--runtime', 'codex'],
+                                            cwd=temp, capture_output=True).returncode, 2)
+            self.assertEqual(agents.read_bytes(), original)
+
     def test_fmt_4_rule_sync_preserves_team_bytes_and_rejects_ambiguous_markers(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
