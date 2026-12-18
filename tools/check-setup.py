@@ -241,7 +241,6 @@ def hook_contract(source):
     return tuple(fields) == HOOK_FIELDS
 
 
-
 def hook_errors(root, path, variable):
     """Both adapters run scoped Python commands. The prompt event has no tool matcher."""
     try:
@@ -253,6 +252,8 @@ def hook_errors(root, path, variable):
     if not isinstance(events, dict) or 'PreToolUse' not in events:
         yield f'{path.name}: missing PreToolUse policies'
         return
+    if variable == 'PLUGIN_ROOT' and 'UserPromptSubmit' not in events:
+        yield f'{path.name}: missing UserPromptSubmit approval hook'
     command = r'python3 "\$\{' + variable + r'\}/hooks/([\w-]+\.py)"'
     for event, groups in events.items():
         if not isinstance(groups, list) or not groups:
@@ -265,8 +266,16 @@ def hook_errors(root, path, variable):
                 yield label + ' needs handlers'
                 continue
             matcher = group.get('matcher')
-            if event == 'PreToolUse' and not (isinstance(matcher, str) and matcher.strip()):
-                yield label + ' needs a matcher'
+            if event == 'PreToolUse':
+                if not isinstance(matcher, str) or not matcher.strip():
+                    yield label + ' needs a matcher'
+                else:
+                    try:
+                        pattern = re.compile(matcher)
+                        if pattern.search('') or pattern.search('unrelated_tool'):
+                            yield label + ' needs a scoped matcher'
+                    except re.error:
+                        yield label + ' needs a scoped matcher with valid syntax'
             for handler in handlers:
                 if not isinstance(handler, dict) or handler.get('type') != 'command':
                     yield label + ' needs a command hook'
@@ -277,7 +286,6 @@ def hook_errors(root, path, variable):
                 target = re.fullmatch(command, str(handler.get('command', '')))
                 if not target or not (root / 'hooks' / target[1]).is_file():
                     yield label + f' needs a bundled Python hook under {variable}/hooks'
-
 
 
 def version_drift(repo, version):
@@ -355,8 +363,10 @@ def main():
                     errors.append('.codex-plugin/plugin.json skills path escapes the plugin root')
                 else:
                     codex_files = sorted(codex_skills.glob('*/SKILL.md'))
-                    if len(codex_files) != 12:
-                        errors.append('Codex adapter must package all 12 SKILL.md files')
+                    canonical = {p.parent.name for p in (root / 'skills').glob('*/SKILL.md')
+                                 if p.parent.name != 'synced'}
+                    if not canonical or {p.parent.name for p in codex_files} != canonical:
+                        errors.append('Codex adapter must package exactly the canonical skills')
                     for path in codex_files:
                         block = frontmatter(path)
                         fields = simple_fields(block) if block is not None else {}

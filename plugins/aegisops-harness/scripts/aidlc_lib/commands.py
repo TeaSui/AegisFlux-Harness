@@ -787,14 +787,15 @@ def _integrate_codex_agents(root, action):
     """Append or refresh only AegisOps-owned instructions; keep all repository-owned AGENTS.md text byte-for-byte."""
     path = root / 'AGENTS.md'
     try:
-        current = path.read_text(encoding='utf-8') if path.exists() else ''
+        current = path.read_bytes().decode('utf-8') if path.exists() else ''
     except (OSError, UnicodeError) as err:
         raise UsageError(f'cannot read AGENTS.md: {err}') from err
     section = _codex_agents_section()
     start, end = current.find(CODEX_RULES_BEGIN), current.find(CODEX_RULES_END)
     if start >= 0 or end >= 0:
-        if start < 0 or end < start:
-            raise UsageError('AGENTS.md has an incomplete AegisOps managed section; repair its markers before syncing')
+        if (start < 0 or end < start or current.count(CODEX_RULES_BEGIN) != 1
+                or current.count(CODEX_RULES_END) != 1):
+            raise UsageError('AGENTS.md has an incomplete or duplicate AegisOps managed section; repair its markers before syncing')
         if action == 'sync':
             updated = current[:start] + section + current[end + len(CODEX_RULES_END):]
         else:
@@ -802,10 +803,10 @@ def _integrate_codex_agents(root, action):
     else:
         if action == 'sync' and current:
             raise UsageError('AGENTS.md has no AegisOps managed section; run `aidlc rules init --runtime codex` first')
-        updated = (current.rstrip() + '\n\n' if current.strip() else '') + section + '\n'
+        updated = current + ('\n\n' if current else '') + section + '\n'
     if updated != current:
         try:
-            path.write_text(updated, encoding='utf-8')
+            path.write_bytes(updated.encode('utf-8'))
         except OSError as err:
             raise UsageError(f'cannot write AGENTS.md: {err.strerror or err}') from err
 

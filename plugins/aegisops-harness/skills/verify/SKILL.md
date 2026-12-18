@@ -8,7 +8,9 @@ argument-hint: "[spec slug]"
 
 ## Inputs
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. Use the committed diff, the pinned suite and the project rules. For a fix, start at §2.
+Write out `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+Use the spec folder or slug for `<f>`. Use the committed diff, the pinned suite and the project rules. For a fix, start at §2.
 
 ## Steps
 

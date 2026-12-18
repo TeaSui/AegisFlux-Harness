@@ -8,7 +8,9 @@ argument-hint: "[spec slug]"
 
 ## Inputs
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. Read the merged PR, task commits and any `adr.md` draft on the target branch.
+Write out `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+Use the spec folder or slug for `<f>`. Read the merged PR, task commits and any `adr.md` draft on the target branch.
 
 ## Steps
 
@@ -50,7 +52,7 @@ For a spec, report the five answers in `learn.md`, any amendments, promoted docs
 - Spec: accurate; RFD-3 gained a 1-minute bound in review (amended, approved again).
 - Plan: missed that the ledger write needs its own transaction.
 - Checks: none wrong.
-- Rules: money writes go through the ledger service; added to conventions.md.
+- Rules: added the ledger service requirement to the team's conventions.
 - Next: partial refunds, as spec `partial-refunds`.
 ```
 

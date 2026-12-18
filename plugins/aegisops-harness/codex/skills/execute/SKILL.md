@@ -8,7 +8,9 @@ argument-hint: "[spec slug]"
 
 ## Inputs
 
-`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`, `<f>` = spec folder or slug. Resuming: read `tasks.md` and `git log`; never redo a task whose done checks are all ticked.
+Write out `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+Use the spec folder or slug for `<f>`. Resuming: read `tasks.md` and `git log`; never redo a task whose done checks are all ticked.
 
 ## Steps
 

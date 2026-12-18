@@ -8,7 +8,7 @@ argument-hint: "[feature request | pasted spec]"
 
 ## Inputs
 
-`aidlc` = `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"`.
+Write out `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
 
 Use `$ARGUMENTS` or the request in the conversation. A spec says what we build, what must not break and what done looks like: one to three pages, no technology choices, file paths or code (except what an interface fixes). Read `.claude/rules/` first (`aidlc rules init` writes it when missing): its rules and incidents are Constraints.
 

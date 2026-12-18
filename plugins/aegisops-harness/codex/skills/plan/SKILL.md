@@ -8,7 +8,9 @@ argument-hint: "[spec slug]"
 
 ## Inputs
 
-`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`. A fix (`$fix`) writes no plan. Start with a `specified` spec. Use its slug or folder for `<f>`.
+Write out `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+A fix (`$fix`) writes no plan. Start with a `specified` spec. Use its slug or folder for `<f>`.
 
 ## Steps
 

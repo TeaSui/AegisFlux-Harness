@@ -1,6 +1,6 @@
 # Codex adapter
 
-Codex packages 12 runtime-adapted skill entry points and Codex hook wiring. Skill logic is generated from the existing Claude skill sources by `plugins/aegisops-harness/scripts/build_codex_skills.py`; `plugins/aegisops-harness/scripts/aidlc.py` remains the one shared lifecycle and verification engine. Claude's manifest, skills, hooks, and install path remain available.
+Codex packages the [shared skills](HOW-IT-WORKS.md#situation--command--what-it-loads) with Codex hook wiring. `plugins/aegisops-harness/scripts/build_codex_skills.py` generates the Codex instructions from the Claude skill sources. Both hosts use `plugins/aegisops-harness/scripts/aidlc.py` for the lifecycle and verification.
 
 ## Install the local plugin
 

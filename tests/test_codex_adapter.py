@@ -47,14 +47,16 @@ class ManifestTest(unittest.TestCase):
         self.assertIn('scripts/codex-review.py"', skills['verify'])
         self.assertIn('--mode fix --bug', skills['verify'])
         self.assertIn('--mode readiness', skills['plan'])
+        for name in ('generate-service-docs', 'upgrade-service-docs'):
+            self.assertIn('index limit excludes the managed rules', skills[name])
+        self.assertNotIn('conventions.md', skills['learn'])
 
-    def test_all_twelve_codex_skills_match_the_single_source_generator(self):
+    def test_all_codex_skills_match_the_single_source_generator(self):
         result = subprocess.run([sys.executable, str(BUILDER), '--check'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         names = sorted(p.parent.name for p in (PLUGIN / 'codex' / 'skills').glob('*/SKILL.md'))
-        self.assertEqual(names, sorted(('aidlc', 'approve', 'execute', 'fix', 'generate-service-docs', 'integrate',
-                                        'learn', 'plan', 'specify', 'test-driven-development',
-                                        'upgrade-service-docs', 'verify')))
+        self.assertEqual(names, sorted(p.parent.name for p in (PLUGIN / 'skills').glob('*/SKILL.md')
+                                       if p.parent.name != 'synced'))
         for path in (PLUGIN / 'codex' / 'skills').glob('*/SKILL.md'):
             body = path.read_text()
             self.assertIn(f'name: {path.parent.name}', body, path)
@@ -146,6 +148,31 @@ class CodexHookTest(unittest.TestCase):
 
 
 class CodexInstallationTest(unittest.TestCase):
+    def test_fmt_4_rule_sync_preserves_team_bytes_and_rejects_ambiguous_markers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(['git', 'init', '-q', temp], check=True)
+            agents = repo / 'AGENTS.md'
+            original = b'# Team\r\n\r\nTeam policy.  \r\n \t'
+            suffix = b'\r\n## Notes\r\nKeep this line.  \r\n'
+            agents.write_bytes(original)
+
+            def rules(action):
+                return subprocess.run([sys.executable, PLUGIN / 'scripts/aidlc.py', 'rules', action,
+                                       '--runtime', 'codex', '--repo', temp], capture_output=True)
+
+            self.assertEqual(rules('init').returncode, 0)
+            generated = agents.read_bytes()
+            self.assertTrue(generated.startswith(original))
+            self.assertIn(b'$approve', generated)
+            agents.write_bytes(generated.replace(b'### Authority', b'### stale') + suffix)
+            self.assertEqual(rules('sync').returncode, 0)
+            self.assertEqual(agents.read_bytes(), generated + suffix)
+            ambiguous = generated + suffix + generated
+            agents.write_bytes(ambiguous)
+            self.assertEqual(rules('sync').returncode, 2)
+            self.assertEqual(agents.read_bytes(), ambiguous)
+
     def test_rules_init_appends_managed_policy_and_preserves_existing_agents_text(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)

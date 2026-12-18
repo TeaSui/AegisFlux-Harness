@@ -207,6 +207,31 @@ class PluginIntegrityTest(unittest.TestCase):
             self.assertIn(name + ': PreToolUse[0] needs a matcher', errors)
             self.assertIn(name + ': PreToolUse[1] needs a positive timeout', errors)
 
+    def test_fmt_3_hooks_reject_broad_or_invalid_matchers_and_missing_prompt_hook(self):
+        path = self.root / 'hooks/codex-hooks.json'
+        manifest = json.loads(path.read_text())
+        del manifest['hooks']['UserPromptSubmit']
+        first, second = manifest['hooks']['PreToolUse']
+        first['matcher'], second['matcher'] = '^.*$', '[bad'
+        path.write_text(json.dumps(manifest))
+        errors = ' '.join(self.check()['errors'])
+        self.assertIn('codex-hooks.json: missing UserPromptSubmit', errors)
+        for index in range(2):
+            self.assertIn(f'codex-hooks.json: PreToolUse[{index}] needs a scoped matcher', errors)
+
+    def test_fmt_5_invocation_detects_stale_policy_and_missing_skill(self):
+        root = self.root / 'codex/skills'
+        policy = root / 'fix/agents/openai.yaml'
+        policy.parent.mkdir()
+        policy.write_text('policy:\n  allow_implicit_invocation: false\n')
+        path = self.root / 'skills/learn/SKILL.md'
+        path.rename(path.with_suffix('.old'))
+        result = subprocess.run([sys.executable, self.root / 'scripts/build_codex_skills.py', '--check'],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('fix/agents/openai.yaml', result.stderr)
+        self.assertIn('learn/SKILL.md', result.stderr)
+
     def test_a_shipped_file_that_nothing_names_fails(self):
         # CONTRIBUTING: references/ is never auto-loaded, so a file nothing names is dead weight in every
         # install. A skill's sibling file counts when its own folder names it.

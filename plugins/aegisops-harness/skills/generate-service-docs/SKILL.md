@@ -42,6 +42,7 @@ Write `README.md`, `architecture.md`, `business-logic.md`, `api-contracts.md`, `
 - `security.md` describes the current posture and keeps the active security-rule register. Never invent rules; threat models live in specs.
 - `README.md` indexes `specs/` (with `status`) and `adr/` (number, title and status, or "none yet").
 - `AGENTS.md` at the service root, written **last** because it indexes the files above (format: layout §2.1): at most 80 lines of pointers, not copies.
+  - The index limit excludes the managed rules and team notes. Preserve both verbatim.
   - Fill it from what exists: the one-sentence purpose from the code, the commands from `.aidlc.json` and the build file, `## Read first` for the living files that were written, `## Open work` for the specs under `docs/specs/` that are not `learned`, `## Rules` for `.claude/rules/` when it exists. Keep an existing `## Notes` as it is.
   - Then make Claude Code load it: if there is no `CLAUDE.md`, create one that holds only `@AGENTS.md`; if there is one without that import, add that one line at the end and say so, changing nothing else.
 - `adr/`: create it with a `.gitkeep` if it is missing, and remove the `.gitkeep` once real ADRs exist.

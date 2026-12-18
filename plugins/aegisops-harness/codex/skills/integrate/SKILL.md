@@ -8,7 +8,9 @@ argument-hint: "[spec slug]"
 
 ## Inputs
 
-`aidlc` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"`, `pr` = `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/pr.py"` (GitHub through `gh`, Bitbucket Cloud through its API; `pr auth` says whether this session can open PRs).
+Write out `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/aidlc.py"` for every `aidlc` call. A command stored in a shell variable can fail in zsh.
+
+For `pr`, write out `python3 "${AEGISOPS_HARNESS_PLUGIN_ROOT}/scripts/pr.py"` (GitHub through `gh`, Bitbucket Cloud through its API; `pr auth` says whether this session can open PRs).
 
 Use the verified spec slug or folder for `<f>`. For a fix, use the branch and regression evidence.
 

@@ -47,7 +47,7 @@ Name the artifacts, evidence, unresolved risks and next action.
 ```
 
 - A public skill becomes `/aegisops-harness:<name>` in Claude Code and `$<name>` in Codex. Use `disable-model-invocation: true` for user-started commands. For an internal helper, use `user-invocable: false` and omit the argument hint. Keep the existing approval hooks in control of sign-off.
-- Edit canonical skills only. Register the skill in `tools/map.py` and `scripts/build_codex_skills.py`. The map reads argument hints from frontmatter. The generator owns host-specific paths, prompts and invocation policy. Check both host outputs after changing text the adapter matches.
+- Edit canonical skills only. Register the skill in `tools/map.py`. The map reads argument hints from frontmatter. The generator discovers canonical skill directories and owns host-specific paths, prompts and invocation policy. Review any stale generated files it flags after a rename or policy change. Check both host outputs after changing text the adapter matches.
 
 ### Subagents and references
 

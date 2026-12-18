@@ -42,6 +42,7 @@ Write `README.md`, `architecture.md`, `business-logic.md`, `api-contracts.md`, `
 - `security.md` describes the current posture and keeps the active security-rule register. Never invent rules; threat models live in specs.
 - `README.md` indexes `specs/` (with `status`) and `adr/` (number, title and status, or "none yet").
 - `AGENTS.md` at the service root, written **last** because it indexes the files above (format: layout §2.1): at most 80 lines of pointers, not copies.
+  - The index limit excludes the managed rules and team notes. Preserve both verbatim.
   - Fill it from what exists: the one-sentence purpose from the code, the commands from `.aidlc.json` and the build file, `## Read first` for the living files that were written, `## Open work` for the specs under `docs/specs/` that are not `learned`, `## Rules` for the managed rules section when present. Keep an existing `## Notes` as it is.
   - Codex loads `AGENTS.md` automatically. Preserve the managed rules section.
 - `adr/`: create it with a `.gitkeep` if it is missing, and remove the `.gitkeep` once real ADRs exist.

@@ -17,6 +17,7 @@ Files: tools/check-setup.py, tests/test_check_setup.py
 Blocked by: T1
 Covers: FMT-4, FMT-5
 - [x] Codex uses its own reviewer commands and rule locations.
+- [x] Sync preserves team text byte-for-byte and refuses ambiguous markers.
 - [x] Approval plus the two documentation commands have explicit invocation policies.
 Test: python3 -m unittest discover -s tests -p test_codex_adapter.py -k test_fmt
 Files: plugins/aegisops-harness/**, tools/map.py, tests/test_codex_adapter.py
