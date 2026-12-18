@@ -11,7 +11,8 @@ import tempfile
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-LOCATION = re.compile(r'\S:[1-9]\d*\b')
+# A Markdown delimiter alone cannot stand in for the filename before a line number.
+LOCATION = re.compile(r'\b\w[^\s`:]*:[1-9]\d*\b')
 TEST = re.compile(r'\b(?:test_\w+|[Tt]est[A-Z]\w*)\b')
 PLAN_REF = re.compile(r'\b(?:T[1-9]\d*|[A-Z]{2,6}-[1-9]\d*)\b')
 
@@ -50,7 +51,7 @@ def valid_report(report, mode):
             return False
         location, _, fix = item[3].partition(' — ')
         path, _, number = location.strip('`').rpartition(':')
-        if not path.strip() or not re.fullmatch(r'[1-9]\d*', number) or not re.search(r'\w', fix):
+        if not re.search(r'\w', path) or not re.fullmatch(r'[1-9]\d*', number) or not re.search(r'\w', fix):
             return False
         if readiness and path not in ('spec.md', 'plan.md', 'tasks.md'):
             return False

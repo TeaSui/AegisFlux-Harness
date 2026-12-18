@@ -230,9 +230,21 @@ class ReviewTest(ProviderCase):
             args = ('trim', '--mode', mode, '--bug', 'Preserve whitespace') if mode == 'fix' else ('demo',)
             for location, status in (('src/routes/[id]/page.tsx:6', 0), ('src/Payment Detail.swift:6', 0),
                                      ('src/Foo[2]:1', 0), (':6', 2), ('foo:0', 2), ('foo:-1', 2), ('foo:', 2)):
-                with self.subTest(mode=mode, location=location):
-                    report = self.report(mode, 'APPROVE').replace('spec.md:1', location)
-                    self.env['REPORT'] = report.replace('No findings.', f'- [ ] R1 (warning): {location} — trim spaces')
+                with self.subTest(mode=mode, location=location, section='findings'):
+                    self.env['REPORT'] = self.report(mode, 'APPROVE').replace(
+                        'No findings.', f'- [ ] R1 (warning): {location} — trim spaces')
+                    self.invoke(REVIEW, *args, expected=status)
+                with self.subTest(mode=mode, location=location, section='checklist'):
+                    self.env['REPORT'] = self.report(mode, 'APPROVE').replace('spec.md:1', location)
+                    self.invoke(REVIEW, *args, expected=status)
+
+    def test_dsk_3_review_checklist_requires_a_path_inside_markdown(self):
+        for mode in ('readiness', 'review', 'fix'):
+            args = ('trim', '--mode', mode, '--bug', 'Preserve whitespace') if mode == 'fix' else ('demo', '--mode', mode)
+            report = self.report(mode, 'READY' if mode == 'readiness' else 'APPROVE')
+            for citation, status in (('`spec.md:6`', 0), ('`:6`', 2), ('**:6**', 2), ('`...:6`', 2)):
+                with self.subTest(mode=mode, citation=citation):
+                    self.env['REPORT'] = report.replace('spec.md:1', citation, 1)
                     self.invoke(REVIEW, *args, expected=status)
 
     def test_dsk_4_default_review_rejects_an_echoed_deepseek_key(self):
