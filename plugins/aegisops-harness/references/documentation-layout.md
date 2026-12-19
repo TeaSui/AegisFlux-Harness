@@ -1,8 +1,12 @@
 # Documentation layout
 
-Owns where project docs live, who writes each file and the doc lifecycle; on conflict this file wins. Doc paths are target-project paths relative to the owning scope root (§6.1).
+## Use when
 
-## 1. Separate by lifecycle
+Use this layout to locate project docs and identify who writes each file. Resolve paths from the owning scope root (§6.1). Examples use Claude Code command names. In Codex, replace `/aegisops-harness:<name>` with `$<name>` and follow the host's approval rules.
+
+## Guidance
+
+### 1. Separate by lifecycle
 
 - Living reference, rewritten to match verified code: `docs/*.md`, fixed set (§2, §3).
 - Change spec, edited while active, frozen once learned and promoted: `docs/specs/<feature>/`.
@@ -11,7 +15,7 @@ Owns where project docs live, who writes each file and the doc lifecycle; on con
 
 No role-based trees (`docs/requirements/`, `docs/security/`, `docs/contracts/`, `docs/design/`, `docs/domain/`) for new work; projects that have them keep them (§6.2, §8).
 
-## 2. Service scope — `<service>/docs/`
+### 2. Service scope — `<service>/docs/`
 
 Living files are written only by `/aegisops-harness:generate-service-docs` (build/normalize) and `/aegisops-harness:upgrade-service-docs` (promote); workflow agents read them.
 
@@ -35,8 +39,8 @@ Living files are written only by `/aegisops-harness:generate-service-docs` (buil
 
 Living files describe only what the code does now (intent and gaps go in specs). A single repo with no system root uses this layout at the repo root.
 
-### 2.1 `AGENTS.md`: what a new session reads first
-Claude Code loads `CLAUDE.md` at startup, not `AGENTS.md`, so `CLAUDE.md` holds one line, `@AGENTS.md`, and the index is shared with the other agents that read `AGENTS.md`. The file is an index of pointers, never copies of the docs (a session loads a doc only when it needs it): at most 80 lines, written by `generate-service-docs`, refreshed by `upgrade-service-docs`.
+#### 2.1 `AGENTS.md`: what a new session reads first
+Claude Code imports the index through `@AGENTS.md` in `CLAUDE.md`. Codex loads `AGENTS.md` directly. Keep the index to 80 lines of pointers so a session can load each document on demand. The limit applies only to the index. Preserve team instructions and the entire managed Codex rules section, including both marker lines.
 
 ```markdown
 # <service>
@@ -56,15 +60,15 @@ Claude Code loads `CLAUDE.md` at startup, not `AGENTS.md`, so `CLAUDE.md` holds 
 - docs/specs/<slug>/: <status> (every spec not yet `learned`)
 
 ## Rules
-- .claude/rules/: the project's rules and the plugin's (`aidlc rules init`).
+- Point to the active rules, either .claude/rules/ for Claude Code or the managed section for Codex.
 
 ## Notes
 <The team's own lines. Never touched by the skills.>
 ```
 
-The skills own every section but `## Notes`. A system root gets the same shape, listing its services and `00-overview/service-map.md`.
+The documentation skills update only the service summary and the four index sections above `## Notes`. Keep all other content intact. A system root gets the same shape, listing its services and `00-overview/service-map.md`.
 
-## 3. System scope — `<system-root>/docs/` (multi-service)
+### 3. System scope — `<system-root>/docs/` (multi-service)
 
 Same owners as §2.
 
@@ -81,7 +85,7 @@ Same owners as §2.
 └── plans/               # optional; never touched by normalization
 ```
 
-## 4. Change spec — `docs/specs/<feature>/`
+### 4. Change spec — `docs/specs/<feature>/`
 
 `<feature>`: stable kebab-case slug for **one change** (`auth-login`, later `auth-login-mfa`); no numbers, dates or `-v2`. Reuse the folder only while active; afterwards a new slug links back. Create with `aidlc init`.
 
@@ -114,7 +118,7 @@ updated: YYYY-MM-DD
 ---
 ```
 
-## 5. Lifecycle
+### 5. Lifecycle
 
 Only `aidlc advance` changes `status:`; never edit it by hand.
 1. **Propose.** `aidlc init`; the main session writes the spec.
@@ -124,7 +128,7 @@ Only `aidlc advance` changes `status:`; never edit it by hand.
 5. **Promote.** After merge, `/aegisops-harness:upgrade-service-docs <service> <feature>` folds verified behaviour into living files, appends active security rules to the living register as `<feature>/SEC-1`, writes `## Traceability`, sets `source_revision` (must contain the change: `git merge-base --is-ancestor`) and `docs_promoted`. The spec is at `integrated` until `aidlc advance <f> learned`. Never rewrite intent to match what merged. Not merged yet → keep status, report it.
 6. **Supersede.** New slug; old README gets `superseded_by`; its rules are retired in the register.
 
-## 6. Resolution rules
+### 6. Resolution rules
 
 1. **Owning scope.** Service root for single-service work; system root = nearest ancestor with `docs/00-overview/`, else with ≥ 2 service roots. Only authorized scopes. Unversioned system root over separate repos → say so (cross-service specs cannot ride a branch).
 2. **Reuse beats default.** Write to an existing equivalent location (`docs/security/`, `docs/decisions/`, `openapi/`, module READMEs, …) and return that path. Never migrate, rename or duplicate docs unless asked.
@@ -134,10 +138,14 @@ Only `aidlc advance` changes `status:`; never edit it by hand.
 6. **`/aegisops-harness:fix`** creates no spec folder; if it changes documented behaviour, update the living file in the same change.
 7. **Docs are tracked.** If `git check-ignore -q docs/specs/x.md` succeeds (often a personal `core.excludesFile`), add `!/docs/` and `!/docs/**` to the repo `.gitignore`. `tools/check-setup.py` (a development tool, not shipped) warns about this.
 
-## 7. Staleness
+### 7. Staleness
 
 Applies to living files and active specs. A promoted spec (`docs_promoted` set) and a spec with `superseded_by` are history, never refreshed; read living files for current behaviour.
 
-## 8. Legacy path mapping
+### 8. Legacy path mapping
 
 `docs/requirements/<f>.md` → `specs/<f>/spec.md`; `docs/security/{threat-model,rules,stride}-*.md` → the spec's `### Security` + living register; `docs/contracts/*.yaml` → `specs/<f>/contracts/` (proposed) or the authoritative source (implemented); ADRs under `docs/contracts/` → `docs/adr/`; `docs/design/<f>.md` → `specs/<f>/plan.md` (approach, trade-offs); `docs/domain/*` → `data-model.md`, `shared-concepts.md`; a one-change `docs/plans/YYYY-MM-DD-*.md` → `specs/<f>/tasks.md`; contracts in module READMEs → `api-contracts.md` + authoritative source (README keeps a pointer).
+
+## Verification
+
+Resolve each link from its owning root. Check for duplicate living files, broken spec or ADR links and missing index entries. Leave unknown files for the owner.

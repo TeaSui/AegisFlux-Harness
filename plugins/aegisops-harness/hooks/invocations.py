@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""Shell-command reading shared by the gates: which git, gh, curl and pr.py invocations a Bash command holds.
+"""Event: Shared parser called by the Bash gates.
 
-A gate that matches text misses `git -C . commit`, `/usr/bin/git push` and `bash -c "git commit"`, and fires on
-`echo "run git commit"`. These helpers split a command the way a shell does (shlex, with operators and newlines as
-separators), look inside `bash -c '…'`, `su -c`, `eval`, `$(…)`, backticks, `find -exec` and a here-document fed
-to a shell, step over reserved words (`if … then`, `for … do`, `{`, `!`), `env`, `sudo`, `command`, `xargs` and
-variable assignments, and skip git's global options to reach the subcommand. The text of a here-document that feeds
-anything else (`cat > notes.md <<EOF`) is text, not commands.
+Inputs: Read the shell command as text. No host event is consumed directly.
 
-`unquoted()` is the same command for a gate's text match, its floor for what the parser does not know (a wrapper
-such as `chronic git push`): quoted strings emptied, here-document text dropped.
+Decision: Yield Git, gh, curl and pr.py invocations through shell prefixes, wrappers and nested commands.
+    Ignore quoted mentions and text in non-shell here-documents.
 
-They cover the commands a session writes by default. An alias, a script, or another tool is not seen; that is what
-`aidlc ci` behind branch protection is for (see README, trust model). Not a hook: imported by the gates.
+Failure: Callers can use unquoted() for conservative matching of unfamiliar wrappers.
+
+Limits: This helper does not execute commands or resolve arbitrary aliases and scripts.
 """
 import pathlib
 import re

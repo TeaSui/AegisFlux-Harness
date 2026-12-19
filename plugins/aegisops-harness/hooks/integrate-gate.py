@@ -1,26 +1,19 @@
 #!/usr/bin/env python3
-"""PreToolUse gate: a PR merge waits until the branch's spec has passed the `integrated` gate.
+"""Event: PreToolUse for Bash, Skill and GitHub merge tools.
 
-A merge is read from the command (hooks/invocations.py): `gh pr merge`, `gh api -X PUT …/pulls/N/merge`,
-`scripts/pr.py merge`, a curl call to GitHub's or Bitbucket's merge endpoint; and from the tool: a GitHub MCP
-`merge_pull_request` or `enable_pr_auto_merge` (hooks.json routes them here), which is how a cloud session merges.
-A direct push to the default branch is not a PR merge and is not seen: that is branch protection's job.
+Inputs: Read tool_input, the session transcript, the PR head and branch-bound specs. Resolve CLI calls with
+    hooks/invocations.py.
 
-A full-workflow change is bound to its branch by `aidlc advance <spec> executing` (README `branch:`). The gate:
-- evaluates the spec as it is on the branch being merged: the current checkout when that branch is checked out,
-  otherwise a temporary detached worktree of the PR head (or the branch);
-- re-checks specs already at `integrated` (code may have changed since);
-- refuses a PR whose head is not the commit checked locally, and a PR named through a variable;
-- a PR number that cannot be resolved to its branch (no gh, as in a cloud session) is judged by the checked-out branch.
-Branches with no bound spec (fast path, chores) are not gated. Blocks only on real findings; an infrastructure error
-(gh unavailable, engine unreadable, branch not fetched) lets the merge through with a note. Off with
-AEGISOPS_HARNESS_INTEGRATE_GATE=off. Spec: `aidlc check <spec>`.
+Decision: Exit 2 for unsupported approval intent, a head mismatch or a failed integrated gate. Check the
+    branch in place or in a detached worktree. Accept explicit spec or plan approval, verified Codex or Qoder intent or
+    an allowed delegation. Exit 0 for permitted or unrelated actions.
 
-Also the approve guard: `aidlc approve <spec> [--plan]` records a person's approval, so it passes only when the user's
-latest AegisOps-Harness command in the session transcript is `/aegisops-harness:approve` for that spec (with `--plan`
-for a plan), or when the user answered "Approve spec|plan <slug> ..." with an "Approve ..." option (each answer once).
-`--delegated` passes only when the latest work command's text hands the decisions over. A guard rail for
-the default path, not a lock: `aidlc ci` behind branch protection enforces. Off with AEGISOPS_HARNESS_APPROVE_GUARD=off.
+Failure: An unresolved PR number uses the checked-out branch. Infrastructure failures may skip the merge
+    check. The Codex adapter rejects a reported skip.
+
+Limits: Unbound branches and direct pushes require branch protection. AEGISOPS_HARNESS_INTEGRATE_GATE=off and
+    AEGISOPS_HARNESS_APPROVE_GUARD=off control merge checks and Claude approval checks, respectively.
+    Codex and Qoder require a standalone prompt for agent approval commands.
 """
 import importlib.util
 import json
@@ -130,7 +123,7 @@ def answered_approval(transcript, slug, plan, session):
     return True
 
 
-def approve_calls(command):
+def approve_calls(command, strict=False):
     """[argument list] of every `aidlc.py approve ...` in a shell command, read as the other gates read it."""
     try:
         spec = importlib.util.spec_from_file_location('aegisops_harness_invocations', HERE / 'invocations.py')
@@ -138,6 +131,8 @@ def approve_calls(command):
         spec.loader.exec_module(inv)
         commands = inv.simple_commands(command.replace('\\\n', ' '))
     except Exception:
+        if strict:
+            raise
         commands = []
     calls = []
     for tokens in commands:
@@ -315,24 +310,41 @@ def merge_of(payload):
 
 
 def main():
+    explicit = sys.argv[1:] == ['--codex'] or (HERE.parent / '.qoder-plugin/plugin.json').is_file()
     try:
         payload = json.load(sys.stdin)
     except ValueError:
-        return 0
+        return 2 if explicit else 0
     if not isinstance(payload, dict):
-        return 0
+        return 2 if explicit else 0
     if payload.get('tool_name') == 'Skill':
         name = str((payload.get('tool_input') or {}).get('skill', '')).strip().lower()
+        if explicit and name.split(':')[-1] == 'approve':
+            import approval
+            return deny([f'approve-guard: the user must type {approval.COMMAND} <slug> [--plan].'])
         if name.split(':')[-1] == 'approve' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
             return deny(['approve-guard: a person\'s sign-off is typed or answered by the user, never invoked by the model. '
                          'Ask the user to answer "Approve spec|plan <slug> as written?" or to type '
                          '/aegisops-harness:approve <slug> [--plan].'])
         return 0
-    if payload.get('tool_name') == 'Bash' and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
-        for arguments in approve_calls(str((payload.get('tool_input') or {}).get('command', ''))):
-            refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
-            if refusal:
-                return deny([refusal])
+    if payload.get('tool_name') == 'Bash':
+        command = str((payload.get('tool_input') or {}).get('command', ''))
+        try:
+            calls = approve_calls(command, strict=explicit)
+            if explicit and calls:
+                import approval
+                if payload.get('hook_event_name') != 'PreToolUse':
+                    return deny(['approve-guard: invalid tool event'])
+                code, reason = approval.consume(payload, os.environ.get(approval.DATA_VAR), calls)
+                if code:
+                    return deny([reason])
+            elif not explicit and os.environ.get('AEGISOPS_HARNESS_APPROVE_GUARD', '').lower() != 'off':
+                for arguments in calls:
+                    refusal = approve_refusal(arguments, payload.get('transcript_path'), payload.get('session_id') or '')
+                    if refusal:
+                        return deny([refusal])
+        except Exception:
+            return deny(['approve-guard: could not validate the approval command'])
     if os.environ.get('AEGISOPS_HARNESS_INTEGRATE_GATE', '').lower() == 'off':
         return 0
     merging, target = merge_of(payload)
