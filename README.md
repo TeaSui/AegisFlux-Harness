@@ -121,8 +121,10 @@ Once per repository, by a person:
      with:
        ref: ${{ github.event.pull_request.head.sha }}
        fetch-depth: 0
-   - uses: TeaSui/aegisops-harness/.github/actions/aidlc-gate@<tag-or-sha>  # not @main: the gate is the trust anchor
+   - uses: TeaSui/aegiflux-actions/.github/actions/aidlc-gate@fee92c529a61e615cd26d1ba5bb4757ab36cbee4  # pin the trust anchor by SHA
    ```
+   The distribution SHA is the unchanged gate and engine from Harness `1237d565`. The [distribution smoke run](https://github.com/TeaSui/aegiflux-actions/actions/runs/49495778508) verifies the new reference on GitHub Actions. Do not treat this as a URL-only upgrade: this pin requires `verify.tiers.fast`, whereas v9.4.1 reads flat `verify.cmd` and `verify.junit`, even though both use schema 1. Check the caller’s current pin and trusted base-branch configuration, then run its normal required PR gate before relying on the new reference. For a flat config, retain the old pin until an equivalent Action build or a separately reviewed config migration is available. Do not weaken branch protection or change verification policy. The existing Harness reference remains available during migration.
+
    Bitbucket Pipelines: fetch the destination branch with its history, pin the plugin to a tag, then run `aidlc ci`:
    ```yaml
    - git fetch --unshallow origin || true
